@@ -17,7 +17,7 @@ export type MultiChartLeg = {
 };
 
 const STORAGE_KEY = "qstock.multi-chart.v1";
-const RESOLUTIONS: CandleResolution[] = ["D", "Q", "Y", "5", "1"];
+const RESOLUTIONS: CandleResolution[] = ["D", "W", "M", "Q", "Y", "5", "1"];
 
 type Stored = {
   layout: MultiChartLayoutSize;

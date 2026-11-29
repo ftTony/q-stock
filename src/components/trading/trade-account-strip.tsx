@@ -1,14 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
-
-function fmtMoney(n: number): string {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+import { useMoneyFormatter } from "@/lib/use-number-format";
 
 /** 只展示本票持仓。可用资金已在上方资金条，不重复。 */
 export function TradeAccountStrip({
@@ -20,6 +13,7 @@ export function TradeAccountStrip({
   avgCost: number | null;
 }) {
   const t = useTranslations("trading");
+  const fmtMoney = useMoneyFormatter();
 
   return (
     <div className="grid grid-cols-2 gap-x-5">

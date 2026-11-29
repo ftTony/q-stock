@@ -56,6 +56,7 @@ const nextConfig: NextConfig = {
     const legacyToV1 = [
       "quotes",
       "candles",
+      "corporate-events",
       "search",
       "health",
       "alerts",

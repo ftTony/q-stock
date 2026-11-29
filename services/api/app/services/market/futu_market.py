@@ -205,6 +205,7 @@ async def futu_candles(
     resolution: str,
     frm: int,
     to: int,
+    adjust: str = "forward",
     store: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if asset_type == "crypto":
@@ -214,6 +215,8 @@ async def futu_candles(
 
     code = to_futu_symbol(normalize_symbol(symbol, asset_type), asset_type)
     ktype = _KTYPE.get(resolution, 2)
+    # Futu rehab: 0 = no adjust, 1 = forward (前复权), 2 = backward (后复权).
+    autype = 0 if adjust == "none" else 2 if adjust == "backward" else 1
     path = f"/api/v1.0/quote/{quote(code, safe='')}/history-kline"
     by_time: dict[int, dict[str, Any]] = {}
     end_ymd = _ymd(to)
@@ -227,7 +230,7 @@ async def futu_candles(
                 "start": start_ymd,
                 "end": end_ymd,
                 "ktype": ktype,
-                "autype": 1,
+                "autype": autype,
                 "num": KLINE_PAGE_SIZE,
             },
             store=store,

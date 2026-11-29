@@ -42,14 +42,22 @@ export function getUsMarketPhase(now = new Date()): UsMarketPhase {
   return "overnight";
 }
 
+// Session-clock formatters are constructed once per zone: these helpers run on
+// every quote poll / render decision, and Intl.DateTimeFormat is expensive.
+const zonedClockFormatters = new Map<string, Intl.DateTimeFormat>();
 function zonedClock(now: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    weekday: "short",
-    hour: "numeric",
-    minute: "numeric",
-    hour12: false,
-  }).formatToParts(now);
+  let formatter = zonedClockFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "short",
+      hour: "numeric",
+      minute: "numeric",
+      hour12: false,
+    });
+    zonedClockFormatters.set(timeZone, formatter);
+  }
+  const parts = formatter.formatToParts(now);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? "";
   let hour = Number(get("hour"));

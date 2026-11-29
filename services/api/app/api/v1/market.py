@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 
 from fastapi import APIRouter, Depends, Query
@@ -11,6 +12,7 @@ from app.core.errors import AppError
 from app.models.user import User
 from app.services.market.analysis_calc import get_analysis_calc_enrich
 from app.services.market.context import market_store_for_user
+from app.services.market.corporate_events import get_corporate_events
 from app.services.market.facade import get_candles, get_quote, get_quotes, search_symbols
 from app.services.market.symbols import (
     POPULAR_CN,
@@ -20,6 +22,7 @@ from app.services.market.symbols import (
 )
 
 router = APIRouter(dependencies=[Depends(enforce_rate_limit)])
+log = logging.getLogger(__name__)
 
 
 def _parse_asset(asset_type: str | None) -> str:
@@ -96,19 +99,29 @@ async def candles(
     from_: int | None = Query(default=None, alias="from"),
     to: int | None = None,
     extended: bool = False,
-    _user: User | None = Depends(get_optional_user),
+    adjust: str = "forward",
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> dict:
     asset_type = _parse_asset(assetType)
+    store = await market_store_for_user(db, user)
     now = int(time.time())
     to_ts = to if to and to <= now else now
+    # Default history windows mirror TS route.ts (capped for the 1GB host).
     if from_ and from_ < to_ts:
         frm = from_
     elif resolution in {"T", "1"}:
         frm = to_ts - 2 * 24 * 3600
     elif resolution == "5":
         frm = to_ts - 5 * 24 * 3600
+    elif resolution == "Y":
+        frm = to_ts - 20 * 365 * 24 * 3600
+    elif resolution in {"M", "Q"}:
+        frm = to_ts - 10 * 365 * 24 * 3600
+    elif resolution == "W":
+        frm = to_ts - 5 * 365 * 24 * 3600
     else:
-        frm = to_ts - 365 * 24 * 3600
+        frm = to_ts - int(0.75 * 365 * 24 * 3600)
     return await get_candles(
         symbol,
         asset_type,
@@ -116,7 +129,32 @@ async def candles(
         frm=frm,
         to=to_ts,
         extended_hours=extended,
+        adjust=adjust,
+        store=store,
     )
+
+
+@router.get("/corporate-events")
+async def corporate_events(
+    symbol: str = Query(...),
+    assetType: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+) -> dict:
+    """Corporate actions (splits / reverse splits / ex-dividend) for chart markers.
+
+    Decorative — always returns 200 with an (possibly empty) events list.
+    """
+    asset_type = _parse_asset(assetType)
+    try:
+        store = await market_store_for_user(db, user)
+        now = int(time.time())
+        frm = now - 40 * 365 * 24 * 3600  # full history (markers capped in UI)
+        events = await get_corporate_events(symbol, asset_type, frm, now, store=store)
+        return {"events": events}
+    except Exception as exc:  # noqa: BLE001
+        log.warning("[corporate-events] failed: %s", exc)
+        return {"events": []}
 
 
 @router.get("/search")

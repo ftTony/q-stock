@@ -2,7 +2,7 @@ import { cachedFetch } from "@/lib/cache";
 import { toLongbridgeSymbol, normalizeSymbol } from "@/lib/market/symbols";
 import type { MarketDataProvider, QuoteWithSource } from "@/lib/market/types";
 import { MarketDataError } from "@/lib/market/types";
-import type { AssetType, SearchResult } from "@/lib/types";
+import type { AssetType, OhlcvBar, SearchResult } from "@/lib/types";
 import {
   dec,
   fetchLbHistoryBars,
@@ -221,22 +221,33 @@ export const longbridgeProvider: MarketDataProvider = {
     }
   },
 
-  async getDailyCandles(symbol, assetType, from, to) {
+  async getDailyCandles(symbol, assetType, from, to, opts) {
     const normalized = normalizeSymbol(symbol, assetType);
-    const key = `lb:candle:D:${normalized}:${from}:${to}`;
+    const adjust = opts?.adjust ?? "forward";
+    if (adjust === "backward") {
+      return cachedFetch(`lb:candle:D:${adjust}:${normalized}:${from}:${to}`, 60_000, () =>
+        deriveLbBackwardBars(symbol, assetType, from, to, 14, "intraday"),
+      );
+    }
+    const key = `lb:candle:D:${adjust}:${normalized}:${from}:${to}`;
     return cachedFetch(key, 60_000, () =>
-      fetchLbHistoryBars(symbol, assetType, from, to, 14),
+      fetchLbHistoryBars(symbol, assetType, from, to, 14, "intraday", adjust),
     );
   },
 
-  async getMonthlyCandles(symbol, assetType, from, to) {
+  async getMonthlyCandles(symbol, assetType, from, to, opts) {
     const normalized = normalizeSymbol(symbol, assetType);
-    const key = `lb:candle:M:${normalized}:${from}:${to}`;
+    const adjust = opts?.adjust ?? "forward";
+    if (adjust === "backward") {
+      return cachedFetch(`lb:candle:M:${adjust}:${normalized}:${from}:${to}`, 120_000, () =>
+        deriveLbBackwardBars(symbol, assetType, from, to, 16, "intraday"),
+      );
+    }
+    const key = `lb:candle:M:${adjust}:${normalized}:${from}:${to}`;
     return cachedFetch(key, 120_000, () =>
-      fetchLbHistoryBars(symbol, assetType, from, to, 16),
+      fetchLbHistoryBars(symbol, assetType, from, to, 16, "intraday", adjust),
     );
   },
-
   async getIntradayCandles(symbol, assetType, from, to, interval, opts) {
     // Period: Min_1=1, Min_5=4 (longbridge Node SDK enum)
     const period = interval === "5" ? 4 : 1;
@@ -294,3 +305,43 @@ export const longbridgeProvider: MarketDataProvider = {
     ];
   },
 };
+
+/**
+ * Longbridge SDK has no backward (后复权) adjust type — derive it from the
+ * none/forward pair. r(t) = none/fwd is the cumulative adjustment factor
+ * between bar t and now, so bk(t) = fwd(t) × r(tFirst) anchors the window's
+ * first bar at its raw price and rescales the rest. Shape matches Futu
+ * autype=2; absolute level is anchored to this window (not listing date).
+ */
+async function deriveLbBackwardBars(
+  symbol: string,
+  assetType: AssetType,
+  from: number,
+  to: number,
+  period: number,
+  session: "intraday" | "all",
+): Promise<OhlcvBar[]> {
+  const [rawBars, fwdBars] = await Promise.all([
+    fetchLbHistoryBars(symbol, assetType, from, to, period, session, "none"),
+    fetchLbHistoryBars(symbol, assetType, from, to, period, session, "forward"),
+  ]);
+  if (!rawBars.length || !fwdBars.length) return fwdBars;
+  const fwdByTime = new Map(fwdBars.map((b) => [b.time, b.close]));
+  let rFirst: number | null = null;
+  for (const b of rawBars) {
+    const c = fwdByTime.get(b.time);
+    if (c && c > 0 && b.close > 0) {
+      rFirst = b.close / c;
+      break;
+    }
+  }
+  if (!rFirst || !Number.isFinite(rFirst) || rFirst <= 0) return fwdBars;
+  const factor = rFirst;
+  return fwdBars.map((b) => ({
+    ...b,
+    open: b.open * factor,
+    high: b.high * factor,
+    low: b.low * factor,
+    close: b.close * factor,
+  }));
+}

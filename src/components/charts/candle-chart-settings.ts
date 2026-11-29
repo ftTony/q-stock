@@ -11,6 +11,8 @@ export type ChartCandleType =
   | "heikin"
   | "area";
 
+export type ChartPriceAdjust = "none" | "forward" | "backward";
+
 export type ChartUiSettings = {
   /** Show paper buy/sell markers on the candle pane. */
   showTradeMarkers: boolean;
@@ -19,6 +21,13 @@ export type ChartUiSettings = {
    * Off = regular session (09:30–16:00 ET).
    */
   includeExtendedHours: boolean;
+  /**
+   * Daily+ candles price adjust: none (不复权) / forward (前复权) /
+   * backward (后复权).
+   */
+  priceAdjust: ChartPriceAdjust;
+  /** Show corporate-action flags (split / reverse-split / ex-dividend). */
+  showCorporateEvents: boolean;
   /**
    * Explicit chart style. When omitted, resolve by resolution
    * (intraday timeline → area, else candle).
@@ -29,6 +38,8 @@ export type ChartUiSettings = {
 export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   showTradeMarkers: true,
   includeExtendedHours: false,
+  priceAdjust: "forward",
+  showCorporateEvents: true,
 };
 
 const DEFAULTS = DEFAULT_CHART_UI_SETTINGS;
@@ -71,6 +82,16 @@ export function readChartUiSettings(): ChartUiSettings {
         typeof parsed.includeExtendedHours === "boolean"
           ? parsed.includeExtendedHours
           : DEFAULTS.includeExtendedHours,
+      priceAdjust:
+        parsed.priceAdjust === "none" ||
+        parsed.priceAdjust === "forward" ||
+        parsed.priceAdjust === "backward"
+          ? parsed.priceAdjust
+          : DEFAULTS.priceAdjust,
+      showCorporateEvents:
+        typeof parsed.showCorporateEvents === "boolean"
+          ? parsed.showCorporateEvents
+          : DEFAULTS.showCorporateEvents,
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType
         : undefined,

@@ -1,4 +1,5 @@
 import type { WatchlistItem } from "@/hooks/query/use-watchlist";
+import { quoteTickEqual } from "@/lib/market/quote-tick";
 import type { Quote } from "@/lib/types";
 
 type WatchlistListCache = {
@@ -21,20 +22,9 @@ export function mergeWatchlistQuote(
   const idx = prev.items.findIndex((row) => sameRow(row, incoming));
   if (idx < 0) return prev;
   const previous = prev.items[idx]?.quote;
-  // Skip the whole update when nothing observable changed. Live feeds repeat
-  // identical ticks often; avoiding a new cache object stops every watchlist
-  // row from re-rendering for no reason.
-  if (
-    previous &&
-    previous.price === incoming.price &&
-    previous.change === incoming.change &&
-    previous.percentChange === incoming.percentChange &&
-    previous.volume === incoming.volume &&
-    previous.turnover === incoming.turnover &&
-    previous.timestamp === incoming.timestamp
-  ) {
-    return prev;
-  }
+  // Skip identical ticks so unchanged rows don't re-render. Guard lives in
+  // quote-tick.ts, shared with the symbol page.
+  if (quoteTickEqual(previous, incoming)) return prev;
   const nextQuote: Quote = {
     ...incoming,
     ...(incoming.name?.trim() || previous?.name
@@ -89,17 +79,7 @@ export function mergeWatchlistQuotes(
     const idx = source.findIndex((row) => sameRow(row, incoming));
     if (idx < 0) continue;
     const previous = source[idx]!.quote;
-    if (
-      previous &&
-      previous.price === incoming.price &&
-      previous.change === incoming.change &&
-      previous.percentChange === incoming.percentChange &&
-      previous.volume === incoming.volume &&
-      previous.turnover === incoming.turnover &&
-      previous.timestamp === incoming.timestamp
-    ) {
-      continue;
-    }
+    if (quoteTickEqual(previous, incoming)) continue;
     if (!items) items = prev.items.slice();
     const nextQuote: Quote = {
       ...incoming,

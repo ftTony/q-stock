@@ -208,7 +208,7 @@ export function SymbolOrderRail({
               assetType={assetType}
               strategyId={strategyId}
               onStrategyIdChange={handleStrategyIdChange}
-              onGoOrder={() => onRequestOrder?.()}
+              onGoOrder={isIndex ? undefined : () => onRequestOrder?.()}
             />
           </div>
         </RailScroll>

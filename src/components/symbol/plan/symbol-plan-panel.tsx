@@ -56,9 +56,12 @@ type ReplayRow = {
   rangeTo: string;
 };
 
-function fmtPct(n: number | undefined | null): string {
+function fmtPct(
+  n: number | undefined | null,
+  locale: string,
+): string {
   if (n == null || !Number.isFinite(n)) return "—";
-  return `${formatNumber(n, { maximumFractionDigits: 2 })}%`;
+  return `${formatNumber(n, { maximumFractionDigits: 2, locale })}%`;
 }
 
 function defaultRange(): { from: string; to: string } {
@@ -76,7 +79,7 @@ type Props = {
   assetType: AssetType;
   strategyId: string | null;
   onStrategyIdChange: (id: string | null, name?: string | null) => void;
-  onGoOrder: () => void;
+  onGoOrder?: () => void;
 };
 
 export function SymbolPlanPanel({
@@ -345,14 +348,16 @@ export function SymbolPlanPanel({
               >
                 {t("planRunReplay")}
               </SubmitButton>
-              <button
-                type="button"
-                onClick={onGoOrder}
-                data-tour="rail-order"
-                className="aw-btn-pill min-w-0 flex-1 !h-9 !px-3 !text-[13px]"
-              >
-                {t("planGoOrder")}
-              </button>
+              {onGoOrder ? (
+                <button
+                  type="button"
+                  onClick={onGoOrder}
+                  data-tour="rail-order"
+                  className="aw-btn-pill min-w-0 flex-1 !h-9 !px-3 !text-[13px]"
+                >
+                  {t("planGoOrder")}
+                </button>
+              ) : null}
             </div>
 
             {replay &&
@@ -373,13 +378,13 @@ export function SymbolPlanPanel({
                   <div className="min-w-0">
                     <div className="aw-caption">{tSt("return")}</div>
                     <div className="mt-0.5 text-[14px] font-semibold tabular-nums">
-                      {fmtPct(result.totalReturnPct)}
+                      {fmtPct(result.totalReturnPct, locale)}
                     </div>
                   </div>
                   <div className="min-w-0">
                     <div className="aw-caption">{tSt("maxDd")}</div>
                     <div className="mt-0.5 text-[14px] font-semibold tabular-nums text-[var(--down)]">
-                      {fmtPct(result.maxDrawdownPct)}
+                      {fmtPct(result.maxDrawdownPct, locale)}
                     </div>
                   </div>
                 </div>
@@ -392,7 +397,7 @@ export function SymbolPlanPanel({
                 <div className="flex justify-between gap-2 text-[13px]">
                   <span className="aw-caption">{tSt("buyHold")}</span>
                   <span className="tabular-nums">
-                    {fmtPct(result.buyHoldReturnPct)}
+                    {fmtPct(result.buyHoldReturnPct, locale)}
                   </span>
                 </div>
                 <p className="aw-caption border-t border-[var(--aw-hairline,var(--border))] pt-1.5 leading-snug">

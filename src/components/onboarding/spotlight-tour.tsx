@@ -203,7 +203,7 @@ export function SpotlightTour({
       {hole ? (
         <div
           aria-hidden
-          className="pointer-events-none absolute rounded-xl transition-all duration-200"
+          className="pointer-events-none absolute transition-all duration-200"
           style={{
             top: hole.top,
             left: hole.left,

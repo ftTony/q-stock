@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from app.core.errors import AppError
 from app.core.redis_client import cache_get, cache_set
 from app.services.market import longbridge, providers
+from app.services.market.aggregate import aggregate_candles
 from app.services.market.futu_market import futu_candles, futu_quote
 from app.services.market.router import list_providers_for
 from app.services.market.symbols import normalize_symbol
@@ -107,15 +108,21 @@ async def get_candles(
     frm: int,
     to: int,
     extended_hours: bool = False,
+    adjust: str = "forward",
     store: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     sym = normalize_symbol(symbol, asset_type)
+    # Normalize adjust to the three frontend values (parity with TS route.ts).
+    adjust = adjust if adjust in {"none", "forward", "backward"} else "forward"
     include_extended_hours = (
         extended_hours and asset_type == "stock" and resolution in {"T", "1", "5"}
     )
     # v2: response field is `bars` (frontend contract); bump key to drop `candles` cache.
+    # `adjust` is part of the key so forward/backward/none never share bars.
     session = "all" if include_extended_hours else "regular"
-    cache_key = f"mkt:cndl:v2:{asset_type}:{sym}:{resolution}:{session}:{frm}:{to}"
+    cache_key = (
+        f"mkt:cndl:v2:{asset_type}:{sym}:{resolution}:{session}:{adjust}:{frm}:{to}"
+    )
     cached = await cache_get(cache_key)
     if cached:
         return json.loads(cached)
@@ -132,6 +139,7 @@ async def get_candles(
                     frm=frm,
                     to=to,
                     extended_hours=include_extended_hours,
+                    adjust=adjust,
                 )
                 source = "longbridge"
             elif pid == "futu":
@@ -141,6 +149,7 @@ async def get_candles(
                     resolution=resolution,
                     frm=frm,
                     to=to,
+                    adjust=adjust,
                     store=store,
                 )
                 source = "futu"
@@ -164,6 +173,13 @@ async def get_candles(
                 candles = _filter_us_regular_session_bars(candles)
             if not candles:
                 raise RuntimeError(f"{source} returned empty candles")
+            # Aggregate W/M/Q/Y uniformly at the facade layer (parity with TS
+            # route.ts). Idempotent: providers that already return week/month
+            # bars (Futu ktype 3/4, Longbridge Period.Week/Month) group to one
+            # bar per period and stay unchanged; daily-only providers (Finnhub,
+            # Binance, Q/Y fallback) get proper aggregation.
+            if resolution in {"W", "M", "Q", "Y"}:
+                candles = aggregate_candles(candles, resolution)
             # Frontend / docs expect `bars` (+ hasMore), not `candles`.
             payload = {
                 "bars": candles,

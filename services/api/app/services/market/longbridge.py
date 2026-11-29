@@ -197,6 +197,7 @@ def _candles_sync(
     frm: int,
     to: int,
     extended_hours: bool,
+    adjust: str = "forward",
 ) -> list[dict[str, Any]]:
     from longport.openapi import AdjustType, TradeSessions
 
@@ -205,12 +206,22 @@ def _candles_sync(
     lb_sym = to_longbridge_symbol(normalized, asset_type)
     period = _period_for(resolution)
     trade_sessions = TradeSessions.All if extended_hours else TradeSessions.Intraday
+    # Longbridge SDK supports all three adjust types natively (parity with TS
+    # longbridge.ts, which had to derive backward from none/forward — here we
+    # can pass it straight through). Use getattr so an older SDK missing a
+    # member degrades to NoAdjust rather than crashing the whole candles call.
+    adjust_name = {
+        "none": "NoAdjust",
+        "backward": "BackwardAdjust",
+        "forward": "ForwardAdjust",
+    }.get(adjust, "ForwardAdjust")
+    adjust_type = getattr(AdjustType, adjust_name, AdjustType.NoAdjust)
     start = date.fromtimestamp(frm)
     end = date.fromtimestamp(to)
     sticks = []
     try:
         sticks = ctx.history_candlesticks_by_date(
-            lb_sym, period, AdjustType.NoAdjust, start, end, trade_sessions
+            lb_sym, period, adjust_type, start, end, trade_sessions
         )
     except Exception as exc:
         log.warning("longbridge history_candlesticks_by_date failed: %s", exc)
@@ -218,7 +229,7 @@ def _candles_sync(
         denser = 420 if resolution in {"T", "1"} else 84 if resolution == "5" else 1
         count = min(1000, day_span * denser + 20)
         sticks = ctx.candlesticks(
-            lb_sym, period, count, AdjustType.NoAdjust, trade_sessions
+            lb_sym, period, count, adjust_type, trade_sessions
         )
     out: list[dict[str, Any]] = []
     for c in sticks or []:
@@ -378,6 +389,7 @@ async def lb_candles(
     frm: int,
     to: int,
     extended_hours: bool = False,
+    adjust: str = "forward",
 ) -> list[dict[str, Any]]:
     if asset_type == "crypto":
         raise RuntimeError("Longbridge crypto candles unsupported")
@@ -396,6 +408,7 @@ async def lb_candles(
         frm,
         to,
         extended_hours,
+        adjust,
         timeout=4.0,
     )
 

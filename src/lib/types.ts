@@ -3,7 +3,15 @@ export type AssetType = "stock" | "hk" | "crypto" | "cn";
 export const ASSET_TYPES = ["stock", "hk", "crypto", "cn"] as const;
 
 /** Chart period. T = session line (1m), 1/5 = minute candles. */
-export type CandleResolution = "T" | "1" | "5" | "D" | "Q" | "Y";
+export type CandleResolution = "T" | "1" | "5" | "D" | "W" | "M" | "Q" | "Y";
+
+/**
+ * Daily+ candle price adjustment (ex-rights/ex-dividend).
+ * - none: raw prices (不复权)
+ * - forward: 前复权 — latest price stays real, history rescaled
+ * - backward: 后复权 — listing-era price stays real, current price inflated
+ */
+export type PriceAdjust = "none" | "forward" | "backward";
 
 export const INTRADAY_RESOLUTIONS: CandleResolution[] = ["T", "1", "5"];
 

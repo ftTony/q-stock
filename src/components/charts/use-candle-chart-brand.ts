@@ -39,6 +39,8 @@ export function useCandleChartBrand() {
       low: t("low"),
       close: t("close"),
       volume: t("volume"),
+      corporateAction: t("corporateAction"),
+      corporateActionInfo: t("corporateActionInfo"),
     }),
     [t],
   );

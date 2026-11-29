@@ -163,7 +163,7 @@ export function SymbolPageOverlays(p: Props) {
       {/* H5: trade + 自选/AI/提醒; quote bar keeps「交易」on desktop only. */}
       {!p.isDesktop ? (
         <SymbolMobileTradeBar
-          onOpenTrade={p.onRequestOrder}
+          onOpenTrade={p.isIndex ? undefined : p.onRequestOrder}
           onOpenPlan={p.onOpenPlan}
           onOpenAi={p.onOpenAi}
           onToggleWatchlist={p.onToggleWatchlist ?? (() => {})}

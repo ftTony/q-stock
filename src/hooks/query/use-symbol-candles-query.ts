@@ -9,11 +9,16 @@ import {
   type AssetType,
   type CandleResolution,
   type OhlcvBar,
+  type PriceAdjust,
 } from "@/lib/types";
 
 /** Soft cap after merges — keeps 1GB host from growing unbounded in-memory. */
 const MAX_BARS_INTRADAY = 900;
 const MAX_BARS_DAILY = 2200;
+
+/** Stable empty array: `data ?? []` would allocate a new array every render
+ * while loading, invalidating downstream memos that depend on `bars`. */
+const EMPTY_BARS: OhlcvBar[] = [];
 
 type CandlesPayload = {
   bars?: OhlcvBar[];
@@ -35,6 +40,7 @@ function candlesUrl(
     to?: number;
     indicators?: boolean;
     extendedHours?: boolean;
+    adjust?: PriceAdjust;
   },
 ) {
   const params = new URLSearchParams({
@@ -52,6 +58,7 @@ function candlesUrl(
   ) {
     params.set("extended", "1");
   }
+  if (extras?.adjust) params.set("adjust", extras.adjust);
   return `/api/candles?${params.toString()}`;
 }
 
@@ -63,6 +70,8 @@ export function useSymbolCandlesQuery(
     initialBars?: OhlcvBar[] | null;
     /** US intraday: include pre/post/overnight bars. */
     includeExtendedHours?: boolean;
+    /** Daily+ price adjustment for CN/HK equity candles (default forward). */
+    adjust?: PriceAdjust;
   },
 ) {
   const qc = useQueryClient();
@@ -71,11 +80,13 @@ export function useSymbolCandlesQuery(
       assetType === "stock" &&
       isIntradayResolution(resolution),
   );
+  const adjust: PriceAdjust = opts?.adjust ?? "forward";
   const key = queryKeys.symbol.candles(
     assetType,
     symbol,
     resolution,
     includeExtendedHours,
+    adjust,
   );
   const loadMoreLock = useRef(false);
   const [loadingMoreCandles, setLoadingMoreCandles] = useState(false);
@@ -91,6 +102,7 @@ export function useSymbolCandlesQuery(
       const data = await fetchJson<CandlesPayload>(
         candlesUrl(symbol, assetType, resolution, {
           extendedHours: includeExtendedHours,
+          adjust,
         }),
       );
       const next = payloadBars(data);
@@ -119,7 +131,13 @@ export function useSymbolCandlesQuery(
           from = to - chunkSec;
         } else {
           const chunkDays =
-            resolution === "D" ? 280 : resolution === "Q" ? 1200 : 2500;
+            resolution === "D"
+              ? 280
+              : resolution === "W"
+                ? 1200
+                : resolution === "Q" || resolution === "M"
+                  ? 1200
+                  : 2500;
           to = earliestTime - 86400;
           from = to - chunkDays * 86400;
         }
@@ -133,6 +151,7 @@ export function useSymbolCandlesQuery(
             to,
             indicators: false,
             extendedHours: includeExtendedHours,
+            adjust,
           }),
         );
         const older = payloadBars(data);
@@ -171,13 +190,14 @@ export function useSymbolCandlesQuery(
       assetType,
       resolution,
       includeExtendedHours,
+      adjust,
       hasMoreCandles,
       qc,
       key,
     ],
   );
 
-  const bars = query.data ?? [];
+  const bars = query.data ?? EMPTY_BARS;
   return {
     bars,
     // Overlay while fetching a period with no bars yet (avoids empty remount flash).

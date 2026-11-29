@@ -8,7 +8,7 @@ import { IconHeart } from "@/components/ui/icon-heart";
 import { IconRobot } from "@/components/ui/icon-robot";
 
 type Props = {
-  onOpenTrade: () => void;
+  onOpenTrade?: () => void;
   onOpenPlan: () => void;
   onOpenAi: () => void;
   onToggleWatchlist: () => void;
@@ -43,16 +43,18 @@ export function SymbolMobileTradeBar({
       data-tour="mobile-trade-bar"
     >
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={onOpenTrade}
-          className="aw-btn-pill flex !h-10 min-w-0 flex-1 items-center justify-center !text-[16px] font-semibold tracking-tight"
-          title={tradeLabel}
-          aria-label={tradeLabel}
-          data-tour="rail-order"
-        >
-          {tradeLabel}
-        </button>
+        {onOpenTrade ? (
+          <button
+            type="button"
+            onClick={onOpenTrade}
+            className="aw-btn-pill flex !h-10 min-w-0 flex-1 items-center justify-center !text-[16px] font-semibold tracking-tight"
+            title={tradeLabel}
+            aria-label={tradeLabel}
+            data-tour="rail-order"
+          >
+            {tradeLabel}
+          </button>
+        ) : null}
 
         <div className="flex shrink-0 items-center gap-0.5">
           <IconAction

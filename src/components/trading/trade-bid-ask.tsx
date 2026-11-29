@@ -1,14 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
-
-function fmtMoney(n: number): string {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
+import { useMoneyFormatter } from "@/lib/use-number-format";
 
 export function TradeBidAsk({
   bid,
@@ -22,6 +15,7 @@ export function TradeBidAsk({
   onPick: (price: number) => void;
 }) {
   const t = useTranslations("symbol");
+  const fmtMoney = useMoneyFormatter();
   if (bid == null && ask == null && lastPrice == null) return null;
 
   const bidPx = bid ?? lastPrice;

@@ -9,6 +9,7 @@ import {
 const V1_FULL_PREFIXES = [
   "/api/quotes",
   "/api/candles",
+  "/api/corporate-events",
   "/api/search",
   "/api/watchlist",
   "/api/trading",

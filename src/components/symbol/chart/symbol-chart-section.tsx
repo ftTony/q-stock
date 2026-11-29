@@ -25,6 +25,7 @@ import {
   resolveCandleType,
   writeChartUiSettings,
   type ChartCandleType,
+  type ChartPriceAdjust,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
 import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu";
@@ -33,6 +34,11 @@ import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
 } from "@/components/charts/candle-chart-trade-markers";
+import {
+  corporateEventsToMarkers,
+  type ChartCorporateMarker,
+} from "@/components/charts/candle-chart-corporate-events";
+import { useCorporateEvents } from "@/hooks/query/use-corporate-events";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { SymbolMarketCredsEmpty } from "@/components/symbol/shared/symbol-market-creds-empty";
 import {
@@ -57,6 +63,9 @@ type Props = {
   onResolutionChange: (r: CandleResolution) => void;
   includeExtendedHours: boolean;
   onIncludeExtendedHoursChange: (v: boolean) => void;
+  /** CN/HK daily+ candles: forward-adjust (default) or raw. */
+  priceAdjust: ChartPriceAdjust;
+  onPriceAdjustChange: (v: ChartPriceAdjust) => void;
   resolutionLabels: Record<CandleResolution, string>;
   indicatorsLabel: string;
   intradayUnavailableLabel: string;
@@ -83,6 +92,8 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   onResolutionChange,
   includeExtendedHours,
   onIncludeExtendedHoursChange,
+  priceAdjust,
+  onPriceAdjustChange,
   resolutionLabels,
   indicatorsLabel,
   intradayUnavailableLabel,
@@ -182,7 +193,26 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     // Snap to loaded bars so intraday fills sit on the D/Q candle, not between.
     return snapTradeMarkersToBars(raw, bars);
   }, [fillsQuery.data, locale, bars]);
-  const periods: CandleResolution[] = ["T", "1", "5", "D", "Q", "Y"];
+
+  const eventsQuery = useCorporateEvents(symbol, assetType);
+  const corporateMarkers = useMemo<ChartCorporateMarker[]>(() => {
+    if (!chartSettings.showCorporateEvents) return [];
+    const events = eventsQuery.data ?? [];
+    if (!events.length) return [];
+    const zh = locale.startsWith("zh");
+    return corporateEventsToMarkers(events, bars, {
+      split: t("eventSplit"),
+      reverseSplit: t("eventReverseSplit"),
+      exDividend: t("eventExDividend"),
+    }, zh);
+  }, [
+    chartSettings.showCorporateEvents,
+    eventsQuery.data,
+    bars,
+    locale,
+    t,
+  ]);
+  const periods: CandleResolution[] = ["T", "1", "5", "D", "W", "M", "Q", "Y"];
   const activeChartType = resolveCandleType(chartSettings, resolution);
   const primaryKeys = INDICATOR_KEYS.filter(([k]) => PRIMARY_INDICATORS.has(k));
   const moreKeys = INDICATOR_KEYS.filter(([k]) => !PRIMARY_INDICATORS.has(k));
@@ -195,6 +225,29 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     setChartSettings(merged);
     writeChartUiSettings(merged);
   };
+
+  // Settings menu is the single write path for priceAdjust — mirror it into
+  // the query state owned by use-symbol-page.
+  useEffect(() => {
+    if (chartSettings.priceAdjust !== priceAdjust) {
+      onPriceAdjustChange(chartSettings.priceAdjust);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mirror-on-change
+  }, [chartSettings.priceAdjust]);
+
+  // Price-adjust toggle changes bar values, not counts — the chart must
+  // reload AFTER the refetched bars land (dataLoader reads barsRef), so arm
+  // a pending flag and fire the reload nonce on the next bars identity change.
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const pendingAdjustReloadRef = useRef(false);
+  useEffect(() => {
+    pendingAdjustReloadRef.current = true;
+  }, [priceAdjust]);
+  useEffect(() => {
+    if (!pendingAdjustReloadRef.current) return;
+    pendingAdjustReloadRef.current = false;
+    setReloadNonce((n) => n + 1);
+  }, [bars]);
 
   const onChartTypeChange = (type: ChartCandleType) => {
     onChartSettingsChange({ ...chartSettings, chartType: type });
@@ -358,6 +411,8 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             showFloatingChrome={false}
             // Remount only on symbol change — resolution uses setPeriod.
             resetKey={`${assetType}:${symbol}`}
+            // Price-adjust toggle changes bar values without count change.
+            reloadKey={`${priceAdjust}:${reloadNonce}`}
             resolution={resolution}
             symbol={symbol}
             assetType={assetType}
@@ -370,6 +425,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             tradeMarkers={
               chartSettings.showTradeMarkers ? tradeMarkers : []
             }
+            corporateEvents={corporateMarkers}
             chartSettings={chartSettings}
             onFullscreenChange={setFullscreen}
           />

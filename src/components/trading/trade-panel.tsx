@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSession } from "@/lib/auth/react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useMoneyFormatter, useNumberFormatter } from "@/lib/use-number-format";
 import { AuthLoginGate } from "@/components/auth/auth-login-gate";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TradePasswordDialog } from "@/components/trading/trade-password-dialog";
@@ -25,7 +26,6 @@ import {
   useTradePasswordStatus,
   useVerifyLoginPassword,
 } from "@/hooks/query/use-trading";
-import { formatNumber } from "@/lib/format-number";
 import { consumePaperDraft } from "@/lib/trading/paper-draft-storage";
 import { tradingErrorMessage } from "@/lib/trading/order-error-message";
 import type { EmotionTagId } from "@/components/symbol/plan/symbol-emotion-check";
@@ -75,13 +75,6 @@ type Order = {
   createdAt: string;
 };
 
-function fmtMoney(n: number): string {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
 export function TradePanel({
   symbol,
   assetType,
@@ -123,6 +116,8 @@ export function TradePanel({
   const stack = density === "stack";
   const t = useTranslations("trading");
   const tPw = useTranslations("tradePassword");
+  const fmtMoney = useMoneyFormatter();
+  const formatNumber = useNumberFormatter();
   const { data: session, status } = useSession();
   const searchParams = useSearchParams();
   const mounted = useMounted();

@@ -117,7 +117,7 @@ function tabsForAsset(
       (x) =>
         x.id === "news" ||
         (isIndex && x.id === "constituents") ||
-        x.id === "trade" ||
+        (!isIndex && x.id === "trade") ||
         x.id === "ai" ||
         x.id === "comments",
     );

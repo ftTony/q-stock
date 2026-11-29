@@ -1,6 +1,8 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import dynamic from "next/dynamic";
+import { formatNumber } from "@/lib/format-number";
 import { Link } from "@/i18n/routing";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { fmtMoney } from "@/components/portfolio/format";
@@ -69,6 +71,7 @@ export function PortfolioPaperSection({
   onCancelOrder,
   labels,
 }: Props) {
+  const locale = useLocale();
   const settingsModal = useSettingsModalOptional();
   const { data: session } = useSession();
   const signedIn = Boolean(session?.user);
@@ -119,19 +122,19 @@ export function PortfolioPaperSection({
         <div className="min-w-0 px-3 py-3">
           <div className="text-[11px] text-[var(--muted)]">{labels.cash}</div>
           <div className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">
-            ${fmtMoney(cash)}
+            ${fmtMoney(cash, locale)}
           </div>
         </div>
         <div className="min-w-0 px-3 py-3">
           <div className="text-[11px] text-[var(--muted)]">{labels.marketValue}</div>
           <div className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">
-            ${fmtMoney(positionsValue)}
+            ${fmtMoney(positionsValue, locale)}
           </div>
         </div>
         <div className="col-span-2 min-w-0 px-3 py-3 sm:col-span-1">
           <div className="text-[11px] text-[var(--muted)]">{labels.equity}</div>
           <div className="mt-1 text-lg font-semibold tabular-nums text-[var(--brand-text)] sm:text-xl">
-            ${fmtMoney(equity)}
+            ${fmtMoney(equity, locale)}
           </div>
         </div>
       </div>
@@ -191,14 +194,14 @@ export function PortfolioPaperSection({
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums">{p.qty}</td>
                     <td className="py-2.5 pr-3 tabular-nums">
-                      ${fmtMoney(p.avgCost)}
+                      ${fmtMoney(p.avgCost, locale)}
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums">
-                      {p.price != null ? `$${fmtMoney(p.price)}` : "-"}
+                      {p.price != null ? `$${fmtMoney(p.price, locale)}` : "-"}
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums">
                       {p.marketValue != null
-                        ? `$${fmtMoney(p.marketValue)}`
+                        ? `$${fmtMoney(p.marketValue, locale)}`
                         : "-"}
                     </td>
                     <td
@@ -209,9 +212,13 @@ export function PortfolioPaperSection({
                       }`}
                     >
                       {p.unrealizedPnl != null
-                        ? `${p.unrealizedPnl >= 0 ? "+" : ""}$${fmtMoney(p.unrealizedPnl)}${
+                        ? `${p.unrealizedPnl >= 0 ? "+" : ""}$${fmtMoney(p.unrealizedPnl, locale)}${
                             p.unrealizedPnlPct != null
-                              ? ` (${p.unrealizedPnlPct.toFixed(1)}%)`
+                              ? ` (${formatNumber(p.unrealizedPnlPct, {
+                                  minimumFractionDigits: 1,
+                                  maximumFractionDigits: 1,
+                                  locale,
+                                })}%)`
                               : ""
                           }`
                         : "-"}
@@ -247,10 +254,10 @@ export function PortfolioPaperSection({
                     </Link>
                     <span className="text-[var(--muted)]">
                       {" "}
-                       {labels.side(o.side)}  {labels.type(o.type)}  {o.qty}
-                      {o.limitPrice != null && ` @ $${fmtMoney(o.limitPrice)}`}
+                      · {labels.side(o.side)} · {labels.type(o.type)} · {o.qty}
+                      {o.limitPrice != null && ` @ $${fmtMoney(o.limitPrice, locale)}`}
                       {o.stopPrice != null &&
-                        ` stop $${fmtMoney(o.stopPrice)}`}
+                        ` stop $${fmtMoney(o.stopPrice, locale)}`}
                     </span>
                     {o.strategyId ? (
                       <div className="mt-0.5">
@@ -313,7 +320,7 @@ export function PortfolioPaperSection({
                   </span>
                   <span className="tabular-nums text-[var(--muted)]">
                     {o.filledPrice != null
-                      ? `$${fmtMoney(o.filledPrice)}`
+                      ? `$${fmtMoney(o.filledPrice, locale)}`
                       : "-"}
                   </span>
                 </li>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { usePaperRiskSettings } from "@/hooks/query/use-trading";
 import { formatNumber } from "@/lib/format-number";
@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/format-number";
 /** Soft educational strip: day P/L vs configured daily-loss circuit. */
 export function PortfolioTodayRiskCard({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations("paperRisk");
+  const locale = useLocale();
   const riskQuery = usePaperRiskSettings(signedIn);
   if (!signedIn) return null;
 
@@ -36,6 +37,7 @@ export function PortfolioTodayRiskCard({ signedIn }: { signedIn: boolean }) {
       ? "—"
       : `${dayPnl >= 0 ? "+" : ""}${formatNumber(dayPnl, {
           maximumFractionDigits: 2,
+          locale,
         })}%`;
 
   return (

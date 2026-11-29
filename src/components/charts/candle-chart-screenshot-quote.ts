@@ -42,7 +42,11 @@ export function buildScreenshotQuote(
     formatNumber(v, { locale, maximumFractionDigits: 6 });
   const up = quote.change >= 0;
   const changeText = `${up ? "+" : ""}${fmt(quote.change)}`;
-  const pctText = `${quote.percentChange >= 0 ? "+" : ""}${quote.percentChange.toFixed(2)}%`;
+  const pctText = `${quote.percentChange >= 0 ? "+" : ""}${formatNumber(quote.percentChange, {
+    locale,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}%`;
   // Quote timestamps from providers are seconds, not milliseconds.
   const time = quote.timestamp
     ? `${formatDate(quote.timestamp * 1000, { locale })} ${formatTime(quote.timestamp * 1000, { locale, assetType })}`

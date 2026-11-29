@@ -76,7 +76,7 @@ function SectionDivider() {
 }
 
 const chipClass =
-  "rounded-md border px-2 py-1.5 text-[11px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
+  "border px-2 py-1.5 text-[11px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
 
 function ToggleRow({
   label,
@@ -95,13 +95,13 @@ function ToggleRow({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-[var(--brand)]" : "bg-[var(--border)]"
+        className={`relative h-5 w-9 shrink-0 rounded-none transition-colors ${
+          checked ? "bg-[var(--brand)]" : "bg-[var(--surface-2)]"
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[var(--on-brand,#fff)] shadow transition-transform ${
-            checked ? "translate-x-4" : "translate-x-0"
+          className={`absolute top-0.5 h-4 w-4 bg-[var(--panel)] transition-transform ${
+            checked ? "left-[18px]" : "left-0.5"
           }`}
         />
       </button>
@@ -197,7 +197,7 @@ export function CandleChartSettingsMenu({
             role="dialog"
             aria-label={t("chartSettings")}
             style={{ top: pos.top, right: pos.right }}
-            className="fixed z-[90] w-[15.5rem] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
+            className="fixed z-[90] w-[15.5rem] overflow-hidden border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
           >
             <SectionLabel>{t("chartSettingsDisplay")}</SectionLabel>
             <ToggleRow
@@ -207,6 +207,51 @@ export function CandleChartSettingsMenu({
                 onSettingsChange({ ...settings, showTradeMarkers: v })
               }
             />
+            <ToggleRow
+              label={t("chartShowCorpEvents")}
+              checked={settings.showCorporateEvents}
+              onChange={(v) =>
+                onSettingsChange({ ...settings, showCorporateEvents: v })
+              }
+            />
+
+            <SectionDivider />
+            <SectionLabel>{t("chartAdjustLabel")}</SectionLabel>
+            <div className="flex flex-col pb-1">
+              {(
+                [
+                  ["none", "chartAdjustNone"],
+                  ["forward", "chartAdjustForward"],
+                  ["backward", "chartAdjustBackward"],
+                ] as const
+              ).map(([value, labelKey]) => {
+                const selected = settings.priceAdjust === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() =>
+                      onSettingsChange({ ...settings, priceAdjust: value })
+                    }
+                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] hover:bg-[var(--surface-2)] ${
+                      selected
+                        ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-text)]"
+                        : "text-[var(--foreground)]"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        selected
+                          ? "bg-[var(--brand-text)]"
+                          : "bg-transparent"
+                      }`}
+                      aria-hidden
+                    />
+                    {t(labelKey)}
+                  </button>
+                );
+              })}
+            </div>
 
             <SectionDivider />
             <SectionLabel>{t("chartTypeLabel")}</SectionLabel>
