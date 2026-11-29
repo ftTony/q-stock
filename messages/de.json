@@ -350,6 +350,7 @@
     "chartAdjustNone": "Unbereinigt",
     "chartAdjustForward": "Bereinigt",
     "chartAdjustHint": "Kursbereinigung für Tageskerzen (vorwärts = aktueller Kurs)",
+    "chartAdjustLabel": "Kursbereinigung",
     "eventSplit": "Aktiensplit",
     "eventReverseSplit": "Reverse Split",
     "eventExDividend": "Dividende",

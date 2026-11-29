@@ -216,6 +216,43 @@ export function CandleChartSettingsMenu({
             />
 
             <SectionDivider />
+            <SectionLabel>{t("chartAdjustLabel")}</SectionLabel>
+            <div className="flex flex-col pb-1">
+              {(
+                [
+                  ["none", "chartAdjustNone"],
+                  ["forward", "chartAdjustForward"],
+                ] as const
+              ).map(([value, labelKey]) => {
+                const selected = settings.priceAdjust === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() =>
+                      onSettingsChange({ ...settings, priceAdjust: value })
+                    }
+                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] hover:bg-[var(--surface-2)] ${
+                      selected
+                        ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-text)]"
+                        : "text-[var(--foreground)]"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        selected
+                          ? "bg-[var(--brand-text)]"
+                          : "bg-transparent"
+                      }`}
+                      aria-hidden
+                    />
+                    {t(labelKey)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <SectionDivider />
             <SectionLabel>{t("chartTypeLabel")}</SectionLabel>
             <div className="flex flex-col pb-1">
               {CHART_TYPE_OPTIONS.map((type) => {

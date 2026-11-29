@@ -368,6 +368,7 @@
     "chartAdjustNone": "Raw",
     "chartAdjustForward": "Adjusted",
     "chartAdjustHint": "Price adjustment for daily+ candles (forward-adjust matches the latest price)",
+    "chartAdjustLabel": "Price adjust",
     "eventSplit": "Split",
     "eventReverseSplit": "Reverse split",
     "eventExDividend": "Dividend",

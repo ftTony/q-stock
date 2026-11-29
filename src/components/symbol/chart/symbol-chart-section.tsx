@@ -226,6 +226,29 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     writeChartUiSettings(merged);
   };
 
+  // Settings menu is the single write path for priceAdjust — mirror it into
+  // the query state owned by use-symbol-page.
+  useEffect(() => {
+    if (chartSettings.priceAdjust !== priceAdjust) {
+      onPriceAdjustChange(chartSettings.priceAdjust);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mirror-on-change
+  }, [chartSettings.priceAdjust]);
+
+  // Price-adjust toggle changes bar values, not counts — the chart must
+  // reload AFTER the refetched bars land (dataLoader reads barsRef), so arm
+  // a pending flag and fire the reload nonce on the next bars identity change.
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const pendingAdjustReloadRef = useRef(false);
+  useEffect(() => {
+    pendingAdjustReloadRef.current = true;
+  }, [priceAdjust]);
+  useEffect(() => {
+    if (!pendingAdjustReloadRef.current) return;
+    pendingAdjustReloadRef.current = false;
+    setReloadNonce((n) => n + 1);
+  }, [bars]);
+
   const onChartTypeChange = (type: ChartCandleType) => {
     onChartSettingsChange({ ...chartSettings, chartType: type });
   };
@@ -257,32 +280,6 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           >
             {t("chartExtendedHours")}
           </button>
-        ) : null}
-        {assetType !== "crypto" && !isIntradayResolution(resolution) ? (
-          <span className="flex shrink-0 items-center gap-0.5">
-            <span
-              className="mx-1 h-3 w-px bg-[var(--border)] lg:mx-1.5"
-              aria-hidden
-            />
-            <button
-              type="button"
-              onClick={() => onPriceAdjustChange("none")}
-              data-active={priceAdjust === "none" || undefined}
-              className="aw-toolbar-btn shrink-0"
-              title={t("chartAdjustHint")}
-            >
-              {t("chartAdjustNone")}
-            </button>
-            <button
-              type="button"
-              onClick={() => onPriceAdjustChange("forward")}
-              data-active={priceAdjust === "forward" || undefined}
-              className="aw-toolbar-btn shrink-0"
-              title={t("chartAdjustHint")}
-            >
-              {t("chartAdjustForward")}
-            </button>
-          </span>
         ) : null}
         <span
           className="mx-1 hidden h-3 w-px shrink-0 bg-[var(--border)] lg:block lg:mx-1.5"
@@ -414,6 +411,8 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             showFloatingChrome={false}
             // Remount only on symbol change — resolution uses setPeriod.
             resetKey={`${assetType}:${symbol}`}
+            // Price-adjust toggle changes bar values without count change.
+            reloadKey={`${priceAdjust}:${reloadNonce}`}
             resolution={resolution}
             symbol={symbol}
             assetType={assetType}

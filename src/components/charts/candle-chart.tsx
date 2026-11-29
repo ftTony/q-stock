@@ -115,6 +115,11 @@ type CandleChartProps = {
   tradeMarkers?: ChartTradeMarker[];
   /** Corporate actions — split / reverse-split / ex-dividend flags. */
   corporateEvents?: ChartCorporateMarker[];
+  /**
+   * Data-identity trigger — bump to force the dataLoader to re-read bars
+   * (e.g. price-adjust toggle changes bar values without changing count).
+   */
+  reloadKey?: string;
   chartSettings?: ChartUiSettings;
   onFullscreenChange?: (fullscreen: boolean) => void;
 };
@@ -141,6 +146,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       fillParent = false,
       tradeMarkers = [],
       corporateEvents = [],
+      reloadKey,
       chartSettings = DEFAULT_CHART_UI_SETTINGS,
       onFullscreenChange,
     },
@@ -324,6 +330,27 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     syncCorporateEvents(chart, corporateEventsRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only data-shape toggles
   }, [dataShapeKey, ready]);
+
+  // reloadKey = data-identity changed (e.g. price adjust) — same bar count,
+  // different values: force the dataLoader to re-read barsRef.
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready || reloadKey == null) return;
+    chart.setSymbol({
+      ticker: symbol || "SYMBOL",
+      pricePrecision: resolvePricePrecision(barsRef.current),
+      volumePrecision: 2,
+    });
+    chart.setPeriod(periodFromResolution(resolution));
+    syncTradeMarkers(
+      chart,
+      chartSettingsRef.current.showTradeMarkers
+        ? tradeMarkersRef.current
+        : [],
+    );
+    syncCorporateEvents(chart, corporateEventsRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reloadKey is the trigger
+  }, [reloadKey, ready]);
 
   const tradeMarkersKey = useMemo(
     () =>

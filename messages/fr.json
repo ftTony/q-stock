@@ -350,6 +350,7 @@
     "chartAdjustNone": "Brutes",
     "chartAdjustForward": "Ajustées",
     "chartAdjustHint": "Ajustement des prix des bougies journalières (l'ajustement avant correspond au dernier cours)",
+    "chartAdjustLabel": "Ajustement des prix",
     "eventSplit": "Fractionnement",
     "eventReverseSplit": "Regroupement",
     "eventExDividend": "Dividende",

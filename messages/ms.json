@@ -350,6 +350,7 @@
     "chartAdjustNone": "Mentah",
     "chartAdjustForward": "Diselaraskan",
     "chartAdjustHint": "Pelarasan harga untuk candle harian (pelarasan hadapan sepadan dengan harga terkini)",
+    "chartAdjustLabel": "Pelarasan harga",
     "eventSplit": "Pecahan saham",
     "eventReverseSplit": "Penyatuan saham",
     "eventExDividend": "Dividen",

@@ -350,6 +350,7 @@
     "chartAdjustNone": "ดิบ",
     "chartAdjustForward": "ปรับแล้ว",
     "chartAdjustHint": "การปรับราคาสำหรับแท่งเทียนรายวัน (ปรับไปข้างหน้าตรงกับราคาล่าสุด)",
+    "chartAdjustLabel": "การปรับราคา",
     "eventSplit": "แบ่งหุ้น",
     "eventReverseSplit": "รวมหุ้น",
     "eventExDividend": "ปันผล",

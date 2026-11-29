@@ -382,6 +382,7 @@
     "chartAdjustNone": "除權前",
     "chartAdjustForward": "除權後",
     "chartAdjustHint": "日線及以上 K 線復權方式（前復權 = 與最新價一致）",
+    "chartAdjustLabel": "復權方式",
     "eventSplit": "拆股",
     "eventReverseSplit": "合股",
     "eventExDividend": "除息",
