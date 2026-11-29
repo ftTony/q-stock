@@ -34,6 +34,11 @@ import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
 } from "@/components/charts/candle-chart-trade-markers";
+import {
+  corporateEventsToMarkers,
+  type ChartCorporateMarker,
+} from "@/components/charts/candle-chart-corporate-events";
+import { useCorporateEvents } from "@/hooks/query/use-corporate-events";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { SymbolMarketCredsEmpty } from "@/components/symbol/shared/symbol-market-creds-empty";
 import {
@@ -188,6 +193,25 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     // Snap to loaded bars so intraday fills sit on the D/Q candle, not between.
     return snapTradeMarkersToBars(raw, bars);
   }, [fillsQuery.data, locale, bars]);
+
+  const eventsQuery = useCorporateEvents(symbol, assetType);
+  const corporateMarkers = useMemo<ChartCorporateMarker[]>(() => {
+    if (!chartSettings.showCorporateEvents) return [];
+    const events = eventsQuery.data ?? [];
+    if (!events.length) return [];
+    const zh = locale.startsWith("zh");
+    return corporateEventsToMarkers(events, bars, {
+      split: t("eventSplit"),
+      reverseSplit: t("eventReverseSplit"),
+      exDividend: t("eventExDividend"),
+    }, zh);
+  }, [
+    chartSettings.showCorporateEvents,
+    eventsQuery.data,
+    bars,
+    locale,
+    t,
+  ]);
   const periods: CandleResolution[] = ["T", "1", "5", "D", "Q", "Y"];
   const activeChartType = resolveCandleType(chartSettings, resolution);
   const primaryKeys = INDICATOR_KEYS.filter(([k]) => PRIMARY_INDICATORS.has(k));
@@ -403,6 +427,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             tradeMarkers={
               chartSettings.showTradeMarkers ? tradeMarkers : []
             }
+            corporateEvents={corporateMarkers}
             chartSettings={chartSettings}
             onFullscreenChange={setFullscreen}
           />

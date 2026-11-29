@@ -25,6 +25,8 @@ export type ChartUiSettings = {
    * CN/HK daily+ candles: forward-adjust (复权后, default) or raw (复权前).
    */
   priceAdjust: ChartPriceAdjust;
+  /** Show corporate-action flags (split / reverse-split / ex-dividend). */
+  showCorporateEvents: boolean;
   /**
    * Explicit chart style. When omitted, resolve by resolution
    * (intraday timeline → area, else candle).
@@ -36,6 +38,7 @@ export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   showTradeMarkers: true,
   includeExtendedHours: false,
   priceAdjust: "forward",
+  showCorporateEvents: true,
 };
 
 const DEFAULTS = DEFAULT_CHART_UI_SETTINGS;
@@ -82,6 +85,10 @@ export function readChartUiSettings(): ChartUiSettings {
         parsed.priceAdjust === "none" || parsed.priceAdjust === "forward"
           ? parsed.priceAdjust
           : DEFAULTS.priceAdjust,
+      showCorporateEvents:
+        typeof parsed.showCorporateEvents === "boolean"
+          ? parsed.showCorporateEvents
+          : DEFAULTS.showCorporateEvents,
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType
         : undefined,

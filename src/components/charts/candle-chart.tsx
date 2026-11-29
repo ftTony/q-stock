@@ -46,11 +46,16 @@ import {
   USER_DRAWINGS_GROUP,
   type ChartTradeMarker,
 } from "@/components/charts/candle-chart-trade-markers";
+import {
+  ensureCorporateEventOverlay,
+  syncCorporateEvents,
+  type ChartCorporateMarker,
+} from "@/components/charts/candle-chart-corporate-events";
 import { useCandleChartBrand } from "@/components/charts/use-candle-chart-brand";
 import { isAssetSessionOpen } from "@/lib/market/session";
 import type { AssetType, Quote } from "@/lib/types";
 
-export type { DrawingTool, IndicatorFlags, ChartTradeMarker, QuoteHeaderLabels };
+export type { DrawingTool, IndicatorFlags, ChartTradeMarker, QuoteHeaderLabels, ChartCorporateMarker };
 
 export type CandleChartHandle = {
   toggleFullscreen: () => void;
@@ -62,6 +67,20 @@ export type CandleChartHandle = {
 
 type KLineChartsModule = typeof import("klinecharts");
 type ChartInstance = NonNullable<ReturnType<KLineChartsModule["init"]>>;
+
+/**
+ * Y-axis / last-price badge precision: 2 decimals for normal prices (≥ 1),
+ * 6 for sub-1 instruments (low-price crypto) so ticks don't collapse to 0.00.
+ */
+function resolvePricePrecision(bars: OhlcvBar[]): number {
+  for (let i = bars.length - 1; i >= 0; i--) {
+    const close = Number(bars[i]?.close);
+    if (Number.isFinite(close) && close > 0) {
+      return close >= 1 ? 2 : 6;
+    }
+  }
+  return 2;
+}
 
 type CandleChartProps = {
   bars: OhlcvBar[];
@@ -94,6 +113,8 @@ type CandleChartProps = {
   fillParent?: boolean;
   /** Paper fills — buy/sell annotations on the candle pane. */
   tradeMarkers?: ChartTradeMarker[];
+  /** Corporate actions — split / reverse-split / ex-dividend flags. */
+  corporateEvents?: ChartCorporateMarker[];
   chartSettings?: ChartUiSettings;
   onFullscreenChange?: (fullscreen: boolean) => void;
 };
@@ -119,6 +140,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       hasMore = true,
       fillParent = false,
       tradeMarkers = [],
+      corporateEvents = [],
       chartSettings = DEFAULT_CHART_UI_SETTINGS,
       onFullscreenChange,
     },
@@ -136,6 +158,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const onLoadMoreRef = useRef(onLoadMore);
   const flagsRef = useRef(flags);
   const tradeMarkersRef = useRef(tradeMarkers);
+  const corporateEventsRef = useRef(corporateEvents);
   const indicatorIdsRef = useRef<Record<string, string | null>>({});
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("none");
   const [ready, setReady] = useState(false);
@@ -167,6 +190,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   onLoadMoreRef.current = onLoadMore;
   flagsRef.current = flags;
   tradeMarkersRef.current = tradeMarkers;
+  corporateEventsRef.current = corporateEvents;
 
   useEffect(() => {
     const tick = () => setLiveSession(isAssetSessionOpen(assetType));
@@ -189,6 +213,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       if (disposed || !containerRef.current) return;
       kcRef.current = KC;
       ensurePaperFillOverlay(KC.registerOverlay);
+      ensureCorporateEventOverlay(KC.registerOverlay);
       const chart = KC.init(containerRef.current, {
         styles: buildChartStyles(tipLabelsRef.current, resolution, {
           liveSession: isAssetSessionOpen(assetType),
@@ -214,7 +239,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
 
       chart.setSymbol({
         ticker: symbol || "SYMBOL",
-        pricePrecision: 4,
+        pricePrecision: resolvePricePrecision(barsRef.current),
         volumePrecision: 2,
       });
       chart.setPeriod(periodFromResolution(resolution));
@@ -242,7 +267,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     if (!chart || !ready) return;
     chart.setSymbol({
       ticker: symbol || "SYMBOL",
-      pricePrecision: 4,
+      pricePrecision: resolvePricePrecision(barsRef.current),
       volumePrecision: 2,
     });
     chart.setPeriod(periodFromResolution(resolution));
@@ -253,6 +278,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         ? tradeMarkersRef.current
         : [],
     );
+    syncCorporateEvents(chart, corporateEventsRef.current);
   }, [hasBars, ready, symbol, resolution]);
 
   useEffect(() => {
@@ -295,6 +321,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         ? tradeMarkersRef.current
         : [],
     );
+    syncCorporateEvents(chart, corporateEventsRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only data-shape toggles
   }, [dataShapeKey, ready]);
 
@@ -322,6 +349,19 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     symbol,
     chartSettings.showTradeMarkers,
   ]);
+
+  const corporateEventsKey = useMemo(
+    () =>
+      corporateEvents
+        .map((m) => `${m.id}:${m.timeMs}:${m.value}:${m.label}`)
+        .join("|"),
+    [corporateEvents],
+  );
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !ready) return;
+    syncCorporateEvents(chart, corporateEventsRef.current);
+  }, [ready, corporateEventsKey, bars.length, resolution, symbol]);
 
   useEffect(() => {
     function onFsChange() {

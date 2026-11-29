@@ -66,6 +66,8 @@ export const queryKeys = {
       ] as const,
     constituents: (assetType: string, symbol: string) =>
       ["symbol", "constituents", assetType, symbol] as const,
+    corporateEvents: (assetType: string, symbol: string) =>
+      ["symbol", "corporate-events", assetType, symbol] as const,
   },
   credentials: {
     market: ["credentials", "market"] as const,

@@ -207,6 +207,13 @@ export function CandleChartSettingsMenu({
                 onSettingsChange({ ...settings, showTradeMarkers: v })
               }
             />
+            <ToggleRow
+              label={t("chartShowCorpEvents")}
+              checked={settings.showCorporateEvents}
+              onChange={(v) =>
+                onSettingsChange({ ...settings, showCorporateEvents: v })
+              }
+            />
 
             <SectionDivider />
             <SectionLabel>{t("chartTypeLabel")}</SectionLabel>
