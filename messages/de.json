@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "US-Intraday inkl. Pre-/After-Hours und Overnight",
     "chartAdjustNone": "Unbereinigt",
     "chartAdjustForward": "Bereinigt",
-    "chartAdjustHint": "Kursbereinigung für CN/HK-Tageskerzen (vorwärts = aktueller Kurs)",
+    "chartAdjustHint": "Kursbereinigung für Tageskerzen (vorwärts = aktueller Kurs)",
     "eventSplit": "Aktiensplit",
     "eventReverseSplit": "Reverse Split",
     "eventExDividend": "Dividende",

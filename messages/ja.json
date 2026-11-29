@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "米株の分足にプレ/アフター/オーバーナイトを含める",
     "chartAdjustNone": "無調整",
     "chartAdjustForward": "調整済み",
-    "chartAdjustHint": "中国本土・香港の日足以上のローソク足の価格調整（前調整は最新価格と一致）",
+    "chartAdjustHint": "日足以上のローソク足の価格調整（前調整は最新価格と一致）",
     "eventSplit": "株分割",
     "eventReverseSplit": "株併合",
     "eventExDividend": "配当落ち",

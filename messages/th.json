@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "รวมพรีมาร์เก็ต/อาฟเตอร์อาวส์/overnight ในชาร์ตนาทีหุ้นสหรัฐ",
     "chartAdjustNone": "ดิบ",
     "chartAdjustForward": "ปรับแล้ว",
-    "chartAdjustHint": "การปรับราคาสำหรับแท่งเทียนรายวัน CN/HK (ปรับไปข้างหน้าตรงกับราคาล่าสุด)",
+    "chartAdjustHint": "การปรับราคาสำหรับแท่งเทียนรายวัน (ปรับไปข้างหน้าตรงกับราคาล่าสุด)",
     "eventSplit": "แบ่งหุ้น",
     "eventReverseSplit": "รวมหุ้น",
     "eventExDividend": "ปันผล",

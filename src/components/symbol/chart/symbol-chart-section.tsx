@@ -258,8 +258,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             {t("chartExtendedHours")}
           </button>
         ) : null}
-        {(assetType === "cn" || assetType === "hk") &&
-        !isIntradayResolution(resolution) ? (
+        {assetType !== "crypto" && !isIntradayResolution(resolution) ? (
           <span className="flex shrink-0 items-center gap-0.5">
             <span
               className="mx-1 h-3 w-px bg-[var(--border)] lg:mx-1.5"

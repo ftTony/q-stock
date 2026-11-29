@@ -381,7 +381,7 @@
     "chartExtendedHoursHint": "美股分時/分鐘線是否包含盤前、盤後與夜盤",
     "chartAdjustNone": "除權前",
     "chartAdjustForward": "除權後",
-    "chartAdjustHint": "日線及以上的 A 股 / 港股 K 線復權方式",
+    "chartAdjustHint": "日線及以上 K 線復權方式（前復權 = 與最新價一致）",
     "eventSplit": "拆股",
     "eventReverseSplit": "合股",
     "eventExDividend": "除息",

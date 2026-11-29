@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "Incluir pre/post mercado y overnight en intradía US",
     "chartAdjustNone": "Sin ajustar",
     "chartAdjustForward": "Ajustado",
-    "chartAdjustHint": "Ajuste de precio para velas diarias de CN/HK (el ajuste hacia adelante coincide con el último precio)",
+    "chartAdjustHint": "Ajuste de precio para velas diarias (el ajuste hacia adelante coincide con el último precio)",
     "eventSplit": "Desdoblamiento",
     "eventReverseSplit": "Agrupación",
     "eventExDividend": "Dividendo",

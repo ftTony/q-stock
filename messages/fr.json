@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "Inclure pré-marché, post-marché et overnight (US, intraday)",
     "chartAdjustNone": "Brutes",
     "chartAdjustForward": "Ajustées",
-    "chartAdjustHint": "Ajustement des prix des bougies journalières CN/HK (l'ajustement avant correspond au dernier cours)",
+    "chartAdjustHint": "Ajustement des prix des bougies journalières (l'ajustement avant correspond au dernier cours)",
     "eventSplit": "Fractionnement",
     "eventReverseSplit": "Regroupement",
     "eventExDividend": "Dividende",

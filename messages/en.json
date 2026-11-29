@@ -367,7 +367,7 @@
     "chartExtendedHoursHint": "Include US pre-market, after-hours, and overnight on intraday charts",
     "chartAdjustNone": "Raw",
     "chartAdjustForward": "Adjusted",
-    "chartAdjustHint": "Price adjustment for CN/HK daily+ candles (forward-adjust matches the latest price)",
+    "chartAdjustHint": "Price adjustment for daily+ candles (forward-adjust matches the latest price)",
     "eventSplit": "Split",
     "eventReverseSplit": "Reverse split",
     "eventExDividend": "Dividend",

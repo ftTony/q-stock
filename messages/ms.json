@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "Sertakan pra/pasca pasaran & overnight pada carta intraday AS",
     "chartAdjustNone": "Mentah",
     "chartAdjustForward": "Diselaraskan",
-    "chartAdjustHint": "Pelarasan harga untuk candle harian CN/HK (pelarasan hadapan sepadan dengan harga terkini)",
+    "chartAdjustHint": "Pelarasan harga untuk candle harian (pelarasan hadapan sepadan dengan harga terkini)",
     "eventSplit": "Pecahan saham",
     "eventReverseSplit": "Penyatuan saham",
     "eventExDividend": "Dividen",

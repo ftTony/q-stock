@@ -349,7 +349,7 @@
     "chartExtendedHoursHint": "미국 분봉에 프리/애프터/오버나이트 포함",
     "chartAdjustNone": "무조정",
     "chartAdjustForward": "조정",
-    "chartAdjustHint": "중국·홍콩 일봉 이상 캔들 가격 조정 (전방 조정은 최신 가격과 일치)",
+    "chartAdjustHint": "일봉 이상 캔들 가격 조정 (전방 조정은 최신 가격과 일치)",
     "eventSplit": "주식 분할",
     "eventReverseSplit": "주식 병합",
     "eventExDividend": "배당",
