@@ -9,6 +9,7 @@ import {
   type AssetType,
   type CandleResolution,
   type OhlcvBar,
+  type PriceAdjust,
 } from "@/lib/types";
 
 /** Soft cap after merges — keeps 1GB host from growing unbounded in-memory. */
@@ -24,7 +25,13 @@ function candlesUrl(
   symbol: string,
   assetType: AssetType,
   resolution: CandleResolution,
-  extras?: { from?: number; to?: number; indicators?: boolean; extendedHours?: boolean },
+  extras?: {
+    from?: number;
+    to?: number;
+    indicators?: boolean;
+    extendedHours?: boolean;
+    adjust?: PriceAdjust;
+  },
 ) {
   const params = new URLSearchParams({
     symbol,
@@ -41,6 +48,7 @@ function candlesUrl(
   ) {
     params.set("extended", "1");
   }
+  if (extras?.adjust) params.set("adjust", extras.adjust);
   return `/api/candles?${params.toString()}`;
 }
 
@@ -52,6 +60,8 @@ export function useSymbolCandlesQuery(
     initialBars?: OhlcvBar[] | null;
     /** US intraday: include pre/post/overnight bars. */
     includeExtendedHours?: boolean;
+    /** Daily+ price adjustment for CN/HK equity candles (default forward). */
+    adjust?: PriceAdjust;
   },
 ) {
   const qc = useQueryClient();
@@ -60,11 +70,13 @@ export function useSymbolCandlesQuery(
       assetType === "stock" &&
       isIntradayResolution(resolution),
   );
+  const adjust: PriceAdjust = opts?.adjust ?? "forward";
   const key = queryKeys.symbol.candles(
     assetType,
     symbol,
     resolution,
     includeExtendedHours,
+    adjust,
   );
   const loadMoreLock = useRef(false);
   const [loadingMoreCandles, setLoadingMoreCandles] = useState(false);
@@ -80,6 +92,7 @@ export function useSymbolCandlesQuery(
       const data = await fetchJson<CandlesPayload>(
         candlesUrl(symbol, assetType, resolution, {
           extendedHours: includeExtendedHours,
+          adjust,
         }),
       );
       const next = data.bars ?? [];
@@ -122,6 +135,7 @@ export function useSymbolCandlesQuery(
             to,
             indicators: false,
             extendedHours: includeExtendedHours,
+            adjust,
           }),
         );
         const older = data.bars ?? [];
@@ -160,6 +174,7 @@ export function useSymbolCandlesQuery(
       assetType,
       resolution,
       includeExtendedHours,
+      adjust,
       hasMoreCandles,
       qc,
       key,

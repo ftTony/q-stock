@@ -31,6 +31,7 @@ import {
 import {
   readChartUiSettings,
   writeChartUiSettings,
+  type ChartPriceAdjust,
 } from "@/components/charts/candle-chart-settings";
 import { getUsMarketPhase } from "@/lib/market/session";
 import { queryKeys } from "@/lib/query/keys";
@@ -101,10 +102,21 @@ export function useSymbolPage(
       includeExtendedHours: next,
     });
   }, []);
+  const [priceAdjust, setPriceAdjustState] = useState(
+    () => readChartUiSettings().priceAdjust,
+  );
+  const setPriceAdjust = useCallback((next: ChartPriceAdjust) => {
+    setPriceAdjustState(next);
+    writeChartUiSettings({
+      ...readChartUiSettings(),
+      priceAdjust: next,
+    });
+  }, []);
   const candles = useSymbolCandles(symbol, assetType, resolution, {
     initialBars: opts?.initialBars,
     includeExtendedHours:
       assetType === "stock" ? includeExtendedHours : false,
+    adjust: priceAdjust,
   });
   const tabData = useSymbolTabData({
     symbol,
@@ -380,6 +392,8 @@ export function useSymbolPage(
     setResolution,
     includeExtendedHours,
     setIncludeExtendedHours,
+    priceAdjust,
+    setPriceAdjust,
     flags,
     setFlags,
     tab,

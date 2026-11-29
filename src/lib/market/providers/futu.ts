@@ -16,6 +16,7 @@ import type {
   AssetType,
   ExtendedSessionQuote,
   OhlcvBar,
+  PriceAdjust,
   QuoteSession,
 } from "@/lib/types";
 
@@ -300,12 +301,12 @@ export const futuProvider: MarketDataProvider = {
     }
   },
 
-  async getDailyCandles(symbol, assetType, from, to) {
-    return fetchKlines(symbol, assetType, from, to, 2);
+  async getDailyCandles(symbol, assetType, from, to, opts) {
+    return fetchKlines(symbol, assetType, from, to, 2, opts?.adjust);
   },
 
-  async getMonthlyCandles(symbol, assetType, from, to) {
-    return fetchKlines(symbol, assetType, from, to, 4);
+  async getMonthlyCandles(symbol, assetType, from, to, opts) {
+    return fetchKlines(symbol, assetType, from, to, 4, opts?.adjust);
   },
 
   async getIntradayCandles(symbol, assetType, from, to, interval, opts) {
@@ -338,11 +339,12 @@ async function fetchKlines(
   from: number,
   to: number,
   ktype: number,
+  adjust: PriceAdjust = "forward",
 ): Promise<OhlcvBar[]> {
   assertEquity(assetType);
   const normalized = normalizeSymbol(symbol, assetType);
   const code = toFutuSymbol(normalized, assetType);
-  const key = `futu:candle:v2:${ktype}:${normalized}:${from}:${to}`;
+  const key = `futu:candle:v2:${ktype}:${adjust}:${normalized}:${from}:${to}`;
 
   const ttl =
     ktype === 1 || ktype === 6 ? 30_000 : ktype === 2 ? 60_000 : 120_000;
@@ -361,7 +363,8 @@ async function fetchKlines(
           start: startYmd,
           end: endYmd,
           ktype,
-          autype: 1,
+          // Futu rehab: 0 = no adjust, 1 = forward.
+          autype: adjust === "none" ? 0 : 1,
           num: KLINE_PAGE_SIZE,
         },
       });

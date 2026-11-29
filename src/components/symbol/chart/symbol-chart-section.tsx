@@ -25,6 +25,7 @@ import {
   resolveCandleType,
   writeChartUiSettings,
   type ChartCandleType,
+  type ChartPriceAdjust,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
 import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu";
@@ -57,6 +58,9 @@ type Props = {
   onResolutionChange: (r: CandleResolution) => void;
   includeExtendedHours: boolean;
   onIncludeExtendedHoursChange: (v: boolean) => void;
+  /** CN/HK daily+ candles: forward-adjust (default) or raw. */
+  priceAdjust: ChartPriceAdjust;
+  onPriceAdjustChange: (v: ChartPriceAdjust) => void;
   resolutionLabels: Record<CandleResolution, string>;
   indicatorsLabel: string;
   intradayUnavailableLabel: string;
@@ -83,6 +87,8 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   onResolutionChange,
   includeExtendedHours,
   onIncludeExtendedHoursChange,
+  priceAdjust,
+  onPriceAdjustChange,
   resolutionLabels,
   indicatorsLabel,
   intradayUnavailableLabel,
@@ -227,6 +233,33 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           >
             {t("chartExtendedHours")}
           </button>
+        ) : null}
+        {(assetType === "cn" || assetType === "hk") &&
+        !isIntradayResolution(resolution) ? (
+          <span className="flex shrink-0 items-center gap-0.5">
+            <span
+              className="mx-1 h-3 w-px bg-[var(--border)] lg:mx-1.5"
+              aria-hidden
+            />
+            <button
+              type="button"
+              onClick={() => onPriceAdjustChange("none")}
+              data-active={priceAdjust === "none" || undefined}
+              className="aw-toolbar-btn shrink-0"
+              title={t("chartAdjustHint")}
+            >
+              {t("chartAdjustNone")}
+            </button>
+            <button
+              type="button"
+              onClick={() => onPriceAdjustChange("forward")}
+              data-active={priceAdjust === "forward" || undefined}
+              className="aw-toolbar-btn shrink-0"
+              title={t("chartAdjustHint")}
+            >
+              {t("chartAdjustForward")}
+            </button>
+          </span>
         ) : null}
         <span
           className="mx-1 hidden h-3 w-px shrink-0 bg-[var(--border)] lg:block lg:mx-1.5"

@@ -20,7 +20,7 @@ import {
 } from "@/lib/market/providers/longbridge-oauth";
 import { toLongbridgeSymbol, normalizeSymbol } from "@/lib/market/symbols";
 import { MarketDataError } from "@/lib/market/types";
-import type { AssetType, OhlcvBar } from "@/lib/types";
+import type { AssetType, OhlcvBar, PriceAdjust } from "@/lib/types";
 
 export type LbModule = typeof import("longbridge");
 
@@ -412,6 +412,7 @@ export async function fetchLbHistoryBars(
   to: number,
   period: number,
   tradeSession: LbTradeSession = "intraday",
+  adjust: PriceAdjust = "forward",
 ): Promise<OhlcvBar[]> {
   if (assetType === "crypto") {
     throw new MarketDataError("Longbridge crypto candles unsupported", "longbridge");
@@ -423,12 +424,14 @@ export async function fetchLbHistoryBars(
   const start = unixToNaiveDate(lb, from);
   const end = unixToNaiveDate(lb, to);
   const sessionCode = lbTradeSessionCode(tradeSession);
+  // SDK AdjustType: 0 = NoAdjust, 1 = ForwardAdjust (no backward option).
+  const adjustCode = adjust === "none" ? 0 : 1;
 
   try {
     const sticks = await ctx.historyCandlesticksByDate(
       lbSym,
       period,
-      0, // AdjustType.NoAdjust
+      adjustCode,
       start,
       end,
       sessionCode,
@@ -448,7 +451,7 @@ export async function fetchLbHistoryBars(
   const barsPerDay =
     period === 1 ? 420 : period === 4 ? 84 : period < 14 ? 50 : 1;
   const count = Math.min(1000, daySpan * barsPerDay + 20);
-  const sticks = await ctx.candlesticks(lbSym, period, count, 0, sessionCode);
+  const sticks = await ctx.candlesticks(lbSym, period, count, adjustCode, sessionCode);
   const bars = mapLbCandles(sticks, from, to);
   if (!bars.length) {
     throw new MarketDataError(

@@ -53,6 +53,7 @@ export const queryKeys = {
       symbol: string,
       resolution: string,
       extendedHours = false,
+      adjust = "forward",
     ) =>
       [
         "symbol",
@@ -61,6 +62,7 @@ export const queryKeys = {
         symbol,
         resolution,
         extendedHours ? "ext" : "reg",
+        adjust,
       ] as const,
     constituents: (assetType: string, symbol: string) =>
       ["symbol", "constituents", assetType, symbol] as const,

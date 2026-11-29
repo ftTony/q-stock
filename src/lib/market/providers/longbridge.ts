@@ -221,19 +221,21 @@ export const longbridgeProvider: MarketDataProvider = {
     }
   },
 
-  async getDailyCandles(symbol, assetType, from, to) {
+  async getDailyCandles(symbol, assetType, from, to, opts) {
     const normalized = normalizeSymbol(symbol, assetType);
-    const key = `lb:candle:D:${normalized}:${from}:${to}`;
+    const adjust = opts?.adjust ?? "forward";
+    const key = `lb:candle:D:${adjust}:${normalized}:${from}:${to}`;
     return cachedFetch(key, 60_000, () =>
-      fetchLbHistoryBars(symbol, assetType, from, to, 14),
+      fetchLbHistoryBars(symbol, assetType, from, to, 14, "intraday", adjust),
     );
   },
 
-  async getMonthlyCandles(symbol, assetType, from, to) {
+  async getMonthlyCandles(symbol, assetType, from, to, opts) {
     const normalized = normalizeSymbol(symbol, assetType);
-    const key = `lb:candle:M:${normalized}:${from}:${to}`;
+    const adjust = opts?.adjust ?? "forward";
+    const key = `lb:candle:M:${adjust}:${normalized}:${from}:${to}`;
     return cachedFetch(key, 120_000, () =>
-      fetchLbHistoryBars(symbol, assetType, from, to, 16),
+      fetchLbHistoryBars(symbol, assetType, from, to, 16, "intraday", adjust),
     );
   },
 

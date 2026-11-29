@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { SymbolChartSection } from "@/components/symbol/page/symbol-page-dynamics";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import type { ChartPriceAdjust } from "@/components/charts/candle-chart-settings";
 import type {
   AssetType,
   CandleResolution,
@@ -16,6 +17,8 @@ type Props = {
   onResolutionChange: (r: CandleResolution) => void;
   includeExtendedHours: boolean;
   onIncludeExtendedHoursChange: (v: boolean) => void;
+  priceAdjust: ChartPriceAdjust;
+  onPriceAdjustChange: (v: ChartPriceAdjust) => void;
   resolutionLabels: Record<CandleResolution, string>;
   indicatorsLabel: string;
   intradayUnavailableLabel: string;
@@ -43,6 +46,8 @@ export function SymbolPageChartSlot({
   onResolutionChange,
   includeExtendedHours,
   onIncludeExtendedHoursChange,
+  priceAdjust,
+  onPriceAdjustChange,
   resolutionLabels,
   indicatorsLabel,
   intradayUnavailableLabel,
@@ -76,6 +81,8 @@ export function SymbolPageChartSlot({
         onResolutionChange={onResolutionChange}
         includeExtendedHours={includeExtendedHours}
         onIncludeExtendedHoursChange={onIncludeExtendedHoursChange}
+        priceAdjust={priceAdjust}
+        onPriceAdjustChange={onPriceAdjustChange}
         resolutionLabels={resolutionLabels}
         indicatorsLabel={indicatorsLabel}
         intradayUnavailableLabel={intradayUnavailableLabel}
@@ -101,6 +108,8 @@ export function SymbolPageChartSlot({
       onResolutionChange,
       includeExtendedHours,
       onIncludeExtendedHoursChange,
+      priceAdjust,
+      onPriceAdjustChange,
       resolutionLabels,
       indicatorsLabel,
       intradayUnavailableLabel,

@@ -41,6 +41,11 @@ export async function GET(req: Request) {
       const withIndicators = searchParams.get("indicators") !== "0";
       const fromParam = parseUnix(searchParams.get("from"));
       const toParam = parseUnix(searchParams.get("to"));
+      const adjustParam = searchParams.get("adjust");
+      const adjust =
+        adjustParam === "none" || adjustParam === "forward"
+          ? adjustParam
+          : "forward";
 
       if (!symbol) {
         return NextResponse.json({ error: "symbol required" }, { status: 400 });
@@ -122,23 +127,27 @@ export async function GET(req: Request) {
 
       let bars;
       if (resolution === "Y") {
-        const monthly = await getMonthlyCandles(symbol, assetType, from, to);
+        const monthly = await getMonthlyCandles(symbol, assetType, from, to, {
+          adjust,
+        });
         bars = aggregateCandles(
           monthly.length
             ? monthly
-            : await getDailyCandles(symbol, assetType, from, to),
+            : await getDailyCandles(symbol, assetType, from, to, { adjust }),
           "Y",
         );
       } else if (resolution === "Q") {
-        const monthly = await getMonthlyCandles(symbol, assetType, from, to);
+        const monthly = await getMonthlyCandles(symbol, assetType, from, to, {
+          adjust,
+        });
         bars = aggregateCandles(
           monthly.length
             ? monthly
-            : await getDailyCandles(symbol, assetType, from, to),
+            : await getDailyCandles(symbol, assetType, from, to, { adjust }),
           "Q",
         );
       } else {
-        bars = await getDailyCandles(symbol, assetType, from, to);
+        bars = await getDailyCandles(symbol, assetType, from, to, { adjust });
       }
 
       if (bars.length > 400) bars = bars.slice(-400);

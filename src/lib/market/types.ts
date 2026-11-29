@@ -1,4 +1,10 @@
-import type { AssetType, OhlcvBar, Quote, SearchResult } from "@/lib/types";
+import type {
+  AssetType,
+  OhlcvBar,
+  PriceAdjust,
+  Quote,
+  SearchResult,
+} from "@/lib/types";
 
 export type MarketProviderId =
   | "longbridge"
@@ -27,12 +33,14 @@ export interface MarketDataProvider {
     assetType: AssetType,
     from: number,
     to: number,
+    opts?: { adjust?: PriceAdjust },
   ): Promise<OhlcvBar[]>;
   getMonthlyCandles(
     symbol: string,
     assetType: AssetType,
     from: number,
     to: number,
+    opts?: { adjust?: PriceAdjust },
   ): Promise<OhlcvBar[]>;
   /** 1m / 5m bars. Optional — providers without minute history omit this. */
   getIntradayCandles?(

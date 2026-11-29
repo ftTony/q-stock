@@ -257,6 +257,8 @@ export function SymbolPageClient({
       onResolutionChange={s.setResolution}
       includeExtendedHours={s.includeExtendedHours}
       onIncludeExtendedHoursChange={s.setIncludeExtendedHours}
+      priceAdjust={s.priceAdjust}
+      onPriceAdjustChange={s.setPriceAdjust}
       resolutionLabels={resolutionLabels}
       indicatorsLabel={s.t("indicators")}
       intradayUnavailableLabel={s.t("intradayUnavailable")}

@@ -5,6 +5,9 @@ export const ASSET_TYPES = ["stock", "hk", "crypto", "cn"] as const;
 /** Chart period. T = session line (1m), 1/5 = minute candles. */
 export type CandleResolution = "T" | "1" | "5" | "D" | "Q" | "Y";
 
+/** Daily+ candle price adjustment (ex-rights/ex-dividend). */
+export type PriceAdjust = "none" | "forward";
+
 export const INTRADAY_RESOLUTIONS: CandleResolution[] = ["T", "1", "5"];
 
 export function isIntradayResolution(r: CandleResolution): boolean {

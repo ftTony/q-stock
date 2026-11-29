@@ -10,7 +10,12 @@ import {
   MarketDataError,
   type QuoteWithSource,
 } from "@/lib/market/types";
-import type { AssetType, OhlcvBar, SearchResult } from "@/lib/types";
+import type {
+  AssetType,
+  OhlcvBar,
+  PriceAdjust,
+  SearchResult,
+} from "@/lib/types";
 import { normalizeSymbol } from "@/lib/types";
 import {
   activeExtendedQuote,
@@ -179,10 +184,11 @@ export async function getDailyCandles(
   assetType: AssetType,
   from: number,
   to: number,
+  opts?: { adjust?: PriceAdjust },
 ): Promise<OhlcvBar[]> {
   return withProviderFailover(
     assetType,
-    (p) => p.getDailyCandles(symbol, assetType, from, to),
+    (p) => p.getDailyCandles(symbol, assetType, from, to, opts),
     `daily ${symbol}`,
     listProvidersForCandles(assetType),
   );
@@ -193,10 +199,11 @@ export async function getMonthlyCandles(
   assetType: AssetType,
   from: number,
   to: number,
+  opts?: { adjust?: PriceAdjust },
 ): Promise<OhlcvBar[]> {
   return withProviderFailover(
     assetType,
-    (p) => p.getMonthlyCandles(symbol, assetType, from, to),
+    (p) => p.getMonthlyCandles(symbol, assetType, from, to, opts),
     `monthly ${symbol}`,
     listProvidersForCandles(assetType),
   );

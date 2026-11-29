@@ -11,6 +11,8 @@ export type ChartCandleType =
   | "heikin"
   | "area";
 
+export type ChartPriceAdjust = "none" | "forward";
+
 export type ChartUiSettings = {
   /** Show paper buy/sell markers on the candle pane. */
   showTradeMarkers: boolean;
@@ -19,6 +21,10 @@ export type ChartUiSettings = {
    * Off = regular session (09:30–16:00 ET).
    */
   includeExtendedHours: boolean;
+  /**
+   * CN/HK daily+ candles: forward-adjust (复权后, default) or raw (复权前).
+   */
+  priceAdjust: ChartPriceAdjust;
   /**
    * Explicit chart style. When omitted, resolve by resolution
    * (intraday timeline → area, else candle).
@@ -29,6 +35,7 @@ export type ChartUiSettings = {
 export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   showTradeMarkers: true,
   includeExtendedHours: false,
+  priceAdjust: "forward",
 };
 
 const DEFAULTS = DEFAULT_CHART_UI_SETTINGS;
@@ -71,6 +78,10 @@ export function readChartUiSettings(): ChartUiSettings {
         typeof parsed.includeExtendedHours === "boolean"
           ? parsed.includeExtendedHours
           : DEFAULTS.includeExtendedHours,
+      priceAdjust:
+        parsed.priceAdjust === "none" || parsed.priceAdjust === "forward"
+          ? parsed.priceAdjust
+          : DEFAULTS.priceAdjust,
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType
         : undefined,
