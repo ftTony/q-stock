@@ -76,7 +76,7 @@ function SectionDivider() {
 }
 
 const chipClass =
-  "rounded-md border px-2 py-1.5 text-[11px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
+  "border px-2 py-1.5 text-[11px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
 
 function ToggleRow({
   label,
@@ -197,7 +197,7 @@ export function CandleChartSettingsMenu({
             role="dialog"
             aria-label={t("chartSettings")}
             style={{ top: pos.top, right: pos.right }}
-            className="fixed z-[90] w-[15.5rem] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
+            className="fixed z-[90] w-[15.5rem] overflow-hidden border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
           >
             <SectionLabel>{t("chartSettingsDisplay")}</SectionLabel>
             <ToggleRow
