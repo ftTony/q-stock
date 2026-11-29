@@ -33,6 +33,7 @@ import {
   writeChartUiSettings,
   type ChartPriceAdjust,
 } from "@/components/charts/candle-chart-settings";
+import { quoteTickEqual } from "@/lib/market/quote-tick";
 import { getUsMarketPhase } from "@/lib/market/session";
 import { queryKeys } from "@/lib/query/keys";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
@@ -43,6 +44,9 @@ import type {
   OhlcvBar,
   Quote,
 } from "@/lib/types";
+
+/** Weekend/after-hours poll: prices are frozen, so refresh sparingly. */
+const CLOSED_MARKET_POLL_MS = 5 * 60_000;
 
 function quoteTimestamp(quote: Quote | null | undefined): Date | null {
   if (!quote?.timestamp) return null;
@@ -192,6 +196,10 @@ export function useSymbolPage(
       quoteKey,
       (prev: { quote?: Quote | null } | undefined) => {
         const previous = prev?.quote;
+        // Skip identical ticks: WS feeds re-broadcast the same snapshot often.
+        // Returning prev keeps the query result referentially stable, so the
+        // whole workbench tree does not re-render for no visible change.
+        if (quoteTickEqual(previous, incoming)) return prev;
         return {
           quote: {
             ...incoming,
@@ -279,9 +287,15 @@ export function useSymbolPage(
         // during pre/post-market instead of waiting for the regular session.
         return 15_000;
       }
-      // No quote yet: mild poll. Otherwise trust quotePollIntervalMs
-      // (5s degraded / 60s when push is live) — avoid a 3s storm.
-      if (!hasPrice) return 5_000;
+      // Still no quote (halted / provider gap / first load failed): poll, but
+      // not a 5s storm. This takes priority over the weekend back-off so a
+      // failed first load recovers in reasonable time.
+      if (!hasPrice) return 30_000;
+      // Weekends / after 20:00 ET: prices cannot change, so a 60s (or worse,
+      // 5s degraded) poll is pure waste on a small server. Back right off.
+      if (phase === "closed") return CLOSED_MARKET_POLL_MS;
+      // Overnight is thin but can move (US overnight trading) — keep the
+      // normal live/degraded cadence rather than the weekend back-off.
       return quotePollIntervalMs({
         enabled: wsEnabled,
         connected: wsConnected,
@@ -292,9 +306,17 @@ export function useSymbolPage(
   });
 
   const quote = quoteQuery.data?.quote ?? null;
-  const updatedAt =
-    quoteTimestamp(quote) ??
-    (quoteQuery.dataUpdatedAt ? new Date(quoteQuery.dataUpdatedAt) : null);
+  // Keep the Date instance stable across renders that don't change the
+  // timestamp, so memoized rail/header consumers aren't invalidated by a fresh
+  // object reference on every parents re-render.
+  const updatedAt = useMemo(
+    () =>
+      quoteTimestamp(quote) ??
+      (quoteQuery.dataUpdatedAt ? new Date(quoteQuery.dataUpdatedAt) : null),
+    // depend on the raw timestamp, not the mutable quote object
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [quote?.timestamp, quoteQuery.dataUpdatedAt],
+  );
 
   const watchlist = useWatchlist({ enabled: Boolean(session?.user) });
   const inWatchlist = useMemo(
@@ -343,9 +365,13 @@ export function useSymbolPage(
     if (next !== tab) setTab(next);
   }, [assetType, isIndex, setTab, tab, tabs]);
 
+  // Depend on the stable `refetch` function, not the query result object
+  // (a fresh object every render), so this callback keeps its identity across
+  // quote ticks and does not invalidate downstream memos.
+  const refetchQuote = quoteQuery.refetch;
   const loadQuote = useCallback(async () => {
-    await quoteQuery.refetch();
-  }, [quoteQuery]);
+    await refetchQuote();
+  }, [refetchQuote]);
 
   const { postComment, deleteComment, createAlert, toggleWatchlist } =
     useSymbolPageMutations({

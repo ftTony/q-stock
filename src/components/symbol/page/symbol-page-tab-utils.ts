@@ -16,6 +16,8 @@ export function candleResolutionLabels(
     "1": t("min1"),
     "5": t("min5"),
     D: t("day"),
+    W: t("week"),
+    M: t("month"),
     Q: t("quarter"),
     Y: t("year"),
   };

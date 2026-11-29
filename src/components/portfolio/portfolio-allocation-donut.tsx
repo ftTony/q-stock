@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { formatNumber } from "@/lib/format-number";
 import { fmtMoney } from "@/components/portfolio/format";
 import type { PaperPosition } from "@/components/portfolio/types";
 
@@ -101,6 +103,7 @@ type Props = {
 };
 
 export function PortfolioAllocationDonut({ positions, ariaLabel }: Props) {
+  const locale = useLocale();
   const slices = buildSlices(positions);
   if (!slices.length) return null;
 
@@ -121,7 +124,10 @@ export function PortfolioAllocationDonut({ positions, ariaLabel }: Props) {
             strokeWidth={1.5}
           >
             <title>
-              {`${s.symbol}: $${fmtMoney(s.value)} (${s.pct.toFixed(1)}%)`}
+              {`${s.symbol}: $${fmtMoney(s.value, locale)} (${formatNumber(
+                s.pct,
+                { minimumFractionDigits: 1, maximumFractionDigits: 1, locale },
+              )}%)`}
             </title>
           </path>
         ))}
@@ -142,7 +148,12 @@ export function PortfolioAllocationDonut({ positions, ariaLabel }: Props) {
               </span>
             </span>
             <span className="shrink-0 tabular-nums text-[var(--muted)]">
-              {s.pct.toFixed(1)}%
+              {formatNumber(s.pct, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+                locale,
+              })}
+              %
             </span>
           </li>
         ))}

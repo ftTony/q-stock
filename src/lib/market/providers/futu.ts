@@ -363,8 +363,8 @@ async function fetchKlines(
           start: startYmd,
           end: endYmd,
           ktype,
-          // Futu rehab: 0 = no adjust, 1 = forward.
-          autype: adjust === "none" ? 0 : 1,
+          // Futu rehab: 0 = no adjust, 1 = forward (前复权), 2 = backward (后复权).
+          autype: adjust === "none" ? 0 : adjust === "backward" ? 2 : 1,
           num: KLINE_PAGE_SIZE,
         },
       });

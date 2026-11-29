@@ -249,13 +249,25 @@ export async function withProviderFailover<T>(
     const attempts = listEquityAttempts().filter((a) =>
       allow ? allow.has(a.id) : true,
     );
+    // Honor caller's provider order (e.g. Futu-first for 后复权) while
+    // keeping the user-vs-platform source fallback inside each provider.
+    const orderMap = providersOverride
+      ? new Map(providersOverride.map((p, i) => [p.id as string, i]))
+      : null;
+    const ordered = orderMap
+      ? [...attempts].sort(
+          (a, b) =>
+            (orderMap.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+            (orderMap.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+        )
+      : attempts;
     if (!attempts.length) {
       throw new MarketDataError(
         "No market data providers configured. Set broker/crypto keys in Settings, or FINNHUB_API_KEY.",
       );
     }
     const errors: string[] = [];
-    for (const attempt of attempts) {
+    for (const attempt of ordered) {
       const p = REGISTRY[attempt.id];
       if (!p || p.supports?.(assetType) === false) continue;
       try {

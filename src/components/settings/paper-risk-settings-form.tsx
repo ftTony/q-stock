@@ -199,13 +199,13 @@ export function PaperRiskSettingsForm() {
                 role="switch"
                 aria-checked={field.value}
                 onClick={() => field.onChange(!field.value)}
-                className={`relative h-6 w-11 rounded-full transition ${
+                className={`relative h-6 w-11 rounded-none transition ${
                   softOnly ? "bg-[var(--up)]" : "bg-[var(--border)]"
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
-                    softOnly ? "left-5" : "left-0.5"
+                  className={`absolute top-0.5 h-5 w-5 bg-[var(--panel)] transition ${
+                    softOnly ? "left-[22px]" : "left-0.5"
                   }`}
                 />
               </button>

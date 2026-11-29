@@ -36,7 +36,7 @@ type Props = {
   focusReviewToken?: number;
   highlightOrderId?: string | null;
   onBoundStrategyChange: (name: string | null, id?: string | null) => void;
-  onRequestOrder: () => void;
+  onRequestOrder?: () => void;
   dragging: boolean;
   onResizeStart: (e: ReactPointerEvent<HTMLElement>) => void;
   onResizeKeyNudge?: (delta: number) => void;

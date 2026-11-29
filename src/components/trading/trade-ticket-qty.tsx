@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
+import { useNumberFormatter } from "@/lib/use-number-format";
 
 export type QtyMode = "shares" | "usd" | "pctEquity" | "risk";
 
@@ -35,6 +35,7 @@ export function TradeTicketQty({
   currencyPrefix = "US$",
 }: Props) {
   const t = useTranslations("trading");
+  const formatNumber = useNumberFormatter();
   const modes: { id: QtyMode; label: string }[] = [
     { id: "shares", label: t("qtyModeShares") },
     { id: "usd", label: t("qtyModeUsd") },

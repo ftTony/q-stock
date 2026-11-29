@@ -8,6 +8,7 @@ import {
 } from "@/lib/market/router";
 import {
   MarketDataError,
+  type MarketDataProvider,
   type QuoteWithSource,
 } from "@/lib/market/types";
 import type {
@@ -190,7 +191,7 @@ export async function getDailyCandles(
     assetType,
     (p) => p.getDailyCandles(symbol, assetType, from, to, opts),
     `daily ${symbol}`,
-    listProvidersForCandles(assetType),
+    orderCandleProviders(assetType, opts?.adjust),
   );
 }
 
@@ -205,7 +206,23 @@ export async function getMonthlyCandles(
     assetType,
     (p) => p.getMonthlyCandles(symbol, assetType, from, to, opts),
     `monthly ${symbol}`,
-    listProvidersForCandles(assetType),
+    orderCandleProviders(assetType, opts?.adjust),
+  );
+}
+
+/**
+ * Backward (后复权) is native in Futu (autype=2) but only derivable in
+ * Longbridge — prefer Futu first for that mode so absolute levels match the
+ * Futu app.
+ */
+function orderCandleProviders(
+  assetType: AssetType,
+  adjust?: PriceAdjust,
+): MarketDataProvider[] {
+  const providers = listProvidersForCandles(assetType);
+  if (adjust !== "backward") return providers;
+  return [...providers].sort(
+    (a, b) => Number(b.id === "futu") - Number(a.id === "futu"),
   );
 }
 

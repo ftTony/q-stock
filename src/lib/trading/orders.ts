@@ -8,6 +8,7 @@ import type {
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getQuote } from "@/lib/market";
+import { isMarketIndexSymbol } from "@/lib/market/indices";
 import { withUserMarket } from "@/lib/market/with-user-market";
 import { normalizeSymbol } from "@/lib/types";
 import { accrueInterest, ensureAccount } from "@/lib/trading/account";
@@ -110,6 +111,11 @@ export async function placeOrder(input: PlaceOrderInput) {
 
 async function placeOrderInner(input: PlaceOrderInput) {
   const symbol = normalizeSymbol(input.symbol, input.assetType);
+  // Indices have quotes but no tradable instrument — reject at the domain
+  // layer so direct API calls can't open paper orders on SPX/HSI/SSEC etc.
+  if (isMarketIndexSymbol(symbol)) {
+    throw new TradingError("Index symbols are not tradable", "INDEX_NOT_TRADABLE");
+  }
   const qty = input.qty;
 
   if (!(qty > 0) || !Number.isFinite(qty)) {

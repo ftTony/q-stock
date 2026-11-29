@@ -16,6 +16,10 @@ import {
 const MAX_BARS_INTRADAY = 900;
 const MAX_BARS_DAILY = 2200;
 
+/** Stable empty array: `data ?? []` would allocate a new array every render
+ * while loading, invalidating downstream memos that depend on `bars`. */
+const EMPTY_BARS: OhlcvBar[] = [];
+
 type CandlesPayload = {
   bars?: OhlcvBar[];
   hasMore?: boolean;
@@ -121,7 +125,13 @@ export function useSymbolCandlesQuery(
           from = to - chunkSec;
         } else {
           const chunkDays =
-            resolution === "D" ? 280 : resolution === "Q" ? 1200 : 2500;
+            resolution === "D"
+              ? 280
+              : resolution === "W"
+                ? 1200
+                : resolution === "Q" || resolution === "M"
+                  ? 1200
+                  : 2500;
           to = earliestTime - 86400;
           from = to - chunkDays * 86400;
         }
@@ -181,7 +191,7 @@ export function useSymbolCandlesQuery(
     ],
   );
 
-  const bars = query.data ?? [];
+  const bars = query.data ?? EMPTY_BARS;
   return {
     bars,
     // Overlay while fetching a period with no bars yet (avoids empty remount flash).

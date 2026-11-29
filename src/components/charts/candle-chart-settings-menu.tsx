@@ -95,13 +95,13 @@ function ToggleRow({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-[var(--brand)]" : "bg-[var(--border)]"
+        className={`relative h-5 w-9 shrink-0 rounded-none transition-colors ${
+          checked ? "bg-[var(--brand)]" : "bg-[var(--surface-2)]"
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-[var(--on-brand,#fff)] shadow transition-transform ${
-            checked ? "translate-x-4" : "translate-x-0"
+          className={`absolute top-0.5 h-4 w-4 bg-[var(--panel)] transition-transform ${
+            checked ? "left-[18px]" : "left-0.5"
           }`}
         />
       </button>
@@ -222,6 +222,7 @@ export function CandleChartSettingsMenu({
                 [
                   ["none", "chartAdjustNone"],
                   ["forward", "chartAdjustForward"],
+                  ["backward", "chartAdjustBackward"],
                 ] as const
               ).map(([value, labelKey]) => {
                 const selected = settings.priceAdjust === value;

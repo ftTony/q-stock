@@ -13,7 +13,7 @@ import {
 } from "@/components/trading/trade-ticket-qty";
 import type { EmotionTagId } from "@/components/symbol/plan/symbol-emotion-check";
 import type { AssetType } from "@/lib/types";
-import { formatNumber } from "@/lib/format-number";
+import { useNumberFormatter } from "@/lib/use-number-format";
 
 type Side = "buy" | "sell";
 type OrderType = "market" | "limit" | "stop";
@@ -162,6 +162,7 @@ export function TradePanelDefaultLayout({
   onCancelOrder,
 }: Props) {
   const t = useTranslations("trading");
+  const formatNumber = useNumberFormatter();
   const canSubmit = qtyNum > 0 && !emergencyStop;
   const px =
     lastPrice != null
@@ -299,7 +300,7 @@ function ToggleRow({
       >
         <span
           className={`absolute top-0.5 h-4 w-4 bg-[var(--panel)] transition-transform ${
-            checked ? "left-4" : "left-0.5"
+            checked ? "left-[18px]" : "left-0.5"
           }`}
         />
       </button>

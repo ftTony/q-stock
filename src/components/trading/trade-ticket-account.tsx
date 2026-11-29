@@ -1,15 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
-
-function fmtMoney(n: number, currency = "USD"): string {
-  const prefix = currency === "USD" || currency === "USDT" ? "US$" : `${currency} `;
-  return `${prefix}${formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+import { useNumberFormatter } from "@/lib/use-number-format";
 
 type AccountType = "cash" | "margin";
 
@@ -43,6 +35,14 @@ export function TradeTicketAccount({
   buyingPower,
 }: Props) {
   const t = useTranslations("trading");
+  const format = useNumberFormatter();
+  const fmtMoney = (n: number, cur = "USD"): string => {
+    const prefix = cur === "USD" || cur === "USDT" ? "US$" : `${cur} `;
+    return `${prefix}${format(n, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  };
   const isMargin = accountType === "margin";
   const power = buyingPower ?? Math.max(0, equity);
 

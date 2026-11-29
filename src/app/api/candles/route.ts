@@ -43,7 +43,9 @@ export async function GET(req: Request) {
       const toParam = parseUnix(searchParams.get("to"));
       const adjustParam = searchParams.get("adjust");
       const adjust =
-        adjustParam === "none" || adjustParam === "forward"
+        adjustParam === "none" ||
+        adjustParam === "forward" ||
+        adjustParam === "backward"
           ? adjustParam
           : "forward";
 
@@ -61,8 +63,10 @@ export async function GET(req: Request) {
         from = defaultIntradayFrom(resolution, to);
       } else if (resolution === "Y") {
         from = to - 20 * 365 * 24 * 3600;
-      } else if (resolution === "Q") {
+      } else if (resolution === "Q" || resolution === "M") {
         from = to - 10 * 365 * 24 * 3600;
+      } else if (resolution === "W") {
+        from = to - 5 * 365 * 24 * 3600;
       } else {
         from = to - Math.floor(0.75 * 365 * 24 * 3600);
       }
@@ -146,6 +150,21 @@ export async function GET(req: Request) {
             : await getDailyCandles(symbol, assetType, from, to, { adjust }),
           "Q",
         );
+      } else if (resolution === "M") {
+        const monthly = await getMonthlyCandles(symbol, assetType, from, to, {
+          adjust,
+        });
+        bars = monthly.length
+          ? monthly
+          : aggregateCandles(
+              await getDailyCandles(symbol, assetType, from, to, { adjust }),
+              "M",
+            );
+      } else if (resolution === "W") {
+        const daily = await getDailyCandles(symbol, assetType, from, to, {
+          adjust,
+        });
+        bars = aggregateCandles(daily, "W");
       } else {
         bars = await getDailyCandles(symbol, assetType, from, to, { adjust });
       }

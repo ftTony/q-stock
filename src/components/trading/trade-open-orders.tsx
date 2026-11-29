@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
+import { useMoneyFormatter } from "@/lib/use-number-format";
 
 type Order = {
   id: string;
@@ -11,13 +11,6 @@ type Order = {
   limitPrice: number | null;
   stopPrice: number | null;
 };
-
-function fmtMoney(n: number): string {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export function TradeOpenOrders({
   orders,
@@ -29,6 +22,7 @@ export function TradeOpenOrders({
   onCancel: (id: string) => void;
 }) {
   const t = useTranslations("trading");
+  const fmtMoney = useMoneyFormatter();
   if (orders.length === 0) return null;
 
   return (

@@ -16,7 +16,9 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: "symbol required" }, { status: 400 });
       }
       const now = Math.floor(Date.now() / 1000);
-      const from = now - 3 * 365 * 24 * 3600;
+      // Full history so long-held equities (e.g. NVDA's 2000+ splits and
+      // decades of dividends) annotate correctly; markers are capped in UI.
+      const from = now - 40 * 365 * 24 * 3600;
       const events = await getCorporateEvents(symbol, assetType, from, now);
       return NextResponse.json({ events });
     });

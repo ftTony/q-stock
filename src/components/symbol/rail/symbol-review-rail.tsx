@@ -218,12 +218,18 @@ export function SymbolReviewRail({
                   >
                     {o.side === "buy" ? t("reviewBuy") : t("reviewSell")} ·{" "}
                     <span className="tabular-nums text-[var(--foreground)]">
-                      {formatNumber(o.qty, { maximumFractionDigits: 4 })}
+                      {formatNumber(o.qty, {
+                        maximumFractionDigits: 4,
+                        locale,
+                      })}
                     </span>
                     {price != null ? (
                       <span className="tabular-nums text-[var(--muted)]">
                         {" "}
-                        @ {formatNumber(price, { maximumFractionDigits: 2 })}
+                        @ {formatNumber(price, {
+                          maximumFractionDigits: 2,
+                          locale,
+                        })}
                       </span>
                     ) : null}
                   </span>

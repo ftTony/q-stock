@@ -11,6 +11,7 @@
 
 import { cachedFetch } from "@/lib/cache";
 import { getDailyCandles } from "@/lib/market";
+import { futuCorporateEvents } from "@/lib/market/providers/futu-corporate";
 import type { AssetType } from "@/lib/types";
 
 export type CorporateEventKind = "split" | "reverseSplit" | "exDividend";
@@ -24,6 +25,8 @@ export type CorporateEvent = {
    * (price × 5), 1.03 ≈ 除息幅度 3%.
    */
   factor: number;
+  /** Human-readable detail from the source (e.g. "1股派息0.14USD"). */
+  detail?: string;
 };
 
 /** Ratio drift below this is numeric noise, not an event. */
@@ -136,9 +139,18 @@ export async function getCorporateEvents(
   to: number,
 ): Promise<CorporateEvent[]> {
   if (assetType === "crypto") return [];
-  if (assetType === "stock") return finnhubSplits(symbol, from, to);
-  const key = `corp-events:${assetType}:${symbol}`;
-  return cachedFetch(key, 6 * 3600_000, () =>
-    deriveEquityEvents(symbol, assetType, from, to),
-  );
+  const key = `corp-events:v2:${assetType}:${symbol}`;
+  return cachedFetch(key, 6 * 3600_000, async () => {
+    // Futu is the primary source: full-history splits + dividends with the
+    // exact payout description (matches Futu's own chart tooltip). Covers
+    // US/HK/CN equities; falls back when unconfigured or empty.
+    const futu = await futuCorporateEvents(symbol, assetType, from, to);
+    if (futu.length) return futu;
+
+    if (assetType === "stock") {
+      const splits = await finnhubSplits(symbol, from, to);
+      if (splits.length) return splits;
+    }
+    return deriveEquityEvents(symbol, assetType, from, to);
+  });
 }

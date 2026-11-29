@@ -212,7 +212,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     locale,
     t,
   ]);
-  const periods: CandleResolution[] = ["T", "1", "5", "D", "Q", "Y"];
+  const periods: CandleResolution[] = ["T", "1", "5", "D", "W", "M", "Q", "Y"];
   const activeChartType = resolveCandleType(chartSettings, resolution);
   const primaryKeys = INDICATOR_KEYS.filter(([k]) => PRIMARY_INDICATORS.has(k));
   const moreKeys = INDICATOR_KEYS.filter(([k]) => !PRIMARY_INDICATORS.has(k));

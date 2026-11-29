@@ -3,15 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
+import { useMoneyFormatter } from "@/lib/use-number-format";
 import type { PaperOrder } from "@/components/portfolio/types";
-
-function money(n: number) {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 const td = "py-2 pr-3 text-[12px] tabular-nums text-[var(--foreground)]";
 const tdSide = "py-2 pr-3 text-[12px] font-medium tabular-nums";
@@ -40,6 +33,7 @@ export function TradeDeskPendingRow({
   }) => Promise<void>;
 }) {
   const t = useTranslations("trading");
+  const money = useMoneyFormatter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<AmendDraft>({ qty: "", price: "" });
   const [err, setErr] = useState<string | null>(null);

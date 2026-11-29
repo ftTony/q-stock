@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { ChangePct, PriceText } from "@/components/market/price";
+import { formatNumber } from "@/lib/format-number";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
 import type { AssetType, Quote } from "@/lib/types";
 
@@ -51,7 +52,11 @@ export function SymbolRailQuote({ symbol, assetType, quote }: Props) {
                     }`}
                   >
                     {quote.change > 0 ? "+" : ""}
-                    {quote.change.toFixed(2)}
+                    {formatNumber(quote.change, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                      locale,
+                    })}
                   </span>
                 ) : null}
               </div>

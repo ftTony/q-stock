@@ -10,7 +10,10 @@ import {
   useTradingPositions,
 } from "@/hooks/query/use-trading";
 import { queryKeys } from "@/lib/query/keys";
-import { formatNumber } from "@/lib/format-number";
+import {
+  useMoneyFormatter,
+  useNumberFormatter,
+} from "@/lib/use-number-format";
 import { DEFAULT_RISK_SETTINGS } from "@/lib/trading/risk-math";
 import type { AssetType } from "@/lib/types";
 import {
@@ -26,13 +29,6 @@ type Pos = {
   price: number | null;
   marketValue: number | null;
 };
-
-function money(n: number) {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 function Cell({
   label,
@@ -191,22 +187,36 @@ function MetricsGrid({
   t: ReturnType<typeof useTranslations<"paperRiskBar">>;
   showPosition: boolean;
 }) {
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
   return (
     <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
       <Cell label={t("equity")} value={`$${money(nums.equity)}`} primary />
       <Cell label={t("cash")} value={`$${money(nums.cash)}`} primary />
       <Cell
         label={t("exposure")}
-        value={`$${money(nums.gross)} (${nums.exposurePct.toFixed(2)}%)`}
+        value={`$${money(nums.gross)} (${fmt(nums.exposurePct, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%)`}
       />
       <Cell
         label={t("symbolPct")}
-        value={`${nums.symbolPct.toFixed(2)}%`}
+        value={`${fmt(nums.symbolPct, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%`}
         tone={nums.nearCap ? "warn" : "ok"}
-        hint={`${t("maxSymbol")} ${nums.maxPct.toFixed(2)}%`}
+        hint={`${t("maxSymbol")} ${fmt(nums.maxPct, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%`}
       />
       {showPosition && nums.positionQty > 0 ? (
-        <Cell label={t("positionQty")} value={String(nums.positionQty)} />
+        <Cell
+          label={t("positionQty")}
+          value={fmt(nums.positionQty, { maximumFractionDigits: 4 })}
+        />
       ) : null}
     </div>
   );
@@ -239,6 +249,8 @@ export function SymbolPaperRiskBar({
   variant?: "bar" | "side" | "strip";
 }) {
   const t = useTranslations("paperRiskBar");
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const { signedIn, nums } = usePaperRiskNums(
     symbol,
@@ -298,13 +310,19 @@ export function SymbolPaperRiskBar({
                     : ""
                 }`}
               >
-                {t("symbolPct")} {nums.symbolPct.toFixed(1)}%
+                {t("symbolPct")}{" "}
+                {fmt(nums.symbolPct, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                })}
+                %
               </span>
               {nums.positionQty > 0 ? (
                 <>
                   <span className="text-[var(--border)]">·</span>
                   <span className="mx-1 text-[var(--muted)]">
-                    {t("positionQty")} {nums.positionQty}
+                    {t("positionQty")}{" "}
+                    {fmt(nums.positionQty, { maximumFractionDigits: 4 })}
                   </span>
                 </>
               ) : null}

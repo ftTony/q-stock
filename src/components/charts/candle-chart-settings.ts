@@ -11,7 +11,7 @@ export type ChartCandleType =
   | "heikin"
   | "area";
 
-export type ChartPriceAdjust = "none" | "forward";
+export type ChartPriceAdjust = "none" | "forward" | "backward";
 
 export type ChartUiSettings = {
   /** Show paper buy/sell markers on the candle pane. */
@@ -22,7 +22,8 @@ export type ChartUiSettings = {
    */
   includeExtendedHours: boolean;
   /**
-   * CN/HK daily+ candles: forward-adjust (复权后, default) or raw (复权前).
+   * Daily+ candles price adjust: none (不复权) / forward (前复权) /
+   * backward (后复权).
    */
   priceAdjust: ChartPriceAdjust;
   /** Show corporate-action flags (split / reverse-split / ex-dividend). */
@@ -82,7 +83,9 @@ export function readChartUiSettings(): ChartUiSettings {
           ? parsed.includeExtendedHours
           : DEFAULTS.includeExtendedHours,
       priceAdjust:
-        parsed.priceAdjust === "none" || parsed.priceAdjust === "forward"
+        parsed.priceAdjust === "none" ||
+        parsed.priceAdjust === "forward" ||
+        parsed.priceAdjust === "backward"
           ? parsed.priceAdjust
           : DEFAULTS.priceAdjust,
       showCorporateEvents:

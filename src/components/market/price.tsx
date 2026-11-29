@@ -1,6 +1,7 @@
 "use client";
 
-import { formatPrice } from "@/lib/format-number";
+import { useLocale } from "next-intl";
+import { formatNumber, formatPrice } from "@/lib/format-number";
 
 /** Absolute price; colors with --up/--down when change is provided. */
 export function PriceText({
@@ -11,21 +12,28 @@ export function PriceText({
   /** Signed change or percent; >= 0 → up color */
   change?: number;
 }) {
+  const locale = useLocale();
   const cls =
     change === undefined
       ? ""
       : change >= 0
         ? "text-[var(--up)]"
         : "text-[var(--down)]";
-  return <span className={cls}>{formatPrice(value, 6)}</span>;
+  return <span className={cls}>{formatPrice(value, 6, { locale })}</span>;
 }
 
 export function ChangePct({ value }: { value: number }) {
+  const locale = useLocale();
   const up = value >= 0;
   return (
     <span className={up ? "text-[var(--up)]" : "text-[var(--down)]"}>
       {up ? "+" : ""}
-      {value.toFixed(2)}%
+      {formatNumber(value, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        locale,
+      })}
+      %
     </span>
   );
 }
@@ -38,6 +46,7 @@ export function ChangePctBadge({
   value: number;
   className?: string;
 }) {
+  const locale = useLocale();
   const up = value >= 0;
   return (
     <span
@@ -46,18 +55,24 @@ export function ChangePctBadge({
       } ${className}`}
     >
       {up ? "+" : ""}
-      {value.toFixed(2)}%
+      {formatNumber(value, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        locale,
+      })}
+      %
     </span>
   );
 }
 
 /** Absolute change amount with sign, follows --up/--down. */
 export function ChangeAbs({ value }: { value: number }) {
+  const locale = useLocale();
   const up = value >= 0;
   return (
     <span className={up ? "text-[var(--up)]" : "text-[var(--down)]"}>
       {up ? "+" : ""}
-      {formatPrice(value, 4)}
+      {formatPrice(value, 4, { locale })}
     </span>
   );
 }

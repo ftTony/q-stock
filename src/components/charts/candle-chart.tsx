@@ -18,6 +18,11 @@ import {
 } from "@/components/charts/candle-chart-overlays";
 import { syncCandleIndicators } from "@/components/charts/candle-chart-indicators";
 import { createCandleGetBars } from "@/components/charts/candle-chart-data-loader";
+import { createChartFormatDate } from "@/components/charts/candle-chart-date-format";
+import {
+  chartGroupSign,
+  createChartThousandsFormat,
+} from "@/components/charts/candle-chart-number-format";
 import {
   applyFillParentChartLayout,
   buildChartStyles,
@@ -51,6 +56,10 @@ import {
   syncCorporateEvents,
   type ChartCorporateMarker,
 } from "@/components/charts/candle-chart-corporate-events";
+import {
+  CorporateActionPopup,
+  type CorporatePopupState,
+} from "@/components/charts/candle-chart-corporate-popup";
 import { useCandleChartBrand } from "@/components/charts/use-candle-chart-brand";
 import { isAssetSessionOpen } from "@/lib/market/session";
 import type { AssetType, Quote } from "@/lib/types";
@@ -165,6 +174,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const flagsRef = useRef(flags);
   const tradeMarkersRef = useRef(tradeMarkers);
   const corporateEventsRef = useRef(corporateEvents);
+  const [corpPopup, setCorpPopup] = useState<CorporatePopupState | null>(null);
+  const corpPopupActiveRef = useRef<string | null>(null);
   const indicatorIdsRef = useRef<Record<string, string | null>>({});
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("none");
   const [ready, setReady] = useState(false);
@@ -198,6 +209,17 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   tradeMarkersRef.current = tradeMarkers;
   corporateEventsRef.current = corporateEvents;
 
+  // Corporate-action detail lookup for the hovered bar's tooltip. Markers are
+  // snapped to bar timestamps, so an exact ms match is sufficient.
+  const corporateDetailFor = useCallback((timestampMs: number) => {
+    const hit = corporateEventsRef.current.find(
+      (m) => m.timeMs === timestampMs,
+    );
+    return hit?.detail ?? null;
+  }, []);
+  const corporateDetailForRef = useRef(corporateDetailFor);
+  corporateDetailForRef.current = corporateDetailFor;
+
   useEffect(() => {
     const tick = () => setLiveSession(isAssetSessionOpen(assetType));
     tick();
@@ -226,8 +248,16 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           flushEdge: fillParent,
           chartType: resolveCandleType(chartSettingsRef.current, resolution),
           noDrawingStrip: !showDrawingToolsRef.current,
+          corporateDetailFor: (ts) => corporateDetailForRef.current(ts),
         }) as never,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        // Locale-aware axis/tooltip dates (e.g. MM/DD/YYYY for English).
+        formatter: { formatDate: createChartFormatDate(locale) },
+        // Locale-aware price grouping/decimal (e.g. 1.234,56 for German).
+        thousandsSeparator: {
+          sign: chartGroupSign(locale),
+          format: createChartThousandsFormat(locale),
+        },
         ...(fillParent ? { layout: FILL_PARENT_CHART_LAYOUT } : {}),
       });
       if (!chart) return;
@@ -264,6 +294,18 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- remount on resetKey
   }, [resetKey]);
+
+  // Locale change: re-apply date + number formatters without remounting.
+  useEffect(() => {
+    if (!ready || !chartRef.current) return;
+    chartRef.current.setFormatter?.({
+      formatDate: createChartFormatDate(locale),
+    });
+    chartRef.current.setThousandsSeparator?.({
+      sign: chartGroupSign(locale),
+      format: createChartThousandsFormat(locale),
+    });
+  }, [locale, ready]);
 
   // Period / symbol change: setPeriod reloads via dataLoader (barsRef is current).
   // Also re-fire when bars go from empty → data without remounting the chart.
@@ -302,6 +344,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         flushEdge: fillParent,
         chartType,
         noDrawingStrip: !showDrawingTools,
+        corporateDetailFor: (ts) => corporateDetailForRef.current(ts),
       }) as never,
     );
   }, [
@@ -366,11 +409,14 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       ? tradeMarkersRef.current
       : [];
     syncTradeMarkers(chart, marks);
+    // `bars.length` is intentionally omitted: load-more appends older bars and
+    // never moves an existing marker's snapped time, and the content key above
+    // already covers real marker changes. Including it forced a full overlay
+    // tear-down/rebuild on every history page — a scroll stutter source.
   }, [
     ready,
     tradeMarkersKey,
     changeColorScheme,
-    bars.length,
     chartType,
     resolution,
     symbol,
@@ -380,15 +426,97 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const corporateEventsKey = useMemo(
     () =>
       corporateEvents
-        .map((m) => `${m.id}:${m.timeMs}:${m.value}:${m.label}`)
+        .map((m) => `${m.id}:${m.timeMs}:${m.letter}:${m.detail}`)
         .join("|"),
     [corporateEvents],
   );
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !ready) return;
-    syncCorporateEvents(chart, corporateEventsRef.current);
-  }, [ready, corporateEventsKey, bars.length, resolution, symbol]);
+    syncCorporateEvents(chart, corporateEventsRef.current, corpPopupActiveRef.current);
+    // `bars.length` omitted for the same reason as trade markers: history
+    // load-more doesn't move existing event timestamps; the content key covers
+    // real changes. Avoids rebuilding up to 60 axis overlays per page load.
+  }, [ready, corporateEventsKey, resolution, symbol]);
+
+  // Futu-style corporate-action popup: hovering an X-axis gold coin shows a
+  // card with every action clustered around that date. X-axis overlay figures
+  // can't reliably receive mouse events, so hit-test markers in DOM space.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !ready) return;
+    const HIT_PX = 10; // horizontal tolerance around a coin
+    const CLUSTER_MS = 5 * 24 * 3600 * 1000; // group actions within ~5 days
+
+    const clear = () => {
+      if (corpPopupActiveRef.current === null) return;
+      corpPopupActiveRef.current = null;
+      setCorpPopup(null);
+      const chart = chartRef.current;
+      if (chart) syncCorporateEvents(chart, corporateEventsRef.current, null);
+    };
+    const onMove = (ev: MouseEvent) => {
+      const chart = chartRef.current;
+      if (!chart || !corporateEventsRef.current.length) {
+        clear();
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      // Coins sit on the X axis strip — the bottom ~28px of the plot.
+      const localY = ev.clientY - rect.top;
+      if (localY < rect.height - 28) {
+        clear();
+        return;
+      }
+      const localX = ev.clientX - rect.left;
+      let hit: ChartCorporateMarker | null = null;
+      let hitX = 0;
+      let best = HIT_PX;
+      for (const m of corporateEventsRef.current) {
+        const px = chart.convertToPixel?.({ timestamp: m.timeMs }) as
+          | { x?: number }
+          | undefined;
+        if (typeof px?.x !== "number" || !Number.isFinite(px.x)) continue;
+        const d = Math.abs(px.x - localX);
+        if (d < best) {
+          best = d;
+          hit = m;
+          hitX = px.x;
+        }
+      }
+      if (!hit) {
+        clear();
+        return;
+      }
+      const cluster = corporateEventsRef.current
+        .filter((m) => Math.abs(m.timeMs - hit!.timeMs) <= CLUSTER_MS)
+        .sort((a, b) => a.timeMs - b.timeMs)
+        .map((m) => ({
+          id: m.id,
+          dateText: m.dateText,
+          actionText: m.actionText,
+        }));
+      const changed = corpPopupActiveRef.current !== hit.id;
+      corpPopupActiveRef.current = hit.id;
+      if (changed) syncCorporateEvents(chart, corporateEventsRef.current, hit.id);
+      const shellLeft = shellRef.current?.getBoundingClientRect().left ?? rect.left;
+      setCorpPopup({
+        left: rect.left - shellLeft + hitX,
+        rows: cluster,
+        activeId: hit.id,
+      });
+    };
+    const onLeave = clear;
+    el.addEventListener("mousemove", onMove);
+    el.addEventListener("mouseleave", onLeave);
+    return () => {
+      el.removeEventListener("mousemove", onMove);
+      el.removeEventListener("mouseleave", onLeave);
+    };
+    // No `bars.length`: onMove converts pixels live from the current chart,
+    // so history load-more doesn't need a listener rebind. The content key
+    // already covers marker changes.
+  }, [ready, corporateEventsKey]);
 
   useEffect(() => {
     function onFsChange() {
@@ -534,6 +662,14 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         ref={containerRef}
         className={candleChartPlotClass(fullscreen, fillParent)}
       />
+
+      {corpPopup && (
+        <CorporateActionPopup
+          popup={corpPopup}
+          title={tipLabelsRef.current.corporateActionInfo}
+          shellWidth={shellRef.current?.clientWidth ?? 0}
+        />
+      )}
     </div>
   );
   },

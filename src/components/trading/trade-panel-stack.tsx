@@ -10,7 +10,7 @@ import {
   TradeTicketQty,
   type QtyMode,
 } from "@/components/trading/trade-ticket-qty";
-import { formatNumber } from "@/lib/format-number";
+import { useNumberFormatter } from "@/lib/use-number-format";
 
 type Side = "buy" | "sell";
 type OrderType = "market" | "limit" | "stop";
@@ -111,6 +111,7 @@ export function TradePanelStackLayout({
   onCancelOrder,
 }: Props) {
   const t = useTranslations("trading");
+  const formatNumber = useNumberFormatter();
   const px =
     lastPrice != null
       ? formatNumber(lastPrice, {

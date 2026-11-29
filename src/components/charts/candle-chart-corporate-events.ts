@@ -1,23 +1,27 @@
-/** Corporate-action markers on the K-line (splits / reverse splits / ex-div). */
+/** Corporate-action markers on the K-line X-axis (splits / dividends). */
 
 import type { CorporateEvent, CorporateEventKind } from "@/lib/market/corporate-events";
 
 export const CORPORATE_EVENTS_GROUP = "corporate-events";
 /** Bumped whenever figure geometry changes — klinecharts keeps the first register. */
-export const CORPORATE_EVENT_OVERLAY = "corporateEventTag";
+export const CORPORATE_EVENT_OVERLAY = "corporateEventAxis";
 
-/** Cap overlays — a long history with monthly dividends must not storm the pane. */
-export const CORPORATE_EVENTS_MAX = 40;
+/** Cap overlays — a long history with quarterly dividends must not storm the axis. */
+export const CORPORATE_EVENTS_MAX = 60;
 
 export type ChartCorporateMarker = {
   id: string;
   kind: CorporateEventKind;
-  /** Unix ms — snapped to a bar timestamp for display. */
+  /** Unix ms — snapped to a bar timestamp so the icon sits on a date tick. */
   timeMs: number;
-  /** Y anchor for the annotation (bar high, lifted slightly above the candle). */
-  value: number;
-  /** Short chip label, e.g. 1拆4 / 5合1 / 除息. */
-  label: string;
+  /** Short letter kept for the change key / legacy callers (D/S/R). */
+  letter: string;
+  /** Full detail for the tooltip (e.g. "2017/08/22  1股派息0.14USD"). */
+  detail: string;
+  /** Futu-style detail line without the date (e.g. "1股拆为10股"). */
+  actionText: string;
+  /** Localized date shown in the popup (e.g. "2024/06/10"). */
+  dateText: string;
 };
 
 type OverlayHost = {
@@ -38,15 +42,22 @@ type RegisterOverlay = (template: any) => void;
 
 const registeredNames = new Set<string>();
 
-const KIND_COLORS: Record<CorporateEventKind, string> = {
-  split: "#7c3aed",
-  reverseSplit: "#b45309",
-  exDividend: "#0e7490",
+/** Futu paints every corporate-action chip the same gold "coin" colour. */
+const CORP_COIN = "#e3a008";
+const CORP_COIN_ACTIVE = "#2f6bff";
+
+const LETTERS: Record<CorporateEventKind, string> = {
+  split: "S",
+  reverseSplit: "R",
+  exDividend: "D",
 };
 
 /**
- * Small diamond + label chip above the candle. Encoded extendData keeps the
- * overlay generic: "<color>|<label>".
+ * Futu-style axis chip: a small gold coin (ring + inner dot), drawn on the
+ * x-axis pane. extendData encodes "<color>|<active>|<id>" and is read back at
+ * draw time so a single registered overlay serves every event. The coin is a
+ * uniform gold circle; the active (hovered) one turns blue with three dots
+ * ("...") inside — exactly like Futu's hovered corporate-action marker.
  */
 export function ensureCorporateEventOverlay(registerOverlay: RegisterOverlay) {
   if (registeredNames.has(CORPORATE_EVENT_OVERLAY)) return;
@@ -55,71 +66,55 @@ export function ensureCorporateEventOverlay(registerOverlay: RegisterOverlay) {
     name: CORPORATE_EVENT_OVERLAY,
     totalStep: 1,
     needDefaultPointFigure: false,
-    createPointFigures: ({
+    createXAxisFigures: ({
       overlay,
-      coordinates,
+      bounding,
+      xAxis,
     }: {
-      overlay: { extendData?: unknown };
-      coordinates: Array<{ x: number; y: number }>;
+      overlay: { extendData?: unknown; points?: Array<{ timestamp: number }> };
+      bounding: { width: number; height: number };
+      xAxis: { convertTimestampToPixel: (t: number) => number } | null;
     }) => {
+      if (!xAxis) return [];
+      const timestamp = overlay.points?.[0]?.timestamp;
+      if (timestamp == null) return [];
+      const x = xAxis.convertTimestampToPixel(timestamp);
+      if (!Number.isFinite(x)) return [];
       const raw = String(overlay.extendData ?? "");
-      const sep = raw.indexOf("|");
-      const fill = sep >= 0 ? raw.slice(0, sep) : "#7c3aed";
-      const text = sep >= 0 ? raw.slice(sep + 1) : raw || "·";
-      const x = coordinates[0]?.x ?? 0;
-      const y = coordinates[0]?.y ?? 0;
-      const stem = 10;
-      const tipY = y - stem;
-      const half = 3.5;
+      const parts = raw.split("|");
+      const active = parts[1] === "1";
+      const color = active ? CORP_COIN_ACTIVE : CORP_COIN;
+      const cy = bounding.height / 2;
+      const r = 7;
+      const ring = {
+        type: "circle",
+        attrs: { x, y: cy, r },
+        styles: {
+          color,
+          style: "stroke",
+          borderSize: 1.5,
+          borderColor: color,
+        },
+        ignoreEvent: true,
+      };
+      if (active) {
+        // Hovered coin shows three dots ("...") like Futu's active marker.
+        return [
+          ring,
+          ...[-3.2, 0, 3.2].map((dx) => ({
+            type: "circle",
+            attrs: { x: x + dx, y: cy, r: 1.1 },
+            styles: { color, style: "fill", borderSize: 0 },
+            ignoreEvent: true,
+          })),
+        ];
+      }
       return [
+        ring,
         {
-          type: "polygon",
-          attrs: {
-            points: [
-              { x, y: tipY - half },
-              { x: x + half, y: tipY },
-              { x, y: tipY + half },
-              { x: x - half, y: tipY },
-            ],
-          },
-          styles: { color: fill, style: "fill", borderSize: 0 },
-          ignoreEvent: true,
-        },
-        {
-          type: "line",
-          attrs: {
-            coordinates: [
-              { x, y: tipY },
-              { x, y: y - 1 },
-            ],
-          },
-          styles: { color: fill, style: "solid", size: 1 },
-          ignoreEvent: true,
-        },
-        {
-          type: "text",
-          attrs: {
-            x,
-            y: tipY - half - 1,
-            text,
-            align: "center",
-            baseline: "bottom",
-          },
-          styles: {
-            style: "fill",
-            color: "#ffffff",
-            backgroundColor: fill,
-            size: 10,
-            weight: "600",
-            family: "system-ui, -apple-system, sans-serif",
-            borderRadius: 2,
-            paddingLeft: 4,
-            paddingRight: 4,
-            paddingTop: 1,
-            paddingBottom: 1,
-            borderSize: 0,
-            borderColor: "transparent",
-          },
+          type: "circle",
+          attrs: { x, y: cy, r: 2.4 },
+          styles: { color, style: "fill", borderSize: 0 },
           ignoreEvent: true,
         },
       ];
@@ -127,23 +122,22 @@ export function ensureCorporateEventOverlay(registerOverlay: RegisterOverlay) {
   });
 }
 
-/** Snap an event time onto the nearest bar at/before it (annotations must sit on a candle). */
+/** Snap an event time onto the nearest bar at/before it (icons must sit on a date tick). */
 export function snapCorporateEventBar(
   timeMs: number,
-  bars: Array<{ time: number; high?: number }>,
-): { timeMs: number; value: number } | null {
+  bars: Array<{ time: number }>,
+): { timeMs: number } | null {
   if (!bars.length || !Number.isFinite(timeMs)) return null;
   const first = bars[0].time * 1000;
   const last = bars[bars.length - 1].time * 1000;
   if (timeMs < first || timeMs > last + 36 * 3600 * 1000) return null;
-  let snapped: { timeMs: number; value: number } | null = null;
+  let snapped: number | null = null;
   for (const b of bars) {
     const t = b.time * 1000;
-    if (t <= timeMs) {
-      snapped = { timeMs: t, value: Number(b.high) || 0 };
-    } else break;
+    if (t <= timeMs) snapped = t;
+    else break;
   }
-  return snapped ?? { timeMs: first, value: Number(bars[0].high) || 0 };
+  return { timeMs: snapped ?? first };
 }
 
 const fmtFactor = (f: number): string => {
@@ -151,59 +145,68 @@ const fmtFactor = (f: number): string => {
   return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/\.?0+$/, "");
 };
 
+const fmtDate = (timeMs: number): string => {
+  const d = new Date(timeMs);
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}/${p2(d.getUTCMonth() + 1)}/${p2(d.getUTCDate())}`;
+};
+
 /** Build display markers from API events + loaded bars (locale-aware labels). */
 export function corporateEventsToMarkers(
   events: CorporateEvent[],
-  bars: Array<{ time: number; high?: number }>,
+  bars: Array<{ time: number }>,
   labels: { split: string; reverseSplit: string; exDividend: string },
   zh: boolean,
 ): ChartCorporateMarker[] {
-  const out: ChartCorporateMarker[] = [];
+  const out: Array<Omit<ChartCorporateMarker, "timeMs"> & { rawTimeMs: number }> = [];
   for (const ev of events) {
-    if (ev.kind === "split" || ev.kind === "reverseSplit") {
-      // factor 4 → 1拆4 / 4:1 ; factor 0.2 → 5合1 / 1:5
+    const dateText = fmtDate(ev.time * 1000);
+    let actionText: string;
+    if (ev.detail) {
+      // Futu gives the exact wording (e.g. "1股拆为10股", "1股派股息0.01USD").
+      actionText = ev.detail;
+    } else if (ev.kind === "split" || ev.kind === "reverseSplit") {
       const n = fmtFactor(ev.kind === "split" ? ev.factor : 1 / ev.factor);
-      const label = zh
+      // Futu's phrasing: 1股拆为10股 / 10股合为1股.
+      actionText = zh
         ? ev.kind === "split"
-          ? `1拆${n}`
-          : `${n}合1`
+          ? `1股拆为${n}股`
+          : `${n}股合为1股`
         : ev.kind === "split"
-          ? `${n}:1`
-          : `1:${n}`;
-      out.push({
-        id: `ev-${ev.time}-${ev.kind}`,
-        kind: ev.kind,
-        timeMs: ev.time * 1000,
-        value: 0,
-        label,
-      });
+          ? `1 share split into ${n}`
+          : `${n} shares merged into 1`;
     } else {
       const pct = Math.round((ev.factor - 1) * 1000) / 10;
-      const label =
+      actionText =
         zh || !(pct > 0)
           ? labels.exDividend
           : `${labels.exDividend} ${pct.toFixed(1)}%`;
-      out.push({
-        id: `ev-${ev.time}-exDiv`,
-        kind: ev.kind,
-        timeMs: ev.time * 1000,
-        value: 0,
-        label,
-      });
     }
+    out.push({
+      id: `ev-${ev.time}-${ev.kind}`,
+      kind: ev.kind,
+      letter: LETTERS[ev.kind],
+      actionText,
+      dateText,
+      detail: `${dateText}  ${actionText}`,
+      rawTimeMs: ev.time * 1000,
+    });
   }
   // Latest events win when capping.
-  out.sort((a, b) => a.timeMs - b.timeMs);
+  out.sort((a, b) => a.rawTimeMs - b.rawTimeMs);
   const capped = out.slice(-CORPORATE_EVENTS_MAX);
   return capped
     .map((m) => {
-      const bar = snapCorporateEventBar(m.timeMs, bars);
+      const bar = snapCorporateEventBar(m.rawTimeMs, bars);
       if (bar == null) return null;
       return {
-        ...m,
+        id: m.id,
+        kind: m.kind,
+        letter: m.letter,
+        detail: m.detail,
+        actionText: m.actionText,
+        dateText: m.dateText,
         timeMs: bar.timeMs,
-        // Anchor just above the candle high.
-        value: bar.value > 0 ? bar.value * 1.005 : 0,
       };
     })
     .filter((m): m is ChartCorporateMarker => m !== null);
@@ -213,37 +216,19 @@ export function corporateEventsToMarkers(
 export function syncCorporateEvents(
   chart: OverlayHost | null | undefined,
   markers: ChartCorporateMarker[],
+  activeId?: string | null,
 ) {
   if (!chart) return;
   chart.removeOverlay({ groupId: CORPORATE_EVENTS_GROUP });
   if (!markers.length) return;
   for (const m of markers) {
-    const fill = KIND_COLORS[m.kind] ?? "#7c3aed";
     chart.createOverlay({
       name: CORPORATE_EVENT_OVERLAY,
       id: `corp-${m.id}`,
       groupId: CORPORATE_EVENTS_GROUP,
       lock: true,
-      points: [{ timestamp: m.timeMs, value: m.value }],
-      extendData: `${fill}|${m.label}`,
-      styles: {
-        polygon: { color: fill, style: "fill", borderSize: 0 },
-        line: { color: fill, style: "solid", size: 1 },
-        text: {
-          color: "#ffffff",
-          backgroundColor: fill,
-          size: 10,
-          weight: "600",
-          family: "system-ui, -apple-system, sans-serif",
-          borderRadius: 2,
-          paddingLeft: 4,
-          paddingRight: 4,
-          paddingTop: 1,
-          paddingBottom: 1,
-          borderSize: 0,
-          borderColor: "transparent",
-        },
-      },
+      points: [{ timestamp: m.timeMs, value: 0 }],
+      extendData: `${CORP_COIN}|${m.id === activeId ? "1" : "0"}|${m.id}`,
     });
   }
 }

@@ -129,7 +129,7 @@ export function SymbolWorkbenchBody({
         p.setAiOpen(true);
         p.closeDock();
       }}
-      onOpenTrade={openOrderTicket}
+      onOpenTrade={isIndex ? undefined : openOrderTicket}
       tab={stackTab}
       onTabChange={setStackTab}
       onNewsFeedTabChange={(tab) => s.setTab(tab)}
@@ -325,7 +325,7 @@ function SymbolWorkbenchMainGrid({
             quote={s.quote}
             boundRuleName={p.boundRuleName}
             onOpenPlan={openPlan}
-            onOpenTrade={openOrderTicket}
+            onOpenTrade={isIndex ? undefined : openOrderTicket}
             tradeButtonLabel={tTrading("deskOpenTicket")}
             feedStatus={feedStatus}
             tabs={isDesktop && !embedChartToolbar ? desktopQuoteTabs : undefined}
@@ -426,7 +426,7 @@ function SymbolWorkbenchMainGrid({
               focusReviewToken={p.reviewFocusKey}
               highlightOrderId={p.highlightOrderId}
               onBoundStrategyChange={p.onBoundStrategyChange}
-              onRequestOrder={openOrderTicket}
+              onRequestOrder={isIndex ? undefined : openOrderTicket}
               dragging={rail.dragging}
               onResizeStart={rail.onResizeStart}
               onResizeKeyNudge={rail.nudgeWidth}

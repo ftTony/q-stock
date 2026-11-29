@@ -2,17 +2,13 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
+import {
+  useMoneyFormatter,
+  useNumberFormatter,
+} from "@/lib/use-number-format";
 import type { PaperOrder, PaperPosition } from "@/components/portfolio/types";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { TradeDeskPendingRow } from "@/components/symbol/trade-desk/trade-desk-pending-row";
-
-function money(n: number) {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 /** Fills the right desk pane only (left account column stays put). */
 function Empty({
@@ -60,6 +56,8 @@ export function TradeDeskPositions({
   onOpenOrder?: () => void;
 }) {
   const t = useTranslations("trading");
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
   if (positions.length === 0) {
     return (
       <Empty
@@ -100,7 +98,7 @@ export function TradeDeskPositions({
                   {p.symbol}
                 </Link>
               </td>
-              <td className={td}>{p.qty}</td>
+              <td className={td}>{fmt(p.qty, { maximumFractionDigits: 4 })}</td>
               <td className={td}>${money(p.avgCost)}</td>
               <td className={td}>
                 {p.price != null ? `$${money(p.price)}` : "—"}
@@ -118,7 +116,10 @@ export function TradeDeskPositions({
                 {p.unrealizedPnl != null
                   ? `${p.unrealizedPnl >= 0 ? "+" : ""}$${money(p.unrealizedPnl)}${
                       p.unrealizedPnlPct != null
-                        ? ` (${p.unrealizedPnlPct.toFixed(1)}%)`
+                        ? ` (${fmt(p.unrealizedPnlPct, {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })}%)`
                         : ""
                     }`
                   : "—"}
@@ -153,6 +154,8 @@ export function TradeDeskOrders({
   showActions?: boolean;
 }) {
   const t = useTranslations("trading");
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
   if (orders.length === 0) {
     return <Empty>{emptyLabel}</Empty>;
   }
@@ -217,7 +220,7 @@ export function TradeDeskOrders({
                 </td>
                 <td className={`${tdSide} ${sideTone(o.side)}`}>{t(o.side)}</td>
                 <td className={td}>{t(o.type)}</td>
-                <td className={td}>{o.qty}</td>
+                <td className={td}>{fmt(o.qty, { maximumFractionDigits: 4 })}</td>
                 <td className={td}>{px}</td>
                 <td className={td}>
                   {statusKey ? t(statusKey) : o.status}
@@ -240,6 +243,8 @@ export function TradeDeskFills({
   onOpenOrder?: () => void;
 }) {
   const t = useTranslations("trading");
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
   if (fills.length === 0) {
     return (
       <Empty
@@ -280,7 +285,7 @@ export function TradeDeskFills({
                 </Link>
               </td>
               <td className={`${tdSide} ${sideTone(o.side)}`}>{t(o.side)}</td>
-              <td className={td}>{o.qty}</td>
+              <td className={td}>{fmt(o.qty, { maximumFractionDigits: 4 })}</td>
               <td className={td}>
                 {o.filledPrice != null ? `$${money(o.filledPrice)}` : "—"}
               </td>

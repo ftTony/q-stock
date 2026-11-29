@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { formatNumber } from "@/lib/format-number";
+import { useNumberFormatter } from "@/lib/use-number-format";
 import {
   softWarnPositionPct,
   summarizeOrderRisk,
@@ -30,6 +30,7 @@ export function OrderRiskSummary({
   className = "",
 }: Props) {
   const t = useTranslations("orderRisk");
+  const formatNumber = useNumberFormatter();
   if (equity == null || !(equity > 0) || !(qty > 0) || !(entry > 0)) {
     return null;
   }

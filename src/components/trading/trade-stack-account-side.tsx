@@ -1,15 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format-number";
+import {
+  useMoneyFormatter,
+  useNumberFormatter,
+} from "@/lib/use-number-format";
 import { INITIAL_CASH } from "@/lib/trading/account";
-
-function money(n: number) {
-  return formatNumber(n, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
 
 export type TradeStackAccountNums = {
   cash: number;
@@ -33,6 +29,8 @@ export function TradeStackAccountSide({
 }) {
   const t = useTranslations("paperRiskBar");
   const tTrade = useTranslations("trading");
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
 
   if (!nums) {
     return (
@@ -46,7 +44,10 @@ export function TradeStackAccountSide({
   const startNote = tTrade("deskEquitySince", {
     start: `$${money(INITIAL_CASH)}`,
     pnl: `$${money(delta)}`,
-    pct: ((delta / INITIAL_CASH) * 100).toFixed(2),
+    pct: fmt((delta / INITIAL_CASH) * 100, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }),
   });
 
   return (
@@ -81,20 +82,27 @@ export function TradeStackAccountSide({
       <Section
         label={t("exposure")}
         value={`US$${money(nums.gross)}`}
-        hint={`${nums.exposurePct.toFixed(2)}%`}
+        hint={`${fmt(nums.exposurePct, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%`}
       />
       <Section
         label={t("symbolPct")}
-        value={`${nums.symbolPct.toFixed(2)}%`}
-        hint={`${t("maxSymbol")} ${nums.maxPct.toFixed(2)}%`}
+        value={`${fmt(nums.symbolPct, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%`}
+        hint={`${t("maxSymbol")} ${fmt(nums.maxPct, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%`}
         warn={nums.nearCap}
       />
       {nums.positionQty !== 0 ? (
         <Section
           label={t("positionQty")}
-          value={formatNumber(nums.positionQty, {
-            maximumFractionDigits: 4,
-          })}
+          value={fmt(nums.positionQty, { maximumFractionDigits: 4 })}
         />
       ) : (
         <Section label={t("positionQty")} value={tTrade("emptyPositions")} muted />
@@ -148,6 +156,8 @@ export function TradeStackAccountStrip({
 }) {
   const t = useTranslations("paperRiskBar");
   const tTrade = useTranslations("trading");
+  const money = useMoneyFormatter();
+  const fmt = useNumberFormatter();
 
   if (!nums) {
     return (
@@ -165,7 +175,10 @@ export function TradeStackAccountStrip({
       : delta < 0
         ? "text-[var(--down)]"
         : "text-[var(--muted)]";
-  const pnlText = `${delta >= 0 ? "+" : ""}$${money(delta)} · ${pct.toFixed(2)}%`;
+  const pnlText = `${delta >= 0 ? "+" : ""}$${money(delta)} · ${fmt(pct, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}%`;
 
   return (
     <div className="shrink-0 border-b border-[var(--aw-hairline,var(--border))] px-3.5 py-3.5">
@@ -202,20 +215,24 @@ export function TradeStackAccountStrip({
         <StripMetric
           label={t("exposure")}
           value={`US$${money(nums.gross)}`}
-          hint={`${nums.exposurePct.toFixed(1)}%`}
+          hint={`${fmt(nums.exposurePct, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })}%`}
         />
         <StripMetric
           label={t("symbolPct")}
-          value={`${nums.symbolPct.toFixed(1)}%`}
+          value={`${fmt(nums.symbolPct, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })}%`}
           warn={nums.nearCap}
         />
         <StripMetric
           label={t("positionQty")}
           value={
             nums.positionQty !== 0
-              ? formatNumber(nums.positionQty, {
-                  maximumFractionDigits: 4,
-                })
+              ? fmt(nums.positionQty, { maximumFractionDigits: 4 })
               : "—"
           }
         />

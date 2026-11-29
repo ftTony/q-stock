@@ -9,6 +9,9 @@ export type TipLabels = {
   low: string;
   close: string;
   volume: string;
+  corporateAction: string;
+  /** Popup card title: "权益资料变动" / "Rights & Dividend Change". */
+  corporateActionInfo: string;
 };
 
 export function toKLineData(bars: OhlcvBar[]) {
@@ -76,6 +79,8 @@ export function buildChartStyles(
     chartType?: ChartCandleType;
     /** No left drawing strip — shrink tip offset (multi-chart). */
     noDrawingStrip?: boolean;
+    /** Corporate-action detail for the hovered bar (added as a tip row). */
+    corporateDetailFor?: (timestampMs: number) => string | null;
   },
 ) {
   const c = readThemeColors();
@@ -205,14 +210,26 @@ export function buildChartStyles(
           marginTop: 1,
           marginRight: 4,
           marginBottom: 1,
-          template: [
-            tipLegend(`${labels.time}: `, "{time}"),
-            tipLegend(`${labels.open}: `, "{open}"),
-            tipLegend(`${labels.high}: `, "{high}"),
-            tipLegend(`${labels.low}: `, "{low}"),
-            tipLegend(`${labels.close}: `, "{close}"),
-            tipLegend(`${labels.volume}: `, "{volume}"),
-          ],
+          template: (data: { current?: { timestamp?: number } }) => {
+            const rows = [
+              tipLegend(`${labels.time}: `, "{time}"),
+              tipLegend(`${labels.open}: `, "{open}"),
+              tipLegend(`${labels.high}: `, "{high}"),
+              tipLegend(`${labels.low}: `, "{low}"),
+              tipLegend(`${labels.close}: `, "{close}"),
+              tipLegend(`${labels.volume}: `, "{volume}"),
+            ];
+            const ts = data?.current?.timestamp;
+            const detail =
+              typeof ts === "number" ? opts?.corporateDetailFor?.(ts) : null;
+            if (detail) {
+              rows.push({
+                title: { text: `${labels.corporateAction}: `, color: "#fbbf24" },
+                value: { text: detail, color: "#fbbf24" },
+              });
+            }
+            return rows;
+          },
         },
         text: { color: tipValue },
       },
@@ -292,6 +309,8 @@ export function buildChartStyles(
 export function periodFromResolution(resolution: string) {
   if (resolution === "Y") return { type: "year" as const, span: 1 };
   if (resolution === "Q") return { type: "month" as const, span: 3 };
+  if (resolution === "M") return { type: "month" as const, span: 1 };
+  if (resolution === "W") return { type: "week" as const, span: 1 };
   if (resolution === "5") return { type: "minute" as const, span: 5 };
   if (resolution === "T" || resolution === "1") {
     return { type: "minute" as const, span: 1 };

@@ -6,6 +6,7 @@ import { Sparkline } from "@/components/market/sparkline";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { WatchlistMobileList } from "@/components/watchlist/watchlist-mobile-list";
 import { displayName } from "@/lib/market-names";
+import { isMarketIndexSymbol } from "@/lib/market/indices";
 import type { AssetType } from "@/lib/types";
 
 export type WatchlistRow = {
@@ -161,12 +162,14 @@ export function WatchlistRows({
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
-                        <Link
-                          href={`/symbol/${item.assetType}/${item.symbol}`}
-                          className="text-xs font-medium text-[var(--brand-text)] hover:underline"
-                        >
-                          {labels.buy}
-                        </Link>
+                        {!isMarketIndexSymbol(item.symbol) ? (
+                          <Link
+                            href={`/symbol/${item.assetType}/${item.symbol}`}
+                            className="text-xs font-medium text-[var(--brand-text)] hover:underline"
+                          >
+                            {labels.buy}
+                          </Link>
+                        ) : null}
                         <button
                           type="button"
                           className="text-xs font-medium text-[var(--muted)] hover:text-[var(--down)]"

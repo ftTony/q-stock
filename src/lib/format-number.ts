@@ -11,6 +11,18 @@ const DEFAULT_LOCALE = "en-US";
 const formatters = new Map<string, Intl.NumberFormat>();
 const timeFormatters = new Map<string, Intl.DateTimeFormat>();
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+// Fixed en-US / New_York formatter used by the market clock. Cached because
+// constructing Intl.DateTimeFormat is expensive and the rail clock renders on
+// every quote tick.
+const US_EASTERN_PARTS_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
 
 /** IANA zones used for quote / trade clocks. */
 export const MARKET_TIME_ZONES: Record<AssetType, string> = {
@@ -117,14 +129,7 @@ export function marketTimeZoneLabel(assetType: AssetType): string {
 export function formatUsEasternDateTime(value: Date | number | string): string {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(d);
+  const parts = US_EASTERN_PARTS_FORMATTER.formatToParts(d);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((item) => item.type === type)?.value ?? "";
   return `${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
@@ -154,6 +159,25 @@ export function formatDate(
   return dateFormatter(opts?.locale ?? DEFAULT_LOCALE).format(d);
 }
 
+function dateTimeFormatter(locale: string, timeZone: string): Intl.DateTimeFormat {
+  const key = `${locale}|${timeZone}`;
+  let f = dateTimeFormatters.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, {
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone,
+    });
+    if (dateTimeFormatters.size > 50) dateTimeFormatters.clear();
+    dateTimeFormatters.set(key, f);
+  }
+  return f;
+}
+
 export function formatDateTime(
   value: Date | number | string,
   opts?: FormatTimeOpts,
@@ -164,13 +188,5 @@ export function formatDateTime(
   const timeZone =
     opts?.timeZone ??
     (opts?.assetType ? MARKET_TIME_ZONES[opts.assetType] : "UTC");
-  return new Intl.DateTimeFormat(locale, {
-    hour12: false,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  }).format(d);
+  return dateTimeFormatter(locale, timeZone).format(d);
 }

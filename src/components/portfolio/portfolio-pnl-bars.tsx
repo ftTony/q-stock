@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "next-intl";
+import { formatNumber } from "@/lib/format-number";
 import { fmtMoney } from "@/components/portfolio/format";
 import type { PaperPosition } from "@/components/portfolio/types";
 
@@ -9,6 +11,7 @@ type Props = {
 };
 
 export function PortfolioPnlBars({ positions, ariaLabel }: Props) {
+  const locale = useLocale();
   const rows = positions.map((p) => ({
     id: p.id,
     symbol: p.symbol,
@@ -55,8 +58,18 @@ export function PortfolioPnlBars({ positions, ariaLabel }: Props) {
           r.pnl >= 0 ? "var(--up)" : "var(--down)";
         const tip =
           r.pct != null
-            ? `${r.symbol}: ${r.pnl >= 0 ? "+" : ""}$${fmtMoney(r.pnl)} (${r.pct.toFixed(1)}%)`
-            : `${r.symbol}: ${r.pnl >= 0 ? "+" : ""}$${fmtMoney(r.pnl)}`;
+            ? `${r.symbol}: ${r.pnl >= 0 ? "+" : ""}$${fmtMoney(
+                r.pnl,
+                locale,
+              )} (${formatNumber(r.pct, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+                locale,
+              })}%)`
+            : `${r.symbol}: ${r.pnl >= 0 ? "+" : ""}$${fmtMoney(
+                r.pnl,
+                locale,
+              )}`;
         return (
           <g key={r.id}>
             <rect
