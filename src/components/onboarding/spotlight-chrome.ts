@@ -17,7 +17,7 @@ export function spotlightHoleShadow(): string {
  * (same pattern as most product tours over a scrim).
  */
 export const spotlightTipClassName =
-  "absolute z-[91] rounded-xl border-2 border-[var(--brand)] " +
+  "absolute z-[91] qt-portal-shell border-2 border-[var(--brand)] " +
   "bg-[#f4f7fb] p-3.5 text-[#0b1220] " +
   "shadow-[0_18px_50px_rgba(0,0,0,0.65)]";
 
