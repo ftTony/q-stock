@@ -1,14 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SubmitButton } from "@/components/ui/submit-button";
-import {
-  SETTINGS_BTN_GHOST,
-  SETTINGS_SUBMIT_PRIMARY,
-} from "@/components/settings/settings-btn";
+import { SETTINGS_BTN_GHOST } from "@/components/settings/settings-btn";
 import { SettingsHint } from "@/components/settings/settings-hint";
-import { PinBoxes } from "@/components/trading/pin-boxes";
 import { TradePasswordDialog } from "@/components/trading/trade-password-dialog";
 import { useFlashMessage } from "@/components/settings/use-flash-message";
 import {
@@ -18,11 +13,10 @@ import {
   useTradePasswordStatus,
   useVerifyLoginPassword,
 } from "@/hooks/query/use-trading";
-import { TRADE_PIN_LENGTH } from "@/lib/trading/trade-password";
 
-type Mode = "set" | "change" | "disable";
+type DialogKind = "set" | "change" | "disable" | "forgot" | null;
 
-/** Settings form for the optional 6-digit trade password. */
+/** Settings: all trade-password actions use the stepped dialog. */
 export function TradePasswordSettingsForm() {
   const t = useTranslations("tradePassword");
   const tCommon = useTranslations("common");
@@ -31,104 +25,112 @@ export function TradePasswordSettingsForm() {
   const disableMut = useDisableTradePassword();
   const resetMut = useResetTradePassword();
   const verifyMut = useVerifyLoginPassword();
-  const { message, messageKind, flash, clearFlash } = useFlashMessage();
+  const { message, messageKind, flash } = useFlashMessage();
 
   const enabled = Boolean(statusQuery.data?.enabled);
-  const [mode, setMode] = useState<Mode | null>(null);
-  const [pin, setPin] = useState("");
-  const [confirmPin, setPinConfirm] = useState("");
-  const [currentPin, setCurrentPin] = useState("");
-  const [forgotOpen, setForgotOpen] = useState(false);
-  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DialogKind>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
 
   const ready = statusQuery.data != null;
+  const dialogBusy =
+    setMut.isPending || disableMut.isPending || resetMut.isPending;
 
-  function reset() {
-    setMode(null);
-    setPin("");
-    setPinConfirm("");
-    setCurrentPin("");
+  function openDialog(kind: Exclude<DialogKind, null>) {
+    setDialogError(null);
+    setDialog(kind);
   }
 
-  const fieldLabel = "mb-1.5 block text-[12px] text-[var(--muted)]";
+  function closeDialog() {
+    if (dialogBusy) return;
+    setDialog(null);
+    setDialogError(null);
+  }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    clearFlash();
-    if (pin.length !== TRADE_PIN_LENGTH) {
-      flash("error", t("errLength"));
-      return;
-    }
-    if (mode === "set" && pin !== confirmPin) {
-      flash("error", t("errMismatch"));
-      return;
-    }
+  function failMessage(err: unknown, fallback: string) {
+    return err instanceof Error ? err.message : fallback;
+  }
+
+  async function onSetSubmit(nextPin: string) {
+    setDialogError(null);
     try {
-      if (mode === "disable") {
-        await disableMut.mutateAsync(pin);
-        flash("ok", t("disabled"));
-      } else {
-        await setMut.mutateAsync({
-          pin,
-          ...(mode === "change" ? { currentPin } : {}),
-        });
-        flash("ok", mode === "change" ? t("changed") : t("created"));
-      }
-      reset();
+      await setMut.mutateAsync({ pin: nextPin });
+      setDialog(null);
+      flash("ok", t("created"));
+    } catch (err) {
+      setDialogError(failMessage(err, t("saveFailed")));
+    }
+  }
+
+  async function onChangeSubmit(nextPin: string, currentPin?: string) {
+    setDialogError(null);
+    try {
+      await setMut.mutateAsync({
+        pin: nextPin,
+        currentPin: currentPin ?? "",
+      });
+      setDialog(null);
+      flash("ok", t("changed"));
     } catch (err) {
       const code = (err as Error & { code?: string }).code;
-      flash(
-        "error",
+      setDialogError(
         code === "INVALID_CURRENT_PIN"
           ? t("errCurrent")
-          : err instanceof Error
-            ? err.message
-            : t("saveFailed"),
+          : failMessage(err, t("saveFailed")),
       );
     }
   }
 
-  // Forgot-PIN reset runs inside the dialog; errors surface there.
-  // Step 1 verifies the login password; step 2 persists the new PIN.
+  async function onDisableSubmit(pin: string) {
+    setDialogError(null);
+    try {
+      await disableMut.mutateAsync(pin);
+      setDialog(null);
+      flash("ok", t("disabled"));
+    } catch (err) {
+      const code = (err as Error & { code?: string }).code;
+      setDialogError(
+        code === "INVALID_CURRENT_PIN" || code === "INVALID_TRADE_PASSWORD"
+          ? t("errCurrent")
+          : failMessage(err, t("saveFailed")),
+      );
+    }
+  }
+
   async function onVerifyLogin(loginPassword: string) {
-    setForgotError(null);
+    setDialogError(null);
     try {
       await verifyMut.mutateAsync(loginPassword);
     } catch (err) {
       const code = (err as Error & { code?: string }).code;
-      setForgotError(
+      setDialogError(
         code === "INVALID_LOGIN_PASSWORD"
           ? t("errLoginPassword")
           : code === "NO_LOGIN_PASSWORD"
             ? t("errNoLoginPassword")
-            : err instanceof Error
-              ? err.message
-              : t("saveFailed"),
+            : failMessage(err, t("saveFailed")),
       );
       throw err;
     }
   }
 
-  async function onForgotSubmit(pin: string, loginPassword?: string) {
-    setForgotError(null);
+  async function onForgotSubmit(nextPin: string, loginPassword?: string) {
+    setDialogError(null);
     try {
-      await resetMut.mutateAsync({ loginPassword: loginPassword ?? "", pin });
-      setForgotOpen(false);
-      setForgotError(null);
+      await resetMut.mutateAsync({
+        loginPassword: loginPassword ?? "",
+        pin: nextPin,
+      });
+      setDialog(null);
       flash("ok", t("resetDone"));
     } catch (err) {
       const code = (err as Error & { code?: string }).code;
-      setForgotError(
+      setDialogError(
         code === "INVALID_LOGIN_PASSWORD"
           ? t("errLoginPassword")
-          : err instanceof Error
-            ? err.message
-            : t("saveFailed"),
+          : failMessage(err, t("saveFailed")),
       );
     }
   }
-
-  const busy = setMut.isPending || disableMut.isPending;
 
   return (
     <section className="border-t border-[var(--aw-hairline,var(--border))] pt-4">
@@ -155,31 +157,27 @@ export function TradePasswordSettingsForm() {
 
       {!ready ? (
         <p className="aw-caption py-2">{tCommon("loading")}</p>
-      ) : mode === null ? (
+      ) : (
         <div className="flex flex-wrap items-center gap-2 pt-2">
           {enabled ? (
             <>
               <button
                 type="button"
-                onClick={() => setMode("change")}
+                onClick={() => openDialog("change")}
                 className={SETTINGS_BTN_GHOST}
               >
                 {t("change")}
               </button>
               <button
                 type="button"
-                onClick={() => setMode("disable")}
+                onClick={() => openDialog("disable")}
                 className={SETTINGS_BTN_GHOST}
               >
                 {t("disable")}
               </button>
-              {/* Plain-text link — the reset flow opens in a dialog. */}
               <button
                 type="button"
-                onClick={() => {
-                  setForgotError(null);
-                  setForgotOpen(true);
-                }}
+                onClick={() => openDialog("forgot")}
                 className="text-[12px] text-[var(--muted)] underline-offset-2 hover:text-[var(--foreground)] hover:underline"
               >
                 {t("forgotLink")}
@@ -188,92 +186,94 @@ export function TradePasswordSettingsForm() {
           ) : (
             <button
               type="button"
-              onClick={() => setMode("set")}
+              onClick={() => openDialog("set")}
               className={SETTINGS_BTN_GHOST}
             >
               {t("set")}
             </button>
           )}
         </div>
-      ) : (
-        <form onSubmit={onSubmit} className="space-y-3 pt-2">
-          {enabled && (mode === "change" || mode === "disable") ? (
-            <label className="block">
-              <span className={fieldLabel}>{t("currentPin")}</span>
-              <PinBoxes
-                value={currentPin}
-                onChange={setCurrentPin}
-                disabled={busy}
-                ariaLabel={t("currentPin")}
-              />
-            </label>
-          ) : null}
-
-          <label className="block">
-            <span className={fieldLabel}>
-              {mode === "disable" ? t("currentPin") : t("newPin")}
-            </span>
-            <PinBoxes
-              value={pin}
-              onChange={setPin}
-              disabled={busy}
-              error={
-                mode === "set" &&
-                confirmPin.length === TRADE_PIN_LENGTH &&
-                pin !== confirmPin
-              }
-              ariaLabel={mode === "disable" ? t("currentPin") : t("newPin")}
-            />
-          </label>
-
-          {mode === "set" ? (
-            <label className="block">
-              <span className={fieldLabel}>{t("confirmPin")}</span>
-              <PinBoxes
-                value={confirmPin}
-                onChange={setPinConfirm}
-                disabled={busy}
-                error={confirmPin.length === TRADE_PIN_LENGTH && pin !== confirmPin}
-                ariaLabel={t("confirmPin")}
-              />
-            </label>
-          ) : null}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SubmitButton
-              loading={busy}
-              loadingLabel={tCommon("loading")}
-              className={SETTINGS_SUBMIT_PRIMARY}
-            >
-              {mode === "disable" ? t("disableConfirm") : t("saveAction")}
-            </SubmitButton>
-            <button
-              type="button"
-              onClick={reset}
-              disabled={busy}
-              className={SETTINGS_BTN_GHOST}
-            >
-              {t("cancel")}
-            </button>
-            {message ? (
-              <span
-                className={`w-full text-[12px] ${
-                  messageKind === "error"
-                    ? "text-[var(--danger)]"
-                    : "text-[var(--muted)]"
-                }`}
-              >
-                {message}
-              </span>
-            ) : null}
-          </div>
-        </form>
       )}
 
-      {/* Forgot-PIN reset: two-step dialog (verify login password → set new
-          PIN) that advances in place — never a stacked window. */}
+      {message && dialog === null ? (
+        <p
+          className={`pt-2 text-[12px] ${
+            messageKind === "error"
+              ? "text-[var(--danger)]"
+              : "text-[var(--muted)]"
+          }`}
+        >
+          {message}
+        </p>
+      ) : null}
+
       <TradePasswordDialog
-        open={forgotOpen}
+        open={dialog === "set"}
+        mode="set"
+        title={t("setTitleDialog")}
+        hint={t("setHintDialog")}
+        step2Hint={t("forgotHint2")}
+        stepLabels={[t("stepNew"), t("stepConfirm")]}
+        prevLabel={t("prevStep")}
+        nextLabel={t("nextStep")}
+        doneLabel={t("done")}
+        submitLabel={t("setSubmit")}
+        cancelLabel={t("cancel")}
+        errorLabel={t("saveFailed")}
+        mismatchLabel={t("errMismatch")}
+        newPinLabel={t("newPin")}
+        confirmPinLabel={t("confirmPin")}
+        confirmAriaLabel={t("confirmPin")}
+        busy={setMut.isPending}
+        error={dialogError}
+        onCancel={closeDialog}
+        onSubmit={(nextPin) => void onSetSubmit(nextPin)}
+      />
+
+      <TradePasswordDialog
+        open={dialog === "change"}
+        mode="change"
+        title={t("change")}
+        hint={t("gateHint")}
+        step2Hint={t("forgotHint2")}
+        stepLabels={[t("currentPin"), t("stepNew"), t("stepConfirm")]}
+        prevLabel={t("prevStep")}
+        nextLabel={t("nextStep")}
+        doneLabel={t("done")}
+        submitLabel={t("saveAction")}
+        cancelLabel={t("cancel")}
+        errorLabel={t("saveFailed")}
+        mismatchLabel={t("errMismatch")}
+        currentPinLabel={t("currentPin")}
+        newPinLabel={t("newPin")}
+        confirmPinLabel={t("confirmPin")}
+        confirmAriaLabel={t("confirmPin")}
+        busy={setMut.isPending}
+        error={dialogError}
+        onCancel={closeDialog}
+        onSubmit={(nextPin, currentPin) =>
+          void onChangeSubmit(nextPin, currentPin)
+        }
+      />
+
+      <TradePasswordDialog
+        open={dialog === "disable"}
+        mode="enter"
+        title={t("disable")}
+        hint={t("gateHint")}
+        submitLabel={t("disableConfirm")}
+        cancelLabel={t("cancel")}
+        errorLabel={t("saveFailed")}
+        forgotLinkLabel={t("forgotLink")}
+        onForgot={() => openDialog("forgot")}
+        busy={disableMut.isPending}
+        error={dialogError}
+        onCancel={closeDialog}
+        onSubmit={(pin) => void onDisableSubmit(pin)}
+      />
+
+      <TradePasswordDialog
+        open={dialog === "forgot"}
         mode="forgot"
         title={t("forgotTitle")}
         hint={t("forgotHint1")}
@@ -293,14 +293,11 @@ export function TradePasswordSettingsForm() {
         confirmAriaLabel={t("confirmPin")}
         loginPasswordLabel={t("loginPassword")}
         busy={resetMut.isPending}
-        error={forgotError}
-        onCancel={() => {
-          if (!resetMut.isPending) {
-            setForgotOpen(false);
-            setForgotError(null);
-          }
-        }}
-        onSubmit={(pin, loginPassword) => void onForgotSubmit(pin, loginPassword)}
+        error={dialogError}
+        onCancel={closeDialog}
+        onSubmit={(nextPin, loginPassword) =>
+          void onForgotSubmit(nextPin, loginPassword)
+        }
       />
     </section>
   );

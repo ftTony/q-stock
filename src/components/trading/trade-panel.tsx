@@ -28,6 +28,11 @@ import {
 } from "@/hooks/query/use-trading";
 import { consumePaperDraft } from "@/lib/trading/paper-draft-storage";
 import { tradingErrorMessage } from "@/lib/trading/order-error-message";
+import {
+  cacheTradePin,
+  clearCachedTradePin,
+  readCachedTradePin,
+} from "@/lib/trading/trade-pin-cache";
 import type { EmotionTagId } from "@/components/symbol/plan/symbol-emotion-check";
 import {
   TradePanelDraftBanner,
@@ -371,7 +376,8 @@ export function TradePanel({
     } catch (err) {
       const code = (err as Error & { code?: string }).code;
       if (code === "INVALID_TRADE_PASSWORD") {
-        // Wrong PIN: bounce back to the password sheet for a retry.
+        // Wrong / stale PIN: drop cache and bounce back to the sheet.
+        clearCachedTradePin();
         setConfirmOpen(false);
         setPendingPin(null);
         setPasswordError(t("errTradePassword"));
@@ -400,10 +406,22 @@ export function TradePanel({
       showToast(t("errInvalidQty"), "neutral");
       return;
     }
-    // Step 1: trade password. When none is configured yet the user must
-    // create one (6 digits) first; otherwise ask for the existing PIN.
+    // Step 1: trade password. Reuse the 10-minute session cache when valid;
+    // otherwise prompt (or first-time set).
     if (pendingPin == null) {
       if (tradePwQuery.data == null) return; // status not loaded yet
+      if (tradePasswordEnabled) {
+        const cached = readCachedTradePin();
+        if (cached) {
+          setPendingPin(cached);
+          if (confirmBefore) {
+            setConfirmOpen(true);
+          } else {
+            void submitOrder(cached);
+          }
+          return;
+        }
+      }
       setPasswordMode(tradePasswordEnabled ? "enter" : "set");
       setPasswordError(null);
       setPasswordOpen(true);
@@ -418,9 +436,10 @@ export function TradePanel({
     void submitOrder(pendingPin ?? undefined);
   }
 
-  /** PIN accepted locally → close the sheet, then open secondary confirmation. */
+  /** PIN accepted locally → cache + close sheet, then secondary confirmation. */
   function onPinCaptured(pin: string) {
     setPasswordError(null);
+    cacheTradePin(pin);
     setPendingPin(pin);
     setPasswordOpen(false);
     if (confirmBefore) {
@@ -611,6 +630,7 @@ export function TradePanel({
         details={orderDetails}
         cancelLabel={t("confirmOrderCancel")}
         confirmLabel={t("confirmOrderSubmit")}
+        accentBar={side === "buy" ? "var(--up)" : "var(--down)"}
         confirmColor={side === "buy" ? "var(--up)" : "var(--down)"}
         busy={placeOrder.isPending}
         onCancel={() => {

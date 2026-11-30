@@ -6,11 +6,10 @@ import {
 import {
   ensureFreshLongbridgeBearer,
 } from "@/lib/market/providers/longbridge-client";
+import { getLongbridgeHttpUrl } from "@/lib/market/providers/longbridge-oauth";
 import { resolveLongbridgeCreds } from "@/lib/market/resolve-market-creds";
 
-const HOST =
-  process.env.LONGBRIDGE_HTTP_HOST?.trim() ||
-  "https://openapi.longbridge.cn";
+const HOST = getLongbridgeHttpUrl();
 
 function hasLongbridgeCreds(): boolean {
   return Boolean(resolveLongbridgeCreds());

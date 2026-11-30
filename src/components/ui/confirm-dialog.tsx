@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { Spinner, SubmitButton } from "@/components/ui/submit-button";
 
 type Props = {
   open: boolean;
@@ -59,17 +59,15 @@ export function ConfirmDialog({
   if (!open || typeof document === "undefined") return null;
 
   // Use --danger (not --down): CN/US change colors swap green/red meaning.
-  const confirmClass =
-    tone === "danger"
-      ? "inline-flex h-10 items-center justify-center !rounded-none bg-[var(--danger)] px-5 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
-      : "qt-btn qt-btn-primary h-10 !rounded-none px-5 text-[13px] font-semibold";
-  const confirmStyle = confirmColor ? { background: confirmColor } : undefined;
+  const confirmFill =
+    confirmColor ??
+    (tone === "danger" ? "var(--danger)" : "var(--brand)");
 
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-5">
       <button
         type="button"
-        className="absolute inset-0 bg-black/50"
+        className="absolute inset-0 appearance-none border-0 bg-black/45"
         aria-label={cancelLabel}
         disabled={busy}
         onClick={onCancel}
@@ -79,20 +77,16 @@ export function ConfirmDialog({
         aria-modal
         aria-labelledby="confirm-dialog-title"
         aria-describedby={description ? "confirm-dialog-desc" : undefined}
-        className="relative z-10 w-full max-w-sm overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.32)]"
+        className="relative z-10 w-full max-w-sm overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_12px_40px_rgba(15,23,42,0.2)]"
       >
         {accentBar ? (
-          <div className="h-1 w-full" style={{ background: accentBar }} />
+          <div className="h-0.5 w-full" style={{ background: accentBar }} />
         ) : null}
-        {/* Header — closed by a full-bleed hairline when details follow. */}
-        <div
-          className={`px-5 pb-4 pt-5 ${
-            details ? "border-b border-[var(--aw-hairline,var(--border))]" : ""
-          }`}
-        >
+
+        <div className={details ? "px-5 pt-4 pb-3" : "px-5 pb-4 pt-5"}>
           <h2
             id="confirm-dialog-title"
-            className="text-[17px] font-semibold tracking-tight text-[var(--foreground)]"
+            className="text-[16px] font-semibold tracking-tight text-[var(--foreground)]"
           >
             {title}
           </h2>
@@ -105,10 +99,41 @@ export function ConfirmDialog({
             </p>
           ) : null}
         </div>
-        {details ? <div className="px-5 py-4">{details}</div> : null}
-        {/* Full-bleed divider above the actions — spans the dialog width. */}
-        <div className="border-t border-[var(--aw-hairline,var(--border))]">
-          <div className="flex justify-end gap-2.5 px-5 py-3.5">
+
+        {details ? (
+          <div className="border-t border-[var(--aw-hairline,var(--border))]">
+            {details}
+          </div>
+        ) : null}
+
+        {details ? (
+          <div className="grid grid-cols-2 border-t border-[var(--aw-hairline,var(--border))]">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onCancel}
+              className="appearance-none h-11 bg-transparent text-[13px] font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-2)] disabled:opacity-60"
+              style={{
+                border: "none",
+                borderRight: "1px solid var(--aw-hairline, var(--border))",
+              }}
+            >
+              {cancelLabel}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              onClick={onConfirm}
+              className="appearance-none inline-flex h-11 items-center justify-center gap-2 text-[13px] font-semibold text-white transition-[filter] hover:brightness-110 disabled:opacity-60"
+              style={{ border: "none", background: confirmFill }}
+            >
+              {busy ? <Spinner /> : null}
+              {confirmLabel}
+            </button>
+          </div>
+        ) : (
+          <div className="flex justify-end gap-2.5 border-t border-[var(--aw-hairline,var(--border))] px-5 py-3">
             <button
               type="button"
               className="qt-btn qt-btn-ghost h-10 !rounded-none px-5 text-[13px] font-medium"
@@ -120,14 +145,24 @@ export function ConfirmDialog({
             <SubmitButton
               type="button"
               loading={busy}
-              className={confirmClass}
-              style={confirmStyle}
+              className={
+                tone === "danger" || confirmColor
+                  ? "inline-flex h-10 items-center justify-center !rounded-none px-5 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
+                  : "qt-btn qt-btn-primary h-10 !rounded-none px-5 text-[13px] font-semibold"
+              }
+              style={
+                confirmColor
+                  ? { background: confirmColor }
+                  : tone === "danger"
+                    ? { background: "var(--danger)" }
+                    : undefined
+              }
               onClick={onConfirm}
             >
               {confirmLabel}
             </SubmitButton>
           </div>
-        </div>
+        )}
       </div>
     </div>,
     document.body,

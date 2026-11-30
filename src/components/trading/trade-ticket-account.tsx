@@ -57,29 +57,32 @@ export function TradeTicketAccount({
         </span>
       </div>
 
-      {/* Account type switch */}
+      {/* Account type — underline segments (一层分割，勿外框套选中块). */}
       {onAccountType ? (
         <div
           role="tablist"
           aria-label={t("accountTypeLabel")}
-          className="flex border border-[var(--border)]"
+          className="grid grid-cols-2 border-b border-[var(--aw-hairline,var(--border))]"
         >
-          {(["cash", "margin"] as const).map((type) => (
-            <button
-              key={type}
-              type="button"
-              role="tab"
-              aria-selected={accountType === type}
-              onClick={() => onAccountType(type)}
-              className={`h-7 flex-1 text-[11px] font-medium transition-colors ${
-                accountType === type
-                  ? "bg-[var(--brand)] text-white"
-                  : "bg-transparent text-[var(--muted)] hover:bg-[var(--surface-2)]"
-              }`}
-            >
-              {type === "cash" ? t("accountTypeCash") : t("accountTypeMargin")}
-            </button>
-          ))}
+          {(["cash", "margin"] as const).map((type) => {
+            const on = accountType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => onAccountType(type)}
+                className={`-mb-px h-8 border-b-2 text-[12px] font-medium transition-colors ${
+                  on
+                    ? "border-[var(--brand)] text-[var(--brand-text)]"
+                    : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                {type === "cash" ? t("accountTypeCash") : t("accountTypeMargin")}
+              </button>
+            );
+          })}
         </div>
       ) : null}
 
