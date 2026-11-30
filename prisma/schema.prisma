@@ -122,6 +122,7 @@ model User {
   watchlistClosePushes WatchlistClosePushLog[]
   pushSubscriptions  PushSubscription[]
   paperAccounts      PaperAccount[]
+  paperEquitySnapshots PaperEquitySnapshot[]
   paperPositions     PaperPosition[]
   paperOrders        PaperOrder[]
   reviewNotes        ReviewNote[]
@@ -419,8 +420,11 @@ model PaperAccount {
   id             String      @id @default(cuid())
   userId         String
   accountType    AccountType @default(cash)
+  /** Legacy USD cash mirror; prefer PaperCashWallet. Kept for migration compat. */
   cashBalance    Decimal     @db.Decimal(18, 4)
   currency       String      @default("USD")
+  /** Reporting currency for equity / risk (v1 always USD). */
+  reportingCurrency String   @default("USD")
   /** Outstanding margin borrowing (margin accounts only). */
   borrowedBalance Decimal    @default(0) @db.Decimal(18, 4)
   /** Accrued interest on borrowed balance (margin accounts only). */
@@ -433,10 +437,82 @@ model PaperAccount {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallets     PaperCashWallet[]
+  fxConversions PaperFxConversion[]
 
   @@unique([userId, accountType])
   @@index([userId])
+}
+
+/** Per-currency cash balance for a paper account (cash or margin book). */
+model PaperCashWallet {
+  id        String   @id @default(cuid())
+  accountId String
+  currency  String
+  balance   Decimal  @db.Decimal(18, 4)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, currency])
+  @@index([accountId])
+}
+
+/** Daily teaching FX rate (USD hub pairs). rate = quote per 1 base. */
+model PaperFxRate {
+  id       String   @id @default(cuid())
+  base     String
+  quote    String
+  rate     Decimal  @db.Decimal(18, 8)
+  asOfDate DateTime @db.Date
+  source   String
+  createdAt DateTime @default(now())
+
+  @@unique([base, quote, asOfDate])
+  @@index([base, quote, asOfDate])
+}
+
+/** Explicit FX conversion ledger for paper books. */
+model PaperFxConversion {
+  id               String      @id @default(cuid())
+  accountId        String
+  userId           String
+  accountType      AccountType
+  fromCurrency     String
+  toCurrency       String
+  fromAmount       Decimal     @db.Decimal(18, 4)
+  toAmount         Decimal     @db.Decimal(18, 4)
+  rate             Decimal     @db.Decimal(18, 8)
+  rateAsOf         DateTime    @db.Date
+  borrowedUsdDelta Decimal     @default(0) @db.Decimal(18, 4)
+  createdAt        DateTime    @default(now())
+
+  account PaperAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt])
+  @@index([userId, accountType, createdAt])
+}
+
+/** Daily equity snapshot for paper books (v1: cash only). */
+model PaperEquitySnapshot {
+  id                 String      @id @default(cuid())
+  userId             String
+  accountType        AccountType @default(cash)
+  asOfDate           DateTime    @db.Date
+  equity             Decimal     @db.Decimal(18, 4)
+  cashUsd            Decimal     @db.Decimal(18, 4)
+  positionsValueUsd  Decimal     @db.Decimal(18, 4)
+  borrowedUsd        Decimal     @default(0) @db.Decimal(18, 4)
+  source             String
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, accountType, asOfDate])
+  @@index([userId, accountType, asOfDate])
 }
 
 /** Per-user paper-trading risk limits (calm investing). */

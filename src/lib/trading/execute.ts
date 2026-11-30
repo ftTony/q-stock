@@ -1,18 +1,21 @@
 import type { AccountType, AssetType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { accrueInterest } from "@/lib/trading/account";
+import { quoteCurrencyFor } from "@/lib/trading/currencies";
+import { TradingError } from "@/lib/trading/errors";
+import {
+  planBuyWalletDelta,
+  planSellWalletDelta,
+} from "@/lib/trading/execute-wallet-plan";
+import {
+  adjustWalletInTx,
+  ensureWalletsForAccount,
+  getWalletBalance,
+} from "@/lib/trading/wallets";
+
+export { TradingError };
 
 type Tx = Prisma.TransactionClient;
-
-export class TradingError extends Error {
-  constructor(
-    message: string,
-    public code: string = "TRADING_ERROR",
-  ) {
-    super(message);
-    this.name = "TradingError";
-  }
-}
 
 /** Apply a fill inside an existing transaction. Order must already be pending (or newly created). */
 export async function applyFillInTx(
@@ -48,7 +51,8 @@ export async function applyFillInTx(
     throw new TradingError("Account not found", "NO_ACCOUNT");
   }
 
-  // Lazily accrue interest on any outstanding margin debt before settling.
+  await ensureWalletsForAccount(account.id, 0, tx);
+
   const interest = await accrueInterest(
     account.accountType,
     Number(account.borrowedBalance),
@@ -56,7 +60,9 @@ export async function applyFillInTx(
     account.interestAccruedAt,
   );
 
-  const cash = Number(account.cashBalance);
+  const quoteCurrency = quoteCurrencyFor(assetType);
+  const quoteWallet = await getWalletBalance(account.id, quoteCurrency, tx);
+  const usdWallet = await getWalletBalance(account.id, "USD", tx);
   const borrowed = Number(account.borrowedBalance);
   const notional = qty * fillPrice;
 
@@ -70,17 +76,21 @@ export async function applyFillInTx(
   };
 
   if (side === "buy") {
-    // Cash book cannot borrow. Margin book uses cash first, then borrowing.
-    if (accountType === "cash" && cash + 1e-8 < notional) {
-      throw new TradingError("Insufficient cash", "INSUFFICIENT_CASH");
-    }
-    const cashUse = Math.min(cash, notional);
-    const borrowDelta = Math.max(0, notional - cashUse);
+    const plan = planBuyWalletDelta({
+      accountType,
+      quoteCurrency,
+      quoteWallet,
+      usdWallet,
+      notional,
+      borrowed,
+    });
+    await adjustWalletInTx(tx, account.id, quoteCurrency, plan.walletDelta);
+    const usdAfter = await getWalletBalance(account.id, "USD", tx);
     await tx.paperAccount.update({
       where: accountWhere,
       data: {
-        cashBalance: cash - cashUse,
-        borrowedBalance: borrowed + borrowDelta,
+        cashBalance: usdAfter,
+        borrowedBalance: plan.borrowedAfter,
         interestAccrued: interest.interestAccrued,
         interestAccruedAt: interest.interestAccruedAt,
       },
@@ -114,13 +124,18 @@ export async function applyFillInTx(
     if (held + 1e-8 < qty) {
       throw new TradingError("Insufficient position", "INSUFFICIENT_POSITION");
     }
-    // Sale proceeds repay margin debt first, remainder returns to cash.
-    const repay = Math.min(borrowed, notional);
+    const plan = planSellWalletDelta({
+      quoteCurrency,
+      notional,
+      borrowed,
+    });
+    await adjustWalletInTx(tx, account.id, quoteCurrency, plan.walletDelta);
+    const usdAfter = await getWalletBalance(account.id, "USD", tx);
     await tx.paperAccount.update({
       where: accountWhere,
       data: {
-        borrowedBalance: borrowed - repay,
-        cashBalance: cash + (notional - repay),
+        borrowedBalance: plan.borrowedAfter,
+        cashBalance: usdAfter,
         interestAccrued: interest.interestAccrued,
         interestAccruedAt: interest.interestAccruedAt,
       },

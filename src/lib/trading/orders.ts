@@ -13,8 +13,10 @@ import { withUserMarket } from "@/lib/market/with-user-market";
 import { normalizeSymbol } from "@/lib/types";
 import { accrueInterest, ensureAccount } from "@/lib/trading/account";
 import { assertPaperRisk } from "@/lib/trading/assert-paper-risk";
+import { quoteCurrencyFor } from "@/lib/trading/currencies";
 import { accountMetrics } from "@/lib/trading/margin";
 import { TradingError, applyFillInTx, fillPendingOrder, shouldTriggerPending } from "@/lib/trading/execute";
+import { getWalletBalance } from "@/lib/trading/wallets";
 
 export type PlaceOrderInput = {
   userId: string;
@@ -57,7 +59,7 @@ export function serializeOrder(order: PaperOrder) {
   };
 }
 
-/** Current buying power for an account inside a transaction. */
+/** Current buying power for an account inside a transaction (reporting USD). */
 async function buyingPowerInTx(
   tx: Prisma.TransactionClient,
   userId: string,
@@ -66,11 +68,27 @@ async function buyingPowerInTx(
   const account = await tx.paperAccount.findUniqueOrThrow({
     where: { userId_accountType: { userId, accountType } },
   });
+  const { listWalletBalances } = await import("@/lib/trading/wallets");
+  const {
+    loadUsdCrossRates,
+    positionNotionalReportingUsd,
+    sumWalletsInReportingUsd,
+  } = await import("@/lib/trading/reporting-equity");
+  const wallets = await listWalletBalances(account.id, tx);
+  const rates = await loadUsdCrossRates();
+  const cash = sumWalletsInReportingUsd(wallets, rates);
   const positions = await tx.paperPosition.findMany({
     where: { userId, accountType },
   });
   const gross = positions.reduce(
-    (s, p) => s + Number(p.qty) * Number(p.avgCost),
+    (s, p) =>
+      s +
+      positionNotionalReportingUsd(
+        p.assetType,
+        Number(p.qty),
+        Number(p.avgCost),
+        rates,
+      ),
     0,
   );
   const interest = await accrueInterest(
@@ -81,11 +99,39 @@ async function buyingPowerInTx(
   );
   return accountMetrics({
     accountType,
-    cash: Number(account.cashBalance),
+    cash,
     gross,
     borrowed: Number(account.borrowedBalance),
     interest: interest.interestAccrued,
   });
+}
+
+/** Quote-currency wallet for non-USD; reporting buying power for USD. */
+async function assertBuyAffordableInTx(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  accountType: AccountType,
+  assetType: AssetType,
+  notional: number,
+) {
+  const account = await tx.paperAccount.findUniqueOrThrow({
+    where: { userId_accountType: { userId, accountType } },
+  });
+  const quoteCcy = quoteCurrencyFor(assetType);
+  if (quoteCcy !== "USD") {
+    const bal = await getWalletBalance(account.id, quoteCcy, tx);
+    if (bal + 1e-8 < notional) {
+      throw new TradingError(
+        "Insufficient quote-currency cash — convert FX first",
+        "INSUFFICIENT_CURRENCY",
+      );
+    }
+    return;
+  }
+  const { buyingPower } = await buyingPowerInTx(tx, userId, accountType);
+  if (buyingPower + 1e-8 < notional) {
+    throw new TradingError("Insufficient cash", "INSUFFICIENT_CASH");
+  }
 }
 
 function orderMeta(input: PlaceOrderInput): {
@@ -155,14 +201,13 @@ async function placeOrderInner(input: PlaceOrderInput) {
 
     return prisma.$transaction(async (tx) => {
       if (input.side === "buy") {
-        const { buyingPower } = await buyingPowerInTx(
+        await assertBuyAffordableInTx(
           tx,
           input.userId,
           input.accountType,
+          input.assetType,
+          qty * fillPrice,
         );
-        if (buyingPower + 1e-8 < qty * fillPrice) {
-          throw new TradingError("Insufficient cash", "INSUFFICIENT_CASH");
-        }
       } else {
         const pos = await tx.paperPosition.findUnique({
           where: {
@@ -210,18 +255,17 @@ async function placeOrderInner(input: PlaceOrderInput) {
   // Limit / stop: validate then park as pending (fill immediately if already triggered)
   const order = await prisma.$transaction(async (tx) => {
     if (input.side === "buy") {
-      const { buyingPower } = await buyingPowerInTx(
-        tx,
-        input.userId,
-        input.accountType,
-      );
       const reservePrice =
         input.type === "limit"
           ? Number(input.limitPrice)
           : Number(input.stopPrice);
-      if (buyingPower + 1e-8 < qty * reservePrice) {
-        throw new TradingError("Insufficient cash", "INSUFFICIENT_CASH");
-      }
+      await assertBuyAffordableInTx(
+        tx,
+        input.userId,
+        input.accountType,
+        input.assetType,
+        qty * reservePrice,
+      );
     } else {
       const pos = await tx.paperPosition.findUnique({
         where: {
@@ -375,19 +419,20 @@ export async function modifyOrder(input: ModifyOrderInput) {
 
   const updated = await prisma.$transaction(async (tx) => {
     if (order.side === "buy") {
-      const { buyingPower } = await buyingPowerInTx(
-        tx,
-        input.userId,
-        order.accountType,
-      );
       const reserve =
         order.type === "limit"
           ? Number(limitPrice)
           : order.type === "stop"
             ? Number(stopPrice)
             : 0;
-      if (reserve > 0 && buyingPower + 1e-8 < qty * reserve) {
-        throw new TradingError("Insufficient cash", "INSUFFICIENT_CASH");
+      if (reserve > 0) {
+        await assertBuyAffordableInTx(
+          tx,
+          input.userId,
+          order.accountType,
+          order.assetType,
+          qty * reserve,
+        );
       }
     } else {
       const pos = await tx.paperPosition.findUnique({

@@ -21,7 +21,6 @@ type Props = {
   symbol: string;
   assetType: AssetType;
   isIndex: boolean;
-  lastPrice: number | null;
 };
 
 /** Pass page state into tabs panel — keeps page-client under 500 lines. */
@@ -36,7 +35,6 @@ export function SymbolPageTabs({
   symbol,
   assetType,
   isIndex,
-  lastPrice,
 }: Props) {
   return (
     <SymbolTabsPanel
@@ -53,7 +51,6 @@ export function SymbolPageTabs({
       symbol={symbol}
       assetType={assetType}
       isIndex={isIndex}
-      lastPrice={lastPrice}
       news={s.news}
       press={s.press}
       earnings={s.earnings}

@@ -608,7 +608,24 @@
     "openReview": "複盤筆記",
     "loginTitle": "登入後查看資產概覽",
     "loginBody": "登入後可彙總自選、價格提醒與模擬持倉，方便一眼掌握當前關注與倉位。",
-    "loginHint": "資料僅保存在你的帳戶中，不會公開。"
+    "loginHint": "資料僅保存在你的帳戶中，不會公開。",
+    "equityCalTitle": "權益日曆",
+    "equityCalDay": "日",
+    "equityCalYear": "年",
+    "equityCalPeriodPnl": "區間盈虧",
+    "equityCalEquity": "權益",
+    "equityCalCash": "現金（折算）",
+    "equityCalPositions": "倉位市值",
+    "equityCalLoading": "載入快照…",
+    "equityCalEmpty": "當日暫無快照",
+    "equityCalDow0": "一",
+    "equityCalDow1": "二",
+    "equityCalDow2": "三",
+    "equityCalDow3": "四",
+    "equityCalDow4": "五",
+    "equityCalDow5": "六",
+    "equityCalDow6": "日",
+    "equityCalMonth": "月"
   },
   "auth": {
     "email": "郵箱",
@@ -1133,7 +1150,40 @@
     "buyingPower": "可用購買力",
     "borrowed": "融資借款",
     "interestAccrued": "累計利息",
-    "confirmOrderTitle": "下單確認"
+    "confirmOrderTitle": "下單確認",
+    "errInsufficientCurrency": "計價幣餘額不足，請先換匯。",
+    "fxTitle": "顯式換匯",
+    "fxHint": "跨市場買入前，先把 USD 換成標的計價幣。",
+    "fxFrom": "兌出",
+    "fxTo": "兌入",
+    "fxAmount": "數量",
+    "fxSubmit": "換匯",
+    "fxSubmitting": "處理中…",
+    "fxAvailable": "可用 {currency}：{balance}",
+    "fxInvalidAmount": "請輸入有效數量。",
+    "fxFailed": "換匯失敗。",
+    "fxOk": "已兌入 {toAmount} {to}。",
+    "fxOkBorrowed": "已兌入 {toAmount} {to}（含融資 USD {borrowed}）。",
+    "repayAmount": "還款（USD）",
+    "repaySubmit": "還借款",
+    "repayOk": "已還款。",
+    "repayFailed": "還款失敗。",
+    "quoteCash": "計價幣可用",
+    "fxHintShow": "說明",
+    "fxHintHide": "收起",
+    "fxSwap": "交換幣種",
+    "ruleLineBound": "規則 · {name}",
+    "strategyNoneShort": "不掛標籤",
+    "strategyPickEntry": "策略選擇",
+    "strategyPickTagged": "策略 · {name}",
+    "strategyPickTitle": "選擇策略",
+    "strategyPickClose": "關閉",
+    "strategyPickNoneHint": "本單不關聯規則，複盤時無策略標籤",
+    "strategyPickEmpty": "還沒有策略。去策略實驗室建立一條，再回來掛標籤。",
+    "strategyPickManage": "在策略實驗室管理",
+    "strategyPickPlanBadge": "計劃",
+    "strategyPickNoDesc": "暫無說明",
+    "strategyPickSelected": "已選"
   },
   "ai": {
     "loading": "正在結合新聞與財報生成分析…",
@@ -2588,7 +2638,9 @@
     "paperDraftOpen": "Open symbol ticket",
     "paperDraftNote": "Drafts are for process practice. Check rules, size, and invalidation before submit.",
     "loginTitle": "登入後可複製模板並儲存策略。",
-    "loginBody": "先從模板庫理解規則邏輯；登入後可儲存為我的策略並執行回放。"
+    "loginBody": "先從模板庫理解規則邏輯；登入後可儲存為我的策略並執行回放。",
+    "sizingShort": "倉位",
+    "rulesEmpty": "暫無結構化規則"
   },
   "symbolShare": {
     "title": "分享",
@@ -2683,7 +2735,8 @@
     "todayRiskHint": "Vs day-start equity; daily-loss circuit at {cap}%. Soft warn or pause new buys per settings.",
     "todayRiskSoftTrip": "Near/at daily-loss line ({cap}%). Soft mode — still submittable; re-check your plan.",
     "todayRiskHardTrip": "Daily-loss line hit ({cap}%). New buys paused; reduces and cancels remain available.",
-    "todayRiskSettings": "Adjust risk settings"
+    "todayRiskSettings": "Adjust risk settings",
+    "todayRiskCap": "日虧熔斷 {cap}%"
   },
   "pathGuide": {
     "title": "認識主介面",
@@ -2739,8 +2792,8 @@
     "syncHintShort": "區間未同步 · 僅共用週期"
   },
   "symbolLayout": {
-    "open": "佈局",
-    "title": "佈局設定",
+    "open": "設定",
+    "title": "工作台設定",
     "close": "關閉",
     "tradingPanel": "工作台佈局",
     "presetSide": "左右佈局",
@@ -2766,7 +2819,8 @@
     "expandBottom": "展開底欄",
     "tabPlan": "計劃",
     "tabReview": "復盤",
-    "tabMarket": "行情"
+    "tabMarket": "行情",
+    "tabLayout": "版面"
   },
   "lab": {
     "seo": {
@@ -2871,5 +2925,40 @@
       "window": "換區間",
       "limits": "邊界"
     }
+  },
+  "shortcuts": {
+    "tab": "快捷鍵",
+    "helpTitle": "鍵盤快捷鍵",
+    "close": "關閉",
+    "customize": "自訂快捷鍵",
+    "settingsHint": "點擊鍵位後按下新組合。Esc 取消。瀏覽器保留鍵不可用。",
+    "recording": "請按鍵…",
+    "resetOne": "恢復",
+    "resetAll": "全部恢復預設",
+    "errForbidden": "該組合被瀏覽器佔用。",
+    "errConflict": "與「{action}」衝突。",
+    "group_nav": "導航與面板",
+    "group_chart": "圖表",
+    "group_discipline": "提醒",
+    "actionSearch": "搜尋標的",
+    "actionHelp": "快捷鍵說明",
+    "actionOpenPlan": "開啟計劃",
+    "actionOpenTrade": "開啟交易",
+    "actionOpenReview": "開啟複盤",
+    "actionOpenAi": "開啟 AI",
+    "actionToggleWatchlist": "顯隱自選",
+    "actionToggleRail": "顯隱右欄",
+    "actionStrategyPick": "本單策略標籤",
+    "actionRes1": "週期 1分",
+    "actionRes5": "週期 5分",
+    "actionResT": "週期分時",
+    "actionResM": "週期月",
+    "actionResD": "週期日",
+    "actionResW": "週期週",
+    "actionChartSettings": "圖表設定",
+    "actionClearDrawings": "清除畫線",
+    "actionFullscreen": "圖表全螢幕",
+    "actionScreenshot": "截圖",
+    "actionAlert": "價格提醒"
   }
 }

@@ -20,6 +20,7 @@ import {
   CHART_TYPE_LABEL_KEY,
   CHART_TYPE_OPTIONS,
 } from "@/components/charts/candle-chart-type-options";
+import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 
 const INDICATOR_KEYS = [
   ["ma", "MA"],
@@ -133,6 +134,12 @@ export function CandleChartSettingsMenu({
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    return subscribeSymbolShortcut((cmd) => {
+      if (cmd === "chartSettings") setOpen(true);
+    });
   }, []);
 
   useLayoutEffect(() => {

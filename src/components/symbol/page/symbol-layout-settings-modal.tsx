@@ -8,6 +8,7 @@ import type {
   LayoutModuleKey,
   SymbolLayoutPrefs,
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
+import { SymbolShortcutsSettings } from "@/components/symbol/page/symbol-shortcuts-settings";
 
 type Props = {
   open: boolean;
@@ -16,6 +17,8 @@ type Props = {
   onLayoutModeChange: (mode: LayoutMode) => void;
   onModuleChange: (key: LayoutModuleKey, value: boolean) => void;
   onReset: () => void;
+  /** Open on shortcuts tab (from help → customize). */
+  initialTab?: "layout" | "shortcuts";
 };
 
 const MODULE_ROWS: { key: LayoutModuleKey; labelKey: string }[] = [
@@ -27,7 +30,6 @@ const MODULE_ROWS: { key: LayoutModuleKey; labelKey: string }[] = [
 
 function LayoutThumb({ mode }: { mode: LayoutMode }) {
   if (mode === "stack") {
-    // Chart on top + tabbed feed below — must contrast so it doesn't read as a lone mid bar.
     return (
       <div
         className="flex h-16 w-full flex-col overflow-hidden border border-[var(--aw-hairline,var(--border))] bg-[var(--aw-parchment,var(--surface-2))]"
@@ -94,7 +96,7 @@ function ModuleSwitch({
   );
 }
 
-/** Workbench-local layout settings: side vs stack + module visibility. */
+/** Workbench-local layout settings: side vs stack + module visibility + shortcuts. */
 export function SymbolLayoutSettingsModal({
   open,
   onClose,
@@ -102,11 +104,18 @@ export function SymbolLayoutSettingsModal({
   onLayoutModeChange,
   onModuleChange,
   onReset,
+  initialTab = "layout",
 }: Props) {
   const t = useTranslations("symbolLayout");
+  const tSc = useTranslations("shortcuts");
   const [mounted, setMounted] = useState(false);
+  const [tab, setTab] = useState<"layout" | "shortcuts">(initialTab);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (open) setTab(initialTab);
+  }, [open, initialTab]);
 
   useEffect(() => {
     if (!open) return;
@@ -136,7 +145,7 @@ export function SymbolLayoutSettingsModal({
         role="dialog"
         aria-modal="true"
         aria-label={t("title")}
-        className="relative z-10 flex w-full max-w-[26rem] flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)]"
+        className="relative z-10 flex h-[min(85vh,36rem)] w-full max-w-lg flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)]"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--aw-hairline,var(--border))] px-5 py-3">
           <h2 className="text-[16px] font-semibold tracking-tight text-[var(--foreground)]">
@@ -161,57 +170,100 @@ export function SymbolLayoutSettingsModal({
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 py-4 qt-scroll">
-          <section>
-            <h3 className="mb-3 text-[13px] font-medium text-[var(--foreground)]">
-              {t("tradingPanel")}
-            </h3>
-            <div className="grid grid-cols-2 gap-3">
-              {(
-                [
-                  { mode: "side" as const, labelKey: "presetSide" },
-                  { mode: "stack" as const, labelKey: "presetStack" },
-                ] as const
-              ).map((opt) => {
-                const selected = prefs.layoutMode === opt.mode;
-                return (
-                  <button
-                    key={opt.mode}
-                    type="button"
-                    onClick={() => onLayoutModeChange(opt.mode)}
-                    className={`flex flex-col gap-2 rounded-none p-2 text-left transition ${
-                      selected
-                        ? "ring-2 ring-[var(--brand)] ring-offset-0"
-                        : "ring-1 ring-[var(--aw-hairline,var(--border))] hover:ring-[var(--muted)]"
-                    }`}
-                    aria-pressed={selected}
-                  >
-                    <LayoutThumb mode={opt.mode} />
-                    <span className="text-center text-[12px] text-[var(--foreground)]">
-                      {t(opt.labelKey)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section>
-            {MODULE_ROWS.map((row) => (
-              <ModuleSwitch
-                key={row.key}
-                label={t(row.labelKey)}
-                checked={prefs.modules[row.key]}
-                onChange={(next) => onModuleChange(row.key, next)}
-              />
-            ))}
-          </section>
+        <div
+          role="tablist"
+          className="grid shrink-0 grid-cols-2 border-b border-[var(--border)]"
+        >
+          {(
+            [
+              { id: "layout" as const, label: t("tabLayout") },
+              { id: "shortcuts" as const, label: tSc("tab") },
+            ] as const
+          ).map((item) => {
+            const on = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(item.id)}
+                className={`-mb-px h-9 border-b-2 text-[12px] font-medium ${
+                  on
+                    ? "border-[var(--brand)] text-[var(--brand-text)]"
+                    : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="shrink-0 border-t border-[var(--aw-hairline,var(--border))] p-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 py-4 qt-scroll">
+          {tab === "layout" ? (
+            <>
+              <section>
+                <h3 className="mb-3 text-[13px] font-medium text-[var(--foreground)]">
+                  {t("tradingPanel")}
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {(
+                    [
+                      { mode: "side" as const, labelKey: "presetSide" },
+                      { mode: "stack" as const, labelKey: "presetStack" },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = prefs.layoutMode === opt.mode;
+                    return (
+                      <button
+                        key={opt.mode}
+                        type="button"
+                        onClick={() => onLayoutModeChange(opt.mode)}
+                        className={`flex flex-col gap-2 rounded-none p-2 text-left transition ${
+                          selected
+                            ? "ring-2 ring-[var(--brand)] ring-offset-0"
+                            : "ring-1 ring-[var(--aw-hairline,var(--border))] hover:ring-[var(--muted)]"
+                        }`}
+                        aria-pressed={selected}
+                      >
+                        <LayoutThumb mode={opt.mode} />
+                        <span className="text-center text-[12px] text-[var(--foreground)]">
+                          {t(opt.labelKey)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                {MODULE_ROWS.map((row) => (
+                  <ModuleSwitch
+                    key={row.key}
+                    label={t(row.labelKey)}
+                    checked={prefs.modules[row.key]}
+                    onChange={(next) => onModuleChange(row.key, next)}
+                  />
+                ))}
+              </section>
+            </>
+          ) : (
+            <SymbolShortcutsSettings />
+          )}
+        </div>
+
+        {/* Always reserve footer height so layout ↔ shortcuts does not resize the dialog. */}
+        <div
+          className={`shrink-0 border-t border-[var(--aw-hairline,var(--border))] p-4 ${
+            tab !== "layout" ? "invisible pointer-events-none" : ""
+          }`}
+          aria-hidden={tab !== "layout" || undefined}
+        >
           <button
             type="button"
             onClick={onReset}
+            tabIndex={tab === "layout" ? 0 : -1}
             className="qt-btn flex w-full items-center justify-center gap-2"
           >
             <svg

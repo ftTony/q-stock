@@ -448,7 +448,17 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     const HIT_PX = 10; // horizontal tolerance around a coin
     const CLUSTER_MS = 5 * 24 * 3600 * 1000; // group actions within ~5 days
 
+    /**
+     * X-axis widget hardcodes `ew-resize` on its container. Toggle a CSS
+     * data attr so `cursor: pointer !important` wins while over a coin.
+     */
+    const setCorpCursor = (on: boolean) => {
+      if (on) el.dataset.corpHover = "true";
+      else delete el.dataset.corpHover;
+    };
+
     const clear = () => {
+      setCorpCursor(false);
       if (corpPopupActiveRef.current === null) return;
       corpPopupActiveRef.current = null;
       setCorpPopup(null);
@@ -488,6 +498,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         clear();
         return;
       }
+      setCorpCursor(true);
       const cluster = corporateEventsRef.current
         .filter((m) => Math.abs(m.timeMs - hit!.timeMs) <= CLUSTER_MS)
         .sort((a, b) => a.timeMs - b.timeMs)
@@ -510,6 +521,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     el.addEventListener("mousemove", onMove);
     el.addEventListener("mouseleave", onLeave);
     return () => {
+      setCorpCursor(false);
       el.removeEventListener("mousemove", onMove);
       el.removeEventListener("mouseleave", onLeave);
     };

@@ -24,6 +24,7 @@ import {
 } from "@/hooks/query/use-watchlist";
 import { useSymbolSearch } from "@/hooks/query/use-symbol-search";
 import { useMounted } from "@/hooks/use-mounted";
+import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 import type { AssetType } from "@/lib/types";
 
 type Props = {

@@ -9,6 +9,7 @@ import {
 import { SubmitButton } from "@/components/ui/submit-button";
 import { QtSelect } from "@/components/ui/qt-select";
 import { IconBell } from "@/components/ui/icon-bell";
+import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 
 type Props = {
   condition: "gte" | "lte";
@@ -60,6 +61,12 @@ export function SymbolAlertStrip({
   useEffect(() => {
     if (message === "OK") setOpen(false);
   }, [message]);
+
+  useEffect(() => {
+    return subscribeSymbolShortcut((cmd) => {
+      if (cmd === "alert") setOpen(true);
+    });
+  }, []);
 
   return (
     <div ref={rootRef} className="relative">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import { OptionChainBoard } from "@/components/symbol/panels/option-chain-board";
 import { WarrantBoard } from "@/components/symbol/panels/warrant-board";
 import { PanelSkeleton } from "@/components/ui/panel-skeleton";
@@ -10,6 +11,7 @@ import {
   useMarketOptionsChain,
   useMarketOptionsMeta,
 } from "@/hooks/query/use-market-options";
+import { markPrice } from "@/lib/market/extended-hours";
 import type { OptionRow } from "@/lib/market/providers/longbridge-research";
 import type { AssetType } from "@/lib/types";
 
@@ -161,13 +163,17 @@ function OptionsDerivativesBody({
 export function SymbolDerivativesPanel({
   symbol,
   assetType,
-  lastPrice,
+  lastPrice: lastPriceProp,
 }: {
   symbol: string;
   assetType: AssetType;
-  lastPrice: number | null;
+  /** Optional override; defaults to the live quote island. */
+  lastPrice?: number | null;
 }) {
   const t = useTranslations("symbol");
+  const { quote } = useLiveSymbolQuote(symbol, assetType);
+  const lastPrice =
+    lastPriceProp !== undefined ? lastPriceProp : markPrice(quote);
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">

@@ -17,10 +17,11 @@ type Props = {
   open: boolean;
   /**
    * "enter" verifies an existing PIN (single auto-submit step).
-   * "set" creates one: new PIN → confirm PIN (two auto steps).
-   * "forgot" resets via the login password: verify → new → confirm.
+   * "set" creates one: new → confirm.
+   * "change" updates: current → new → confirm (2nd arg to onSubmit = current PIN).
+   * "forgot" resets via login password: verify → new → confirm.
    */
-  mode?: "enter" | "set" | "forgot";
+  mode?: "enter" | "set" | "change" | "forgot";
   title: string;
   /** Hint for the first step; later steps fall back to `step2Hint`. */
   hint: string;
@@ -29,11 +30,12 @@ type Props = {
   submitLabel: string;
   cancelLabel: string;
   errorLabel: string;
-  /** Step labels for the Ant-Steps-style indicator (set/forgot modes). */
+  /** Step labels for the Ant-Steps-style indicator. */
   stepLabels?: [string, string] | [string, string, string];
-  /** Local validation copy for the set/forgot-mode PIN mismatch. */
+  /** Local validation copy for PIN mismatch. */
   mismatchLabel?: string;
-  /** Optional labels above the two box groups. */
+  /** Optional labels above PIN groups. */
+  currentPinLabel?: string;
   newPinLabel?: string;
   confirmPinLabel?: string;
   confirmAriaLabel?: string;
@@ -58,11 +60,14 @@ type Props = {
   busy?: boolean;
   error?: string | null;
   onCancel: () => void;
-  /** Called with the entered PIN (+ login password in forgot mode). */
-  onSubmit: (pin: string, loginPassword?: string) => void;
+  /**
+   * pin = new / entered PIN.
+   * second = login password (forgot) or current PIN (change).
+   */
+  onSubmit: (pin: string, second?: string) => void;
 };
 
-type Step = "login" | "new" | "confirm";
+type Step = "login" | "current" | "new" | "confirm";
 
 /**
  * Trade-password dialog with an in-place step wizard (Ant-Steps-style
@@ -80,6 +85,7 @@ export function TradePasswordDialog({
   errorLabel,
   stepLabels,
   mismatchLabel,
+  currentPinLabel,
   newPinLabel,
   confirmPinLabel,
   confirmAriaLabel,
@@ -99,6 +105,7 @@ export function TradePasswordDialog({
   const mounted = useMounted();
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [current, setCurrent] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [stepIdx, setStepIdx] = useState(0);
@@ -107,20 +114,21 @@ export function TradePasswordDialog({
 
   const displayError = error ?? localError;
 
-  // Step model per mode.
   const steps: Step[] =
     mode === "forgot"
       ? ["login", "new", "confirm"]
-      : mode === "set"
-        ? ["new", "confirm"]
-        : [];
+      : mode === "change"
+        ? ["current", "new", "confirm"]
+        : mode === "set"
+          ? ["new", "confirm"]
+          : [];
   const cur: Step | undefined = mode === "enter" ? undefined : steps[stepIdx];
 
-  // Reset everything when the dialog opens or the mode changes.
   useEffect(() => {
     if (!open) return;
     setPin("");
     setConfirm("");
+    setCurrent("");
     setLoginPassword("");
     setLocalError(null);
     setStepIdx(0);
@@ -166,13 +174,15 @@ export function TradePasswordDialog({
 
   if (!mounted || !open || typeof document === "undefined") return null;
 
-  /** Back to the previous wizard step (confirm → new → login). */
   function goBack() {
     if (busy || verifying) return;
     setLocalError(null);
     if (cur === "confirm") {
       setConfirm("");
       submittedRef.current = null;
+    }
+    if (cur === "new" && mode === "change") {
+      setPin("");
     }
     setStepIdx((s) => Math.max(0, s - 1));
   }
@@ -185,7 +195,6 @@ export function TradePasswordDialog({
       onSubmit(pin);
       return;
     }
-    // Login step: verify the password, then advance in place.
     if (cur === "login") {
       if (!loginPassword || !onVerifyLogin) return;
       setVerifying(true);
@@ -202,15 +211,18 @@ export function TradePasswordDialog({
       })();
       return;
     }
-    // New-PIN step: advance to the confirm step.
+    if (cur === "current") {
+      if (current.length !== TRADE_PIN_LENGTH) return;
+      setLocalError(null);
+      setStepIdx((s) => s + 1);
+      return;
+    }
     if (cur === "new") {
       if (pin.length !== TRADE_PIN_LENGTH) return;
       setLocalError(null);
       setStepIdx((s) => s + 1);
       return;
     }
-    // Confirm step: submit when it matches; on mismatch show the error and
-    // clear the confirm boxes for a re-entry.
     if (cur === "confirm") {
       if (confirm.length !== TRADE_PIN_LENGTH) return;
       if (pin !== confirm) {
@@ -220,13 +232,21 @@ export function TradePasswordDialog({
       }
       if (submittedRef.current !== confirm) {
         submittedRef.current = confirm;
-        onSubmit(pin, mode === "forgot" ? loginPassword : undefined);
+        const second =
+          mode === "forgot"
+            ? loginPassword
+            : mode === "change"
+              ? current
+              : undefined;
+        onSubmit(pin, second);
       }
     }
   }
 
   const displayHint =
-    cur === "login" || cur === undefined ? hint : (step2Hint ?? hint);
+    cur === "login" || cur === "current" || cur === undefined
+      ? hint
+      : (step2Hint ?? hint);
 
   // One form/panel with responsive positioning: H5 bottom sheet, desktop
   // centered card.
@@ -296,7 +316,7 @@ export function TradePasswordDialog({
                   {i > 0 ? (
                     <div
                       className={`mt-[9px] h-px flex-1 ${
-                        done ? "bg-[var(--foreground)]" : "bg-[var(--border)]"
+                        done ? "bg-[var(--brand)]" : "bg-[var(--border)]"
                       }`}
                     />
                   ) : null}
@@ -304,8 +324,8 @@ export function TradePasswordDialog({
                     <span
                       className={`${circleBase} ${
                         done || active
-                          ? "bg-[var(--foreground)] text-[var(--background)]"
-                          : "border border-[var(--muted)] text-[var(--muted)]"
+                          ? "bg-[var(--brand)] text-[var(--on-brand)]"
+                          : "border border-[var(--border)] text-[var(--muted)]"
                       }`}
                     >
                       {done ? "✓" : i + 1}
@@ -365,6 +385,23 @@ export function TradePasswordDialog({
               }`}
             />
           </div>
+        ) : cur === "current" ? (
+          <div className="mt-4">
+            <span className="mb-1.5 block text-[12px] text-[var(--muted)]">
+              {currentPinLabel}
+            </span>
+            <PinBoxes
+              value={current}
+              onChange={(v) => {
+                setCurrent(v);
+                setLocalError(null);
+              }}
+              disabled={busy}
+              error={Boolean(displayError)}
+              autoFocus
+              ariaLabel={currentPinLabel ?? title}
+            />
+          </div>
         ) : cur === "new" ? (
           <div className="mt-4">
             <span className="mb-1.5 block text-[12px] text-[var(--muted)]">
@@ -382,7 +419,7 @@ export function TradePasswordDialog({
               ariaLabel={newPinLabel ?? title}
             />
           </div>
-        ) : (
+        ) : cur === "confirm" ? (
           <div className="mt-4">
             <span className="mb-1.5 block text-[12px] text-[var(--muted)]">
               {confirmPinLabel}
@@ -399,7 +436,7 @@ export function TradePasswordDialog({
               ariaLabel={confirmAriaLabel ?? title}
             />
           </div>
-        )}
+        ) : null}
 
         {displayError ? (
           <p role="alert" className="mt-2 text-[12px] text-[var(--danger)]">
@@ -407,8 +444,6 @@ export function TradePasswordDialog({
           </p>
         ) : null}
 
-        {/* Footer buttons per step: login → 下一步 only; new → 上一步+下一步;
-            confirm → 上一步+完成. Closing (×/backdrop/Esc) cancels instead. */}
         {cur === "login" ? (
           <div className="mt-5">
             <SubmitButton
@@ -420,7 +455,7 @@ export function TradePasswordDialog({
               {verifyLabel ?? submitLabel}
             </SubmitButton>
           </div>
-        ) : cur === "new" || cur === "confirm" ? (
+        ) : cur === "current" || cur === "new" || cur === "confirm" ? (
           <div className="mt-5 flex gap-2.5">
             {stepIdx > 0 ? (
               <button
@@ -438,15 +473,17 @@ export function TradePasswordDialog({
               disabled={
                 busy ||
                 verifying ||
-                (cur === "new"
-                  ? pin.length !== TRADE_PIN_LENGTH
-                  : confirm.length !== TRADE_PIN_LENGTH)
+                (cur === "current"
+                  ? current.length !== TRADE_PIN_LENGTH
+                  : cur === "new"
+                    ? pin.length !== TRADE_PIN_LENGTH
+                    : confirm.length !== TRADE_PIN_LENGTH)
               }
               className="qt-btn qt-btn-primary !h-11 flex-1 !rounded-none text-[13px] font-semibold"
             >
-              {cur === "new"
-                ? (nextLabel ?? doneLabel ?? submitLabel)
-                : (doneLabel ?? submitLabel)}
+              {cur === "confirm"
+                ? (doneLabel ?? submitLabel)
+                : (nextLabel ?? doneLabel ?? submitLabel)}
             </SubmitButton>
           </div>
         ) : null}

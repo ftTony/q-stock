@@ -13,7 +13,9 @@ import {
 } from "@/lib/market/creds-types";
 import {
   expiresAtFromExpiresIn,
+  getLongbridgeHttpUrl,
   getLongbridgeOAuthClientId,
+  getLongbridgeQuoteWsUrl,
   refreshAccessToken,
   shouldRefreshAccessToken,
   writeLongbridgeSdkTokenFile,
@@ -170,9 +172,15 @@ export async function ensureFreshLongbridgeBearer(
 
 function extraConfig(language?: LbLanguageId) {
   const extra: {
+    httpUrl: string;
+    quoteWsUrl: string;
     language?: number;
     enableOvernight?: boolean;
   } = {
+    // Without these the SDK defaults to *.longbridge.com and Connect fails
+    // on many CN networks (ECONNRESET / client error Connect).
+    httpUrl: getLongbridgeHttpUrl(),
+    quoteWsUrl: getLongbridgeQuoteWsUrl(),
     enableOvernight: longbridgeEnableOvernight(),
   };
   if (language !== undefined && language !== "default") {
@@ -258,9 +266,14 @@ async function withCreateLock<T>(key: string, create: () => Promise<T>): Promise
   return p;
 }
 
+/** Cred fingerprint + HTTP region so flipping .com↔.cn does not reuse sockets. */
+function ctxCacheKey(creds: LongbridgeCreds): string {
+  return `${fingerprintLongbridge(creds)}@${getLongbridgeHttpUrl()}`;
+}
+
 export async function getQuoteCtx(): Promise<QuoteCtx> {
   const creds = requireLongbridgeCreds();
-  const key = fingerprintLongbridge(creds);
+  const key = ctxCacheKey(creds);
   const hit = G.quote.get(key);
   if (hit) return hit;
 
@@ -315,7 +328,7 @@ export function lbLanguage(locale?: string): LbLanguageId {
  */
 export async function getContentCtx(_language: LbLanguageId = "default") {
   const creds = requireLongbridgeCreds();
-  const key = fingerprintLongbridge(creds);
+  const key = ctxCacheKey(creds);
   const hit = G.content.get(key);
   if (hit) return hit;
 
@@ -339,7 +352,7 @@ export async function getContentCtx(_language: LbLanguageId = "default") {
 
 export async function getFundamentalCtx(_language: LbLanguageId = "default") {
   const creds = requireLongbridgeCreds();
-  const key = fingerprintLongbridge(creds);
+  const key = ctxCacheKey(creds);
   const hit = G.fundamental.get(key);
   if (hit) return hit;
 

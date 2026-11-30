@@ -23,58 +23,13 @@ import {
   useVerifyLoginPassword,
 } from "@/hooks/query/use-trading";
 import { queryKeys } from "@/lib/query/keys";
+import {
+  cacheTradePin,
+  clearCachedTradePin,
+  readCachedTradePin,
+} from "@/lib/trading/trade-pin-cache";
 
 export const TRADE_PIN_CANCELLED = "TRADE_PIN_CANCELLED";
-
-/**
- * After a successful verification the PIN is remembered in sessionStorage for
- * a short window so consecutive trades don't re-prompt. It is never persisted
- * to localStorage and is dropped when the tab closes. A server-side
- * INVALID_TRADE_PASSWORD clears it immediately.
- */
-const PIN_CACHE_KEY = "qs-trade-pin-cache";
-const PIN_CACHE_TTL_MS = 10 * 60 * 1000;
-
-function readCachedPin(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(PIN_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { pin?: unknown; at?: unknown };
-    if (
-      typeof parsed.pin !== "string" ||
-      typeof parsed.at !== "number" ||
-      Date.now() - parsed.at > PIN_CACHE_TTL_MS
-    ) {
-      window.sessionStorage.removeItem(PIN_CACHE_KEY);
-      return null;
-    }
-    return parsed.pin;
-  } catch {
-    return null;
-  }
-}
-
-function cachePin(pin: string) {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(
-      PIN_CACHE_KEY,
-      JSON.stringify({ pin, at: Date.now() }),
-    );
-  } catch {
-    // Storage full/unavailable — verification still works, just re-prompts.
-  }
-}
-
-function clearCachedPin() {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(PIN_CACHE_KEY);
-  } catch {
-    // Ignore.
-  }
-}
 
 export function isTradePinCancelled(err: unknown): boolean {
   return (
@@ -143,7 +98,7 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
 
   // Password turned off (or status refreshed to disabled): drop any cached PIN.
   useEffect(() => {
-    if (statusQuery.data && !statusQuery.data.enabled) clearCachedPin();
+    if (statusQuery.data && !statusQuery.data.enabled) clearCachedTradePin();
   }, [statusQuery.data]);
 
   /** Resolve the current enabled flag, fetching on demand if still unknown. */
@@ -189,7 +144,7 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
       // PIN has been invalidated server-side, drop it and fall through to
       // the normal prompt flow.
       if (!setFirst) {
-        const cached = readCachedPin();
+        const cached = readCachedTradePin();
         if (cached) {
           try {
             return await run(cached);
@@ -200,7 +155,7 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
             ) {
               throw err;
             }
-            clearCachedPin();
+            clearCachedTradePin();
           }
         }
       }
@@ -234,7 +189,7 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
         }
         const result = await item.run(pin);
         // Success: start/refresh the short no-reprompt window.
-        cachePin(pin);
+        cacheTradePin(pin);
         queueRef.current.shift();
         item.resolve(result as never);
         pump();
@@ -242,7 +197,7 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
         const code = (err as Error & { code?: string }).code;
         if (code === "INVALID_TRADE_PASSWORD") {
           // Stale PIN — drop the cache and keep the dialog open for a retry.
-          clearCachedPin();
+          clearCachedTradePin();
           setBusy(false);
           setError(t("errCurrent"));
           return;

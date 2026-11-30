@@ -523,6 +523,12 @@ body.qstock-col-grabbing * {
   user-select: none !important;
 }
 
+/* Corporate-action coin hit: override klinecharts X-axis ew-resize. */
+.kc-plot[data-corp-hover="true"],
+.kc-plot[data-corp-hover="true"] * {
+  cursor: pointer !important;
+}
+
 th.qt-col-drag-source {
   opacity: 0.45;
 }

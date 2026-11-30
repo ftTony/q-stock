@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useSession } from "@/lib/auth/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
 import type { NewsFeedTab } from "@/components/symbol/dock/symbol-dock-news-panel";
+import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import { useStackBottomResize } from "@/components/symbol/hooks/use-stack-bottom-resize";
 import { SymbolStackBottomPanes } from "@/components/symbol/page/symbol-stack-bottom-panes";
 import type {
@@ -18,7 +19,9 @@ import type {
   EarningsCalendarRow,
   EarningsSurprise,
 } from "@/components/market/earnings-panel";
-import type { AssetType, Quote } from "@/lib/types";
+import { markPrice } from "@/lib/market/extended-hours";
+import { localizedNameFromQuote } from "@/lib/market-names";
+import type { AssetType } from "@/lib/types";
 
 export type StackBottomTab =
   | "news"
@@ -43,12 +46,6 @@ type Props = {
   symbol: string;
   assetType: AssetType;
   isIndex: boolean;
-  quote: Quote | null;
-  lastPrice: number | null;
-  percentChange: number | null;
-  quoteName: string | null;
-  bid: number | null;
-  ask: number | null;
   boundStrategyId: string | null;
   boundRuleName: string | null;
   onOpenPlan: () => void;
@@ -142,12 +139,6 @@ export function SymbolStackBottomPanel({
   symbol,
   assetType,
   isIndex,
-  quote,
-  lastPrice,
-  percentChange,
-  quoteName,
-  bid,
-  ask,
   boundStrategyId,
   boundRuleName,
   onOpenPlan,
@@ -187,6 +178,13 @@ export function SymbolStackBottomPanel({
   const tComments = useTranslations("comments");
   const tTrading = useTranslations("trading");
   const tEarn = useTranslations("earnings");
+  const locale = useLocale();
+  const { quote } = useLiveSymbolQuote(symbol, assetType);
+  const lastPrice = markPrice(quote);
+  const percentChange = quote?.percentChange ?? null;
+  const quoteName = localizedNameFromQuote(quote, locale) ?? null;
+  const bid = quote?.bid ?? null;
+  const ask = quote?.ask ?? null;
   const { data: session, status: authStatus } = useSession();
   const tradeAuthed = authStatus === "authenticated" && Boolean(session?.user);
   const bottom = useStackBottomResize();
@@ -212,7 +210,7 @@ export function SymbolStackBottomPanel({
     });
   }, [active]);
 
-  /** External openPlan / openTrade / review while collapsed  show content. */
+  /** External openPlan / openTrade / review while collapsed → show content. */
   useEffect(() => {
     if (bottom.collapsed) bottom.expand();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- expand on tab change only

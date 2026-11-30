@@ -22,7 +22,7 @@ export function PortfolioTodayRiskCard({ signedIn }: { signedIn: boolean }) {
 
   if (riskQuery.isLoading && !data) {
     return (
-      <div className="rounded border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5 text-[12px] text-[var(--muted)]">
+      <div className="border border-[var(--border)] px-3 py-2.5 text-[12px] text-[var(--muted)]">
         {t("todayRiskLoading")}
       </div>
     );
@@ -42,18 +42,18 @@ export function PortfolioTodayRiskCard({ signedIn }: { signedIn: boolean }) {
 
   return (
     <div
-      className={`rounded border px-3 py-2.5 ${
+      className={`border px-3 py-2.5 ${
         broken
-          ? "border-[color-mix(in_srgb,var(--down)_35%,var(--border))] bg-[color-mix(in_srgb,var(--down)_8%,var(--panel))]"
-          : "border-[var(--border)] bg-[var(--panel)]"
+          ? "border-[color-mix(in_srgb,var(--down)_40%,var(--border))] bg-[color-mix(in_srgb,var(--down)_6%,transparent)]"
+          : "border-[var(--border)]"
       }`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[12px] font-medium text-[var(--foreground)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12px] font-semibold text-[var(--foreground)]">
           {t("todayRiskTitle")}
         </p>
         <p
-          className={`text-[13px] font-semibold tabular-nums ${
+          className={`text-[14px] font-semibold tabular-nums ${
             dayPnl == null
               ? "text-[var(--muted)]"
               : dayPnl >= 0
@@ -64,19 +64,21 @@ export function PortfolioTodayRiskCard({ signedIn }: { signedIn: boolean }) {
           {pnlLabel}
         </p>
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">
-        {broken
-          ? soft
-            ? t("todayRiskSoftTrip", { cap })
-            : t("todayRiskHardTrip", { cap })
-          : t("todayRiskHint", { cap })}
-      </p>
-      <Link
-        href="/settings"
-        className="mt-1.5 inline-block text-[11px] text-[var(--brand-text)] underline-offset-2 hover:underline"
-      >
-        {t("todayRiskSettings")}
-      </Link>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--muted)]">
+        <span>
+          {broken
+            ? soft
+              ? t("todayRiskSoftTrip", { cap })
+              : t("todayRiskHardTrip", { cap })
+            : t("todayRiskCap", { cap })}
+        </span>
+        <Link
+          href="/settings"
+          className="text-[var(--brand-text)] underline-offset-2 hover:underline"
+        >
+          {t("todayRiskSettings")}
+        </Link>
+      </div>
     </div>
   );
 }

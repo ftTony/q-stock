@@ -555,7 +555,18 @@ UI 可先改槽位（计划默认 + 下单冷静 + 复盘占位），再按 P0�
 
 ---
 
-## 11. 文档关系
+## 11. 键盘快捷键（P0）
+
+对齐 [multi-persona FR-T2](./multi-persona-product-prd.md)：个股工作台可查、可改键；**无**一键提交订单。
+
+| 能力 | 说明 |
+|---|---|
+| 默认键 | `⌘/Ctrl+K` 搜索；`?` 帮助；`P/O/R/I` 计划/交易/复盘/AI；`W` 自选；`\` 右栏；`1/2/3/4/D/Shift+W` 周期；`S/F` 图设置/全屏；`⌘⇧S` 截图；`A` 提醒；`T` 本单策略标签 |
+| 守卫 | 输入框 / contenteditable / 模态内不劫持（Esc 仍关浮层） |
+| 自定义 | 布局设置 →「快捷键」；本机 `localStorage`（`qstock.symbolShortcuts.v1`）；冲突与浏览器保留键拦截 |
+| 实现 | `src/lib/shortcuts/*`、`useSymbolShortcuts`、`SymbolShortcutsHelp` / Settings |
+
+## 12. 文档关系
 
 | 文档 | 关系 |
 |---|---|

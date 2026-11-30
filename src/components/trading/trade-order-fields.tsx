@@ -90,19 +90,13 @@ export function TradeOrderFields({
                 role="tab"
                 aria-selected={on}
                 onClick={() => onOrderType(opt.id)}
-                className={`relative -mb-px flex h-8 items-center justify-center text-[12px] leading-none transition-colors ${
+                className={`relative -mb-px flex h-8 items-center justify-center border-b-2 text-[12px] leading-none transition-colors ${
                   on
-                    ? "font-semibold text-[var(--foreground)]"
-                    : "font-normal text-[var(--muted)] hover:text-[var(--foreground)]"
+                    ? "border-[var(--brand)] font-semibold text-[var(--brand-text)]"
+                    : "border-transparent font-normal text-[var(--muted)] hover:text-[var(--foreground)]"
                 }`}
               >
                 {opt.label}
-                {on ? (
-                  <span
-                    className="absolute inset-x-3 bottom-0 h-0.5 bg-[var(--foreground)]"
-                    aria-hidden
-                  />
-                ) : null}
               </button>
             );
           })}

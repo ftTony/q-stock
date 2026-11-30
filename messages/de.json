@@ -606,7 +606,24 @@
     "openReview": "Review notes",
     "loginTitle": "Sign in to view your portfolio",
     "loginBody": "See your watchlist, price alerts, and paper positions in one place after you sign in.",
-    "loginHint": "Your data stays private to your account."
+    "loginHint": "Your data stays private to your account.",
+    "equityCalTitle": "Equity calendar",
+    "equityCalDay": "Day",
+    "equityCalYear": "Year",
+    "equityCalPeriodPnl": "Period P&L",
+    "equityCalEquity": "Equity",
+    "equityCalCash": "Cash (USD)",
+    "equityCalPositions": "Positions",
+    "equityCalLoading": "Loading snapshots…",
+    "equityCalEmpty": "No snapshot for this day",
+    "equityCalDow0": "Mon",
+    "equityCalDow1": "Tue",
+    "equityCalDow2": "Wed",
+    "equityCalDow3": "Thu",
+    "equityCalDow4": "Fri",
+    "equityCalDow5": "Sat",
+    "equityCalDow6": "Sun",
+    "equityCalMonth": "Month"
   },
   "auth": {
     "email": "E-Mail",
@@ -1129,7 +1146,40 @@
     "buyingPower": "Kaufkraft",
     "borrowed": "Geliehen",
     "interestAccrued": "Aufgelaufene Zinsen",
-    "confirmOrderTitle": "Order bestätigen"
+    "confirmOrderTitle": "Order bestätigen",
+    "errInsufficientCurrency": "Not enough quote-currency cash — convert FX first.",
+    "fxTitle": "Explicit FX",
+    "fxHint": "Convert USD into the quote currency before cross-market buys.",
+    "fxFrom": "From",
+    "fxTo": "To",
+    "fxAmount": "Amount",
+    "fxSubmit": "Convert",
+    "fxSubmitting": "Working…",
+    "fxAvailable": "Available {currency}: {balance}",
+    "fxInvalidAmount": "Enter a valid amount.",
+    "fxFailed": "FX conversion failed.",
+    "fxOk": "Credited {toAmount} {to}.",
+    "fxOkBorrowed": "Credited {toAmount} {to} (borrowed USD {borrowed}).",
+    "repayAmount": "Repay (USD)",
+    "repaySubmit": "Repay",
+    "repayOk": "Repaid.",
+    "repayFailed": "Repay failed.",
+    "quoteCash": "Quote cash",
+    "fxHintShow": "Details",
+    "fxHintHide": "Hide",
+    "fxSwap": "Swap currencies",
+    "ruleLineBound": "Rule · {name}",
+    "strategyNoneShort": "No tag",
+    "strategyPickEntry": "Pick strategy",
+    "strategyPickTagged": "Strategy · {name}",
+    "strategyPickTitle": "Choose strategy",
+    "strategyPickClose": "Close",
+    "strategyPickNoneHint": "No rule tag",
+    "strategyPickEmpty": "No strategies yet.",
+    "strategyPickManage": "Manage in Strategy Lab",
+    "strategyPickPlanBadge": "Plan",
+    "strategyPickNoDesc": "No description",
+    "strategyPickSelected": "Selected"
   },
   "ai": {
     "loading": "Generiere Analyse aus News und Ergebnissen…",
@@ -2584,7 +2634,9 @@
     "paperDraftOpen": "Open symbol ticket",
     "paperDraftNote": "Drafts are for process practice. Check rules, size, and invalidation before submit.",
     "loginTitle": "Sign in to copy templates and save strategies.",
-    "loginBody": "Browse the library first; sign in to save your own strategies and run replays."
+    "loginBody": "Browse the library first; sign in to save your own strategies and run replays.",
+    "sizingShort": "Size",
+    "rulesEmpty": "No rules"
   },
   "symbolShare": {
     "title": "Share",
@@ -2679,7 +2731,8 @@
     "todayRiskHint": "Vs day-start equity; daily-loss circuit at {cap}%. Soft warn or pause new buys per settings.",
     "todayRiskSoftTrip": "Near/at daily-loss line ({cap}%). Soft mode — still submittable; re-check your plan.",
     "todayRiskHardTrip": "Daily-loss line hit ({cap}%). New buys paused; reduces and cancels remain available.",
-    "todayRiskSettings": "Adjust risk settings"
+    "todayRiskSettings": "Adjust risk settings",
+    "todayRiskCap": "Daily-loss circuit {cap}%"
   },
   "pathGuide": {
     "title": "Meet the workspace",
@@ -2735,8 +2788,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "Layout",
-    "title": "Layout-Einstellungen",
+    "open": "Einstellungen",
+    "title": "Workbench-Einstellungen",
     "close": "Schließen",
     "tradingPanel": "Workbench-Layout",
     "presetSide": "Nebeneinander",
@@ -2762,7 +2815,8 @@
     "expandBottom": "Unteres Panel ausklappen",
     "tabPlan": "Plan",
     "tabReview": "Review",
-    "tabMarket": "Markt"
+    "tabMarket": "Markt",
+    "tabLayout": "Layout"
   },
   "lab": {
     "seo": {
@@ -2867,5 +2921,40 @@
       "window": "Zeitraum",
       "limits": "Grenzen"
     }
+  },
+  "shortcuts": {
+    "tab": "Shortcuts",
+    "helpTitle": "Keyboard shortcuts",
+    "close": "Close",
+    "customize": "Customize shortcuts",
+    "settingsHint": "Click a binding, then press the new combination. Esc cancels. Browser shortcuts (e.g. Ctrl+R) cannot be used.",
+    "recording": "Press keys…",
+    "resetOne": "Reset",
+    "resetAll": "Reset all to defaults",
+    "errForbidden": "That combination is reserved by the browser.",
+    "errConflict": "Conflicts with \"{action}\".",
+    "group_nav": "Navigation",
+    "group_chart": "Chart",
+    "group_discipline": "Alerts",
+    "actionSearch": "Search symbols",
+    "actionHelp": "Shortcut help",
+    "actionOpenPlan": "Open plan",
+    "actionOpenTrade": "Open trade",
+    "actionOpenReview": "Open review",
+    "actionOpenAi": "Open AI",
+    "actionToggleWatchlist": "Toggle watchlist",
+    "actionToggleRail": "Toggle right rail",
+    "actionStrategyPick": "Order strategy tag",
+    "actionRes1": "Period 1m",
+    "actionRes5": "Period 5m",
+    "actionResT": "Period timeline",
+    "actionResM": "Period month",
+    "actionResD": "Period day",
+    "actionResW": "Period week",
+    "actionChartSettings": "Chart settings",
+    "actionClearDrawings": "Clear drawings",
+    "actionFullscreen": "Chart fullscreen",
+    "actionScreenshot": "Screenshot",
+    "actionAlert": "Price alert"
   }
 }

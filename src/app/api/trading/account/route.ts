@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import {
   ensureAccounts,
   resetAccount,
-  serializeAccount,
+  serializeAccountFull,
   refreshAccountInterest,
 } from "@/lib/trading/account";
 import { assertTradePasswordFromRequest } from "@/lib/trading/trade-password";
@@ -31,12 +31,15 @@ export async function GET(req: Request) {
     refreshAccountInterest(margin),
   ]);
 
-  const accounts = [freshCash, freshMargin].map(serializeAccount);
-  const active =
-    requested === "margin" ? freshMargin : freshCash;
+  const [cashDto, marginDto] = await Promise.all([
+    serializeAccountFull(freshCash),
+    serializeAccountFull(freshMargin),
+  ]);
+  const accounts = [cashDto, marginDto];
+  const active = requested === "margin" ? marginDto : cashDto;
 
   return NextResponse.json({
-    account: serializeAccount(active),
+    account: active,
     accounts,
   });
 }
@@ -73,5 +76,5 @@ export async function POST(req: Request) {
 
   const accountType = parsed.data.accountType ?? "cash";
   const account = await resetAccount(session.user.id, accountType);
-  return NextResponse.json({ account: serializeAccount(account) });
+  return NextResponse.json({ account: await serializeAccountFull(account) });
 }

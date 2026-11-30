@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { SymbolPageChartSlot } from "@/components/symbol/chart/symbol-page-chart-slot";
 import { SymbolPageOverlays } from "@/components/symbol/page/symbol-page-overlays";
 import { SymbolWorkbenchBody } from "@/components/symbol/page/symbol-workbench-body";
@@ -21,13 +21,15 @@ import {
   type LayoutModuleKey,
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import { clearStackBottomHeight } from "@/components/symbol/hooks/use-stack-bottom-resize";
-import { feedStatusFromWs } from "@/components/symbol/quote/symbol-feed-status";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
+import { SymbolShortcutsHelp } from "@/components/symbol/page/symbol-shortcuts-help";
+import { SymbolQuoteFeedHost } from "@/components/symbol/quote/symbol-quote-feed-host";
+import { SymbolQuoteRefSync } from "@/components/symbol/quote/symbol-quote-ref-sync";
 import { TopToast } from "@/components/ui/top-toast";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
-import { markPrice } from "@/lib/market/extended-hours";
+import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
+import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
-import { localizedNameFromQuote } from "@/lib/market-names";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType, OhlcvBar, Quote } from "@/lib/types";
 import type { QuoteHeaderLabels } from "@/components/charts/candle-chart";
@@ -54,7 +56,6 @@ export function SymbolPageClient({
 }: Props) {
   const isIndex = isMarketIndexSymbol(symbol);
   const isDesktop = useMinWidth(LG_MIN);
-  const locale = useLocale();
   const tLayout = useTranslations("symbolLayout");
   const tNav = useTranslations("nav");
   const tSymbol = useTranslations("symbol");
@@ -86,6 +87,7 @@ export function SymbolPageClient({
   );
   const identityRef = useRef(identity);
   const [stackKey, setStackKey] = useState(0);
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
 
   useLayoutEffect(() => {
     const previous = identityRef.current;
@@ -168,6 +170,36 @@ export function SymbolPageClient({
     setAiOpen,
   } = p;
 
+  useSymbolShortcuts(true, {
+    search: () => emitSymbolShortcut("search"),
+    help: () => setShortcutsHelpOpen(true),
+    openPlan,
+    openTrade: openOrderTicket,
+    openReview: () => openReview(),
+    openAi: () => {
+      if (isStack) {
+        setStackTab("ai");
+        closeDock();
+        return;
+      }
+      setAiOpen(true);
+    },
+    toggleWatchlist: () => setWatchOpen((v) => !v),
+    toggleRail: () => {
+      if (isDesktop) setRailOpen((v) => !v);
+    },
+    strategyPick: () => {
+      openOrderTicket();
+      window.setTimeout(() => emitSymbolShortcut("strategyPick"), 0);
+    },
+    setResolution: s.setResolution,
+    chartSettings: () => emitSymbolShortcut("chartSettings"),
+    clearDrawings: () => emitSymbolShortcut("clearDrawings"),
+    toggleFullscreen: () => emitSymbolShortcut("toggleFullscreen"),
+    screenshot: () => emitSymbolShortcut("screenshot"),
+    alert: () => emitSymbolShortcut("alert"),
+  });
+
   useEffect(() => {
     if (layout.prefs.modules.newsDock) return;
     if (dock === "news") closeDock();
@@ -232,10 +264,8 @@ export function SymbolPageClient({
 
   const onToggleWatchlist = s.toggleWatchlist;
 
-  // Live quote ticks must not re-render the memoized chart tree. Keep the
-  // latest quote in a stable ref (only the screenshot reads it on demand).
-  const quoteRef = useRef<Quote | null | undefined>(s.quote);
-  quoteRef.current = s.quote;
+  // Screenshot header reads this ref on demand — synced by QuoteRefSync island.
+  const quoteRef = useRef<Quote | null | undefined>(initialQuote);
 
   const quoteHeaderLabels = useMemo<QuoteHeaderLabels>(
     () => ({
@@ -302,11 +332,25 @@ export function SymbolPageClient({
           e.preventDefault();
         }}
       >
+        <SymbolQuoteFeedHost
+          symbol={symbol}
+          assetType={assetType}
+          initialQuote={initialQuote}
+        />
+        <SymbolQuoteRefSync
+          symbol={symbol}
+          assetType={assetType}
+          quoteRef={quoteRef}
+        />
         <TopToast
           key={s.toastKey}
           message={s.toastMsg}
           tone={s.toastTone}
           onDismiss={s.clearToast}
+        />
+        <SymbolShortcutsHelp
+          open={shortcutsHelpOpen}
+          onClose={() => setShortcutsHelpOpen(false)}
         />
         <SymbolWorkbenchBody
           symbol={symbol}
@@ -328,12 +372,6 @@ export function SymbolPageClient({
           desktopQuoteTabs={desktopQuoteTabs}
           mobileMoreTabs={mobileMoreTabs}
           chartSlot={chartSlot}
-          feedStatus={feedStatusFromWs({
-            enabled: s.wsEnabled,
-            connected: s.wsConnected,
-            degraded: s.wsDegraded,
-            push: s.wsPush,
-          })}
           marketCap={marketCap}
           stackTab={stackTab}
           setStackTab={setStackTab}
@@ -371,11 +409,6 @@ export function SymbolPageClient({
           symbol={symbol}
           assetType={assetType}
           isIndex={isIndex}
-          lastPrice={markPrice(s.quote)}
-          percentChange={s.quote?.percentChange ?? null}
-          quoteName={localizedNameFromQuote(s.quote, locale) ?? null}
-          bid={s.quote?.bid ?? null}
-          ask={s.quote?.ask ?? null}
           boundStrategyId={p.boundStrategyId}
           boundRuleName={p.boundRuleName}
           onBoundStrategyChange={p.onBoundStrategyChange}

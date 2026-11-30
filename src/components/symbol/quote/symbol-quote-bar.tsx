@@ -1,9 +1,10 @@
 "use client";
 
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { memo, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { ChangePct, PriceText } from "@/components/market/price";
+import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import {
   SymbolFeedStatus,
   type FeedStatusKind,
@@ -15,6 +16,7 @@ import { SymbolChartToolbarHostSlot } from "@/components/symbol/chart/symbol-cha
 import { IconWatchlistExpand } from "@/components/symbol/watchlist/watchlist-toggle-icons";
 import { primaryQuoteDisplay } from "@/lib/market/extended-hours";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
+import { useSymbolQuoteFeedStore } from "@/stores/symbol-quote-feed-store";
 import type { AssetType, Quote } from "@/lib/types";
 
 type TabItem = { id: SymbolTab; label: string };
@@ -22,7 +24,8 @@ type TabItem = { id: SymbolTab; label: string };
 type Props = {
   symbol: string;
   assetType: AssetType;
-  quote: Quote | null;
+  /** Optional override; default is the live quote island subscription. */
+  quote?: Quote | null;
   boundRuleName?: string | null;
   onOpenPlan?: () => void;
   /** Open paper-trade dock (side: desk; stack: ticket). */
@@ -58,10 +61,10 @@ function ruleChipLabel(name: string): string {
     .trim();
 }
 
-export function SymbolQuoteBar({
+export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   symbol,
   assetType,
-  quote,
+  quote: quoteProp,
   boundRuleName = null,
   onOpenPlan,
   onOpenTrade,
@@ -73,12 +76,16 @@ export function SymbolQuoteBar({
   onExpandWatchlist,
   aboutLabel,
   onOpenAbout,
-  feedStatus,
+  feedStatus: feedStatusProp,
   embedChartToolbar = false,
 }: Props) {
   const t = useTranslations("symbol");
   const tRail = useTranslations("symbolRail");
   const locale = useLocale();
+  const { quote: liveQuote } = useLiveSymbolQuote(symbol, assetType);
+  const quote = quoteProp !== undefined ? quoteProp : liveQuote;
+  const feedFromStore = useSymbolQuoteFeedStore((s) => s.status);
+  const feedStatus = feedStatusProp ?? feedFromStore;
   const chipName = boundRuleName ? ruleChipLabel(boundRuleName) : null;
   const showTabs = Boolean(tabs?.length && onTabChange && tab);
 
@@ -346,4 +353,4 @@ export function SymbolQuoteBar({
       </div>
     </div>
   );
-}
+});

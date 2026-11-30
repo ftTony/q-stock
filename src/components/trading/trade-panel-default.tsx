@@ -11,6 +11,7 @@ import {
   TradeTicketQty,
   type QtyMode,
 } from "@/components/trading/trade-ticket-qty";
+import { TradeTicketStrategy } from "@/components/trading/trade-ticket-strategy";
 import type { EmotionTagId } from "@/components/symbol/plan/symbol-emotion-check";
 import type { AssetType } from "@/lib/types";
 import { useNumberFormatter } from "@/lib/use-number-format";
@@ -51,7 +52,7 @@ type Props = {
   onStopPrice: (v: string) => void;
   bid: number | null;
   ask: number | null;
-  /** Legacy calm props kept for call-site compatibility (unused in broker UI). */
+  /** Kept for call-site compatibility (calm / AI extras). */
   invalidationPrice: string;
   onInvalidationPrice: (v: string) => void;
   strategies: Array<{ id: string; name: string }>;
@@ -73,6 +74,8 @@ type Props = {
   interestAccrued: number;
   buyingPower: number;
   currency: string;
+  quoteCurrency?: string;
+  quoteCashBalance?: number;
   qtyMode: QtyMode;
   onQtyMode: (m: QtyMode) => void;
   qtyInput: string;
@@ -125,6 +128,11 @@ export function TradePanelDefaultLayout({
   onStopPrice,
   bid,
   ask,
+  strategies,
+  strategyId,
+  strategyName,
+  planStrategyId,
+  onStrategyId,
   cashBalance,
   equity,
   floatingPnl,
@@ -136,6 +144,8 @@ export function TradePanelDefaultLayout({
   interestAccrued,
   buyingPower,
   currency,
+  quoteCurrency,
+  quoteCashBalance,
   qtyMode,
   onQtyMode,
   qtyInput,
@@ -188,6 +198,8 @@ export function TradePanelDefaultLayout({
           interestAccrued={interestAccrued}
           buyingPower={buyingPower}
           currency={currency}
+          quoteCurrency={quoteCurrency}
+          quoteCashBalance={quoteCashBalance}
         />
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[15px] font-semibold tracking-wide text-[var(--foreground)]">
@@ -253,9 +265,18 @@ export function TradePanelDefaultLayout({
           >
             {submitLabel}
           </SubmitButton>
-          <p className="mt-1.5 text-center text-[11px] text-[var(--muted)]">
-            {t("paperFillHint")}
-          </p>
+          <div className="mt-1.5 flex items-center justify-between gap-3">
+            <p className="min-w-0 text-[11px] text-[var(--muted)]">
+              {t("paperFillHint")}
+            </p>
+            <TradeTicketStrategy
+              strategies={strategies}
+              strategyId={strategyId}
+              strategyName={strategyName}
+              planStrategyId={planStrategyId}
+              onStrategyId={onStrategyId}
+            />
+          </div>
           <div className="mt-2 space-y-2 border-t border-[var(--aw-hairline,var(--border))] pt-2">
             <ToggleRow
               label={t("confirmBeforeOrder")}

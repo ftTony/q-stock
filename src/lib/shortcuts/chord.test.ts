@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import {
+  chordsEqual,
+  eventToChord,
+  formatChordLabel,
+  isForbiddenChord,
+} from "@/lib/shortcuts/chord";
+
+function fakeEvent(
+  partial: Partial<KeyboardEvent> & { key: string },
+): KeyboardEvent {
+  return {
+    key: partial.key,
+    ctrlKey: partial.ctrlKey ?? false,
+    metaKey: partial.metaKey ?? false,
+    altKey: partial.altKey ?? false,
+    shiftKey: partial.shiftKey ?? false,
+  } as KeyboardEvent;
+}
+
+describe("eventToChord", () => {
+  it("ignores bare modifiers", () => {
+    expect(eventToChord(fakeEvent({ key: "Control", ctrlKey: true }))).toBeNull();
+    expect(eventToChord(fakeEvent({ key: "Shift", shiftKey: true }))).toBeNull();
+  });
+
+  it("builds simple and mod chords", () => {
+    expect(eventToChord(fakeEvent({ key: "p" }))).toBe("p");
+    expect(eventToChord(fakeEvent({ key: "K", ctrlKey: true }))).toBe("mod+k");
+    expect(eventToChord(fakeEvent({ key: "/", shiftKey: true }))).toBe("shift+/");
+    expect(eventToChord(fakeEvent({ key: "\\", }))).toBe("backslash");
+  });
+});
+
+describe("forbidden + format", () => {
+  it("blocks browser refresh chords", () => {
+    expect(isForbiddenChord("mod+r")).toBe(true);
+    expect(isForbiddenChord("f5")).toBe(true);
+    expect(isForbiddenChord("mod+k")).toBe(false);
+  });
+
+  it("formats for display", () => {
+    expect(formatChordLabel("mod+k", false)).toBe("Ctrl+K");
+    expect(formatChordLabel("mod+k", true)).toBe("⌘K");
+    expect(formatChordLabel("shift+/", true)).toContain("⇧");
+  });
+
+  it("compares case-insensitively", () => {
+    expect(chordsEqual("Mod+K", "mod+k")).toBe(true);
+  });
+});

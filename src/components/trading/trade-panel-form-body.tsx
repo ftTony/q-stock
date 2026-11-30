@@ -66,6 +66,8 @@ type Props = {
   interestAccrued: number;
   buyingPower: number;
   currency: string;
+  quoteCurrency?: string;
+  quoteCashBalance?: number;
   qtyMode: QtyMode;
   onQtyMode: (m: QtyMode) => void;
   qtyInput: string;
@@ -146,6 +148,12 @@ export function TradePanelFormBody(p: Props) {
         canSubmit={p.qtyNum > 0 && !p.emergencyStop}
         orders={p.orders}
         onCancelOrder={p.onCancelOrder}
+        strategies={p.strategies}
+        strategyId={p.orderStrategyId}
+        strategyName={p.strategyDisplayName}
+        planStrategyId={p.planStrategyId}
+        onStrategyId={p.onStrategyId}
+        onOpenPlan={p.onOpenPlan}
       />
     );
   }
@@ -194,6 +202,8 @@ export function TradePanelFormBody(p: Props) {
       interestAccrued={p.interestAccrued}
       buyingPower={p.buyingPower}
       currency={p.currency}
+      quoteCurrency={p.quoteCurrency}
+      quoteCashBalance={p.quoteCashBalance}
       qtyMode={p.qtyMode}
       onQtyMode={p.onQtyMode}
       qtyInput={p.qtyInput}

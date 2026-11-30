@@ -55,20 +55,42 @@ export function isLongbridgeOAuthConfigured(): boolean {
   return Boolean(getLongbridgeOAuthClientId());
 }
 
-/** OAuth HTTP host (.com / .cn). Token works on both. */
-export function getLongbridgeOAuthHost(): string {
-  const explicit =
-    process.env.LONGBRIDGE_OAUTH_HOST?.trim() ||
-    process.env.LONGBRIDGE_HTTP_URL?.trim();
-  if (explicit) {
-    try {
-      const u = new URL(explicit);
-      return `${u.protocol}//${u.host}`;
-    } catch {
-      return explicit.replace(/\/+$/, "");
-    }
+function normalizeLongbridgeOrigin(raw: string): string {
+  try {
+    const u = new URL(raw);
+    return `${u.protocol}//${u.host}`;
+  } catch {
+    return raw.replace(/\/+$/, "");
   }
-  return "https://openapi.longbridge.com";
+}
+
+/**
+ * Longbridge OpenAPI HTTP origin (.com / .cn). Prefer explicit env; default
+ * `.cn` so mainland networks that reset `.com` still work.
+ */
+export function getLongbridgeHttpUrl(): string {
+  const explicit =
+    process.env.LONGBRIDGE_HTTP_URL?.trim() ||
+    process.env.LONGBRIDGE_HTTP_HOST?.trim() ||
+    process.env.LONGBRIDGE_OAUTH_HOST?.trim();
+  if (explicit) return normalizeLongbridgeOrigin(explicit);
+  return "https://openapi.longbridge.cn";
+}
+
+/** OAuth HTTP host — same origin as OpenAPI HTTP. */
+export function getLongbridgeOAuthHost(): string {
+  return getLongbridgeHttpUrl();
+}
+
+/** Quote websocket matching the HTTP region (.cn ↔ .cn). */
+export function getLongbridgeQuoteWsUrl(): string {
+  const explicit = process.env.LONGBRIDGE_QUOTE_WS_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+  const http = getLongbridgeHttpUrl();
+  const cn = /\.longbridge\.cn$/i.test(new URL(http).hostname);
+  return cn
+    ? "wss://openapi-quote.longbridge.cn/v2"
+    : "wss://openapi-quote.longbridge.com/v2";
 }
 
 export function getLongbridgeOAuthScope(): string {

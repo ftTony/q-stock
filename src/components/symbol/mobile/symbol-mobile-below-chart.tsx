@@ -2,16 +2,16 @@
 
 import type { ReactNode } from "react";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
+import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import type { MobileSegment } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
 import { SymbolRailMarket } from "@/components/symbol/rail/symbol-rail-market";
 import { SymbolRailStats } from "@/components/symbol/rail/symbol-rail-stats";
-import type { AssetType, Quote } from "@/lib/types";
+import type { AssetType } from "@/lib/types";
 
 type Props = {
   symbol: string;
   assetType: AssetType;
   isIndex: boolean;
-  quote: Quote | null;
   metrics: EarningsMetric[];
   marketCap: number | null;
   segment: MobileSegment;
@@ -29,13 +29,13 @@ export function SymbolMobileBelowChart({
   symbol,
   assetType,
   isIndex,
-  quote,
   metrics,
   marketCap,
   segment,
   moreBody,
 }: Props) {
   const isChart = segment === "chart";
+  const { quote } = useLiveSymbolQuote(symbol, assetType);
 
   return (
     <div className="aw-mobile-below-chart flex min-h-0 flex-1 flex-col overflow-hidden lg:hidden">
