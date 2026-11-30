@@ -355,7 +355,8 @@ export function candleChartPlotClass(
   fullscreen: boolean,
   fillParent: boolean,
 ): string {
+  const base = "kc-plot";
   return fullscreen || fillParent
-    ? "min-h-0 w-full flex-1"
-    : "h-[360px] w-full sm:h-[520px] lg:h-[620px]";
+    ? `${base} min-h-0 w-full flex-1`
+    : `${base} h-[360px] w-full sm:h-[520px] lg:h-[620px]`;
 }

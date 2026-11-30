@@ -47,6 +47,7 @@ import {
 } from "@/components/symbol/chart/symbol-chart-context-menu";
 import { ChartLoadingOverlay } from "@/components/ui/panel-skeleton";
 import { TopToast } from "@/components/ui/top-toast";
+import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 import { useTradingOrders } from "@/hooks/query/use-trading";
 import {
   isIntradayResolution,
@@ -135,6 +136,14 @@ export const SymbolChartSection = memo(function SymbolChartSection({
 
   useEffect(() => {
     setChartSettings(readChartUiSettings());
+  }, []);
+
+  useEffect(() => {
+    return subscribeSymbolShortcut((cmd) => {
+      if (cmd === "clearDrawings") chartRef.current?.clearDrawings();
+      if (cmd === "toggleFullscreen") chartRef.current?.toggleFullscreen();
+      if (cmd === "screenshot") void chartRef.current?.captureScreenshot("download");
+    });
   }, []);
 
   /** Defer fills until first bars paint — keep chart critical path lean. */

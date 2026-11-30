@@ -59,9 +59,15 @@ export function useMyStrategies(enabled = true) {
     enabled,
     staleTime: 60_000,
     queryFn: () =>
-      fetchJson<{ strategies: Array<{ id: string; name: string }> }>(
-        "/api/strategies?mine=1",
-      ),
+      fetchJson<{
+        strategies: Array<{
+          id: string;
+          name: string;
+          description?: string | null;
+          rules?: unknown;
+          updatedAt?: string;
+        }>;
+      }>("/api/strategies?mine=1"),
   });
 }
 

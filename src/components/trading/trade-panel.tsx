@@ -67,6 +67,7 @@ type Account = {
   accountType?: AccountType;
   borrowedBalance?: number;
   interestAccrued?: number;
+  wallets?: Array<{ currency: string; balance: number }>;
 };
 type Position = { qty: number; avgCost: number };
 type Order = {
@@ -592,6 +593,28 @@ export function TradePanel({
         interestAccrued={interestNum}
         buyingPower={buyingPowerNum}
         currency={account?.currency ?? "USD"}
+        quoteCurrency={
+          assetType === "hk"
+            ? "HKD"
+            : assetType === "cn"
+              ? "CNY"
+              : assetType === "crypto"
+                ? "USDT"
+                : "USD"
+        }
+        quoteCashBalance={
+          account?.wallets?.find(
+            (w) =>
+              w.currency ===
+              (assetType === "hk"
+                ? "HKD"
+                : assetType === "cn"
+                  ? "CNY"
+                  : assetType === "crypto"
+                    ? "USDT"
+                    : "USD"),
+          )?.balance ?? account?.cashBalance ?? 0
+        }
         qtyMode={qtyMode}
         onQtyMode={setQtyMode}
         qtyInput={qtyInput}

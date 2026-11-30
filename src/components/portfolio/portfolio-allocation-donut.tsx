@@ -5,11 +5,12 @@ import { formatNumber } from "@/lib/format-number";
 import { fmtMoney } from "@/components/portfolio/format";
 import type { PaperPosition } from "@/components/portfolio/types";
 
-const CX = 88;
-const CY = 84;
+const SIZE = 140;
+const CX = SIZE / 2;
+const CY = SIZE / 2;
 const R_OUT = 52;
 const R_IN = 30;
-const GAP = 0.03;
+const GAP = 0.04;
 
 /** Limited palette — mixes brand / muted for N symbols without new theme tokens. */
 const SLICE_COLORS = [
@@ -55,7 +56,27 @@ function donutPath(
   start: number,
   end: number,
 ): string {
-  const large = end - start > Math.PI ? 1 : 0;
+  const sweep = end - start;
+  // Full ring: two semicircle arcs (SVG cannot arc a full 2π in one command).
+  if (sweep >= Math.PI * 2 - 1e-6) {
+    const mid = start + Math.PI;
+    const a0 = polar(cx, cy, rOut, start);
+    const a1 = polar(cx, cy, rOut, mid);
+    const a2 = polar(cx, cy, rOut, start + Math.PI * 2);
+    const b0 = polar(cx, cy, rIn, start + Math.PI * 2);
+    const b1 = polar(cx, cy, rIn, mid);
+    const b2 = polar(cx, cy, rIn, start);
+    return [
+      `M ${a0.x} ${a0.y}`,
+      `A ${rOut} ${rOut} 0 1 1 ${a1.x} ${a1.y}`,
+      `A ${rOut} ${rOut} 0 1 1 ${a2.x} ${a2.y}`,
+      `L ${b0.x} ${b0.y}`,
+      `A ${rIn} ${rIn} 0 1 0 ${b1.x} ${b1.y}`,
+      `A ${rIn} ${rIn} 0 1 0 ${b2.x} ${b2.y}`,
+      "Z",
+    ].join(" ");
+  }
+  const large = sweep > Math.PI ? 1 : 0;
   const p0 = polar(cx, cy, rOut, start);
   const p1 = polar(cx, cy, rOut, end);
   const p2 = polar(cx, cy, rIn, end);
@@ -79,6 +100,20 @@ function buildSlices(positions: PaperPosition[]): Slice[] {
     .filter((x) => x.value > 0);
   const total = items.reduce((s, x) => s + x.value, 0);
   if (!(total > 0)) return [];
+
+  // Single name: full ring, no gap wedge.
+  if (items.length === 1) {
+    const item = items[0]!;
+    return [
+      {
+        ...item,
+        pct: 100,
+        color: SLICE_COLORS[0]!,
+        start: -Math.PI / 2,
+        end: -Math.PI / 2 + Math.PI * 2,
+      },
+    ];
+  }
 
   const usable = Math.PI * 2 - GAP * items.length;
   let angle = -Math.PI / 2;
@@ -108,10 +143,12 @@ export function PortfolioAllocationDonut({ positions, ariaLabel }: Props) {
   if (!slices.length) return null;
 
   return (
-    <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-4">
+    <div className="mx-auto flex h-[160px] w-full max-w-[320px] items-center justify-center gap-4">
       <svg
-        viewBox="0 0 176 168"
-        className="h-auto w-full max-w-[176px] shrink-0"
+        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        width={SIZE}
+        height={SIZE}
+        className="shrink-0"
         role="img"
         aria-label={ariaLabel}
       >
@@ -131,8 +168,26 @@ export function PortfolioAllocationDonut({ positions, ariaLabel }: Props) {
             </title>
           </path>
         ))}
+        {slices.length === 1 ? (
+          <text
+            x={CX}
+            y={CY}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="fill-[var(--foreground)]"
+            fontSize={13}
+            fontWeight={600}
+          >
+            {formatNumber(100, {
+              minimumFractionDigits: 0,
+              maximumFractionDigits: 0,
+              locale,
+            })}
+            %
+          </text>
+        ) : null}
       </svg>
-      <ul className="flex w-full min-w-0 flex-col gap-1.5 text-[11px] leading-tight">
+      <ul className="flex min-w-0 max-w-[140px] flex-col justify-center gap-1.5 text-[12px] leading-tight">
         {slices.map((s) => (
           <li
             key={s.id}
@@ -140,7 +195,7 @@ export function PortfolioAllocationDonut({ positions, ariaLabel }: Props) {
           >
             <span className="inline-flex min-w-0 items-center gap-1.5">
               <span
-                className="inline-block h-2 w-2 shrink-0 rounded-sm"
+                className="inline-block h-2 w-2 shrink-0"
                 style={{ background: s.color }}
               />
               <span className="truncate font-medium text-[var(--foreground)]">

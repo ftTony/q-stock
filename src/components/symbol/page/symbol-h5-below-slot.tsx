@@ -4,14 +4,13 @@ import type { ReactNode } from "react";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
 import { SymbolMobileBelowChart } from "@/components/symbol/mobile/symbol-mobile-below-chart";
 import type { MobileSegment } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
-import type { AssetType, Quote } from "@/lib/types";
+import type { AssetType } from "@/lib/types";
 
 type Props = {
   secondary: ReactNode | null;
   symbol: string;
   assetType: AssetType;
   isIndex: boolean;
-  quote: Quote | null;
   metrics: EarningsMetric[];
   marketCap: number | null;
   segment: MobileSegment;
@@ -23,7 +22,6 @@ export function SymbolH5BelowSlot({
   symbol,
   assetType,
   isIndex,
-  quote,
   metrics,
   marketCap,
   segment,
@@ -33,7 +31,6 @@ export function SymbolH5BelowSlot({
       symbol={symbol}
       assetType={assetType}
       isIndex={isIndex}
-      quote={quote}
       metrics={metrics}
       marketCap={marketCap}
       segment={segment}

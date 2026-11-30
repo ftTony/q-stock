@@ -222,6 +222,7 @@ html.aw-rail-resizing,
 html.aw-rail-resizing * {
   cursor: ew-resize !important;
 }
+
 html.aw-rail-resizing {
   user-select: none !important;
 }

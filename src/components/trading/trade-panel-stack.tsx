@@ -10,6 +10,7 @@ import {
   TradeTicketQty,
   type QtyMode,
 } from "@/components/trading/trade-ticket-qty";
+import { TradeTicketStrategy } from "@/components/trading/trade-ticket-strategy";
 import { useNumberFormatter } from "@/lib/use-number-format";
 
 type Side = "buy" | "sell";
@@ -64,6 +65,12 @@ type Props = {
   canSubmit: boolean;
   orders: Order[];
   onCancelOrder: (id: string) => void;
+  strategies?: Array<{ id: string; name: string }>;
+  strategyId?: string;
+  strategyName?: string | null;
+  planStrategyId?: string;
+  onStrategyId?: (id: string) => void;
+  onOpenPlan?: () => void;
 };
 
 /**
@@ -109,6 +116,11 @@ export function TradePanelStackLayout({
   canSubmit,
   orders,
   onCancelOrder,
+  strategies = [],
+  strategyId = "",
+  strategyName = null,
+  planStrategyId = "",
+  onStrategyId,
 }: Props) {
   const t = useTranslations("trading");
   const formatNumber = useNumberFormatter();
@@ -195,6 +207,17 @@ export function TradePanelStackLayout({
             >
               {submitLabel}
             </SubmitButton>
+            {onStrategyId ? (
+              <div className="flex justify-end">
+                <TradeTicketStrategy
+                  strategies={strategies}
+                  strategyId={strategyId}
+                  strategyName={strategyName}
+                  planStrategyId={planStrategyId}
+                  onStrategyId={onStrategyId}
+                />
+              </div>
+            ) : null}
           </div>
 
           <TradeOpenOrders

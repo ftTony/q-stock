@@ -227,6 +227,27 @@ async function tickSeoSitemap() {
   }
 }
 
+/** Last yesterday asOfDate successfully snapshotted in this process. */
+let lastEquitySnapshotAsOf: string | null = null;
+
+async function tickEquitySnapshots() {
+  try {
+    const {
+      shouldRunDailyEquityJob,
+      runYesterdayCashEquitySnapshots,
+    } = await import("../lib/trading/equity-snapshot-cron");
+    const now = new Date();
+    if (!shouldRunDailyEquityJob(now, lastEquitySnapshotAsOf)) return;
+    const result = await runYesterdayCashEquitySnapshots({ now });
+    lastEquitySnapshotAsOf = result.asOfDate;
+    console.info(
+      `[equity-snapshot] asOf=${result.asOfDate} users=${result.users}`,
+    );
+  } catch (err) {
+    console.error("[equity-snapshot] tick failed", err);
+  }
+}
+
 async function tick() {
   await tickAlerts();
   await tickPaperOrders();
@@ -244,6 +265,7 @@ async function tick() {
   await tickWatchlistDigest(prisma);
   await tickWatchlistClosePush(prisma);
   await tickSeoSitemap();
+  await tickEquitySnapshots();
 }
 
 async function main() {

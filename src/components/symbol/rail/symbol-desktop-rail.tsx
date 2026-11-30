@@ -1,23 +1,18 @@
 "use client";
 
-import type {
-  FormEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-} from "react";
+import { useEffect, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
+import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import { SymbolOrderRail } from "@/components/symbol/rail/symbol-order-rail";
 import { SymbolRailQuoteHeader } from "@/components/symbol/rail/symbol-rail-quote-header";
 import { SymbolRailStats } from "@/components/symbol/rail/symbol-rail-stats";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
-import type { AssetType, Quote } from "@/lib/types";
+import type { AssetType } from "@/lib/types";
 
 type Props = {
   symbol: string;
   assetType: AssetType;
   isIndex: boolean;
-  quote: Quote | null;
-  updatedAt: Date | null;
   inWatchlist: boolean;
   watchBusy: boolean;
   onToggleWatchlist: () => void;
@@ -47,8 +42,6 @@ export function SymbolDesktopRail({
   symbol,
   assetType,
   isIndex,
-  quote,
-  updatedAt,
   inWatchlist,
   watchBusy,
   onToggleWatchlist,
@@ -73,6 +66,13 @@ export function SymbolDesktopRail({
   onResizeKeyNudge,
 }: Props) {
   const t = useTranslations("symbol");
+  const { quote, updatedAt } = useLiveSymbolQuote(symbol, assetType);
+
+  // Fill empty alert price once a live tick arrives (SSR may have had none).
+  useEffect(() => {
+    if (alertPrice || !quote?.price || !(quote.price > 0)) return;
+    onAlertPriceChange(String(Number(quote.price.toFixed(4))));
+  }, [alertPrice, quote?.price, onAlertPriceChange]);
 
   function onResizeKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
     if (!onResizeKeyNudge) return;

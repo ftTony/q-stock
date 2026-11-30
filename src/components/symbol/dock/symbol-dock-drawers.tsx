@@ -32,11 +32,6 @@ type Props = {
   tradeTicketOnly?: boolean;
   symbol: string;
   assetType: AssetType;
-  lastPrice: number | null;
-  percentChange?: number | null;
-  quoteName?: string | null;
-  bid: number | null;
-  ask: number | null;
   strategyId: string | null;
   strategyName: string | null;
   onOpenAi: () => void;
@@ -79,11 +74,6 @@ export function SymbolDockDrawers({
   tradeTicketOnly = false,
   symbol,
   assetType,
-  lastPrice,
-  percentChange = null,
-  quoteName = null,
-  bid,
-  ask,
   strategyId,
   strategyName,
   onOpenAi,
@@ -173,11 +163,6 @@ export function SymbolDockDrawers({
               ticketOnly={tradeTicketOnly}
               symbol={symbol}
               assetType={assetType}
-              lastPrice={lastPrice}
-              percentChange={percentChange}
-              quoteName={quoteName}
-              bid={bid}
-              ask={ask}
               strategyId={strategyId}
               strategyName={strategyName}
               onOpenAi={onOpenAi}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { TopBarActions } from "@/components/layout/topbar-actions";
 import { TopbarIndexTicker } from "@/components/layout/topbar-index-ticker";
 import { MarketCredentialsPrompt } from "@/components/settings/market-credentials-prompt";
 import { SymbolLayoutSettingsModal } from "@/components/symbol/page/symbol-layout-settings-modal";
+import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 import type {
   LayoutMode,
   LayoutModuleKey,
@@ -31,11 +32,22 @@ export function SymbolWorkbenchTopbar({
 }: Props) {
   const t = useTranslations("symbolLayout");
   const [layoutOpen, setLayoutOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"layout" | "shortcuts">(
+    "layout",
+  );
+
+  useEffect(() => {
+    return subscribeSymbolShortcut((cmd) => {
+      if (cmd === "openShortcutsSettings") {
+        setSettingsTab("shortcuts");
+        setLayoutOpen(true);
+      }
+    });
+  }, []);
 
   return (
     <>
       <div className="aw-workbench-topbar box-border hidden h-[var(--wb-topbar-h,40px)] shrink-0 items-center gap-2 border-b border-[var(--aw-hairline,var(--border))] bg-[var(--aw-canvas)] px-2 lg:flex">
-        {/* Indices must stay shrink-0 — creds marquee used to be w-full and ate this. */}
         <div className="shrink-0">
           <TopbarIndexTicker />
         </div>
@@ -49,7 +61,10 @@ export function SymbolWorkbenchTopbar({
             aria-label={t("open")}
             aria-haspopup="dialog"
             aria-expanded={layoutOpen}
-            onClick={() => setLayoutOpen(true)}
+            onClick={() => {
+              setSettingsTab("layout");
+              setLayoutOpen(true);
+            }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-none text-[var(--aw-ink-muted-80)] transition hover:bg-[var(--aw-parchment,var(--surface-2))] hover:text-[var(--foreground)]"
           >
             <svg
@@ -77,6 +92,7 @@ export function SymbolWorkbenchTopbar({
         onLayoutModeChange={onLayoutModeChange}
         onModuleChange={onModuleChange}
         onReset={onResetLayout}
+        initialTab={settingsTab}
       />
     </>
   );

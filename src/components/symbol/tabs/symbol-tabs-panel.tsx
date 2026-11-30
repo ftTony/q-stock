@@ -60,7 +60,6 @@ type Props = {
   symbol: string;
   assetType: AssetType;
   isIndex: boolean;
-  lastPrice?: number | null;
   news: NewsRow[];
   press: PressRow[];
   earnings: EarningsSurprise[];
@@ -121,7 +120,6 @@ export function SymbolTabsPanel({
   symbol,
   assetType,
   isIndex,
-  lastPrice = null,
   news,
   press,
   earnings,
@@ -190,7 +188,6 @@ export function SymbolTabsPanel({
           <SymbolDerivativesPanel
             symbol={symbol}
             assetType={assetType}
-            lastPrice={lastPrice}
           />
         )}
       </div>

@@ -2,8 +2,12 @@
 
 import { Suspense, useCallback } from "react";
 import dynamic from "next/dynamic";
+import { useLocale } from "next-intl";
+import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import { TradePanel } from "@/components/symbol/page/symbol-page-dynamics";
 import { PanelSkeleton } from "@/components/ui/panel-skeleton";
+import { markPrice } from "@/lib/market/extended-hours";
+import { localizedNameFromQuote } from "@/lib/market-names";
 import type { AssetType } from "@/lib/types";
 
 const SymbolTradeDesk = dynamic(
@@ -30,11 +34,6 @@ type Props = {
   ticketOnly?: boolean;
   symbol: string;
   assetType: AssetType;
-  lastPrice: number | null;
-  percentChange: number | null;
-  quoteName: string | null;
-  bid: number | null;
-  ask: number | null;
   strategyId: string | null;
   strategyName: string | null;
   onOpenAi: () => void;
@@ -50,11 +49,6 @@ export function SymbolDockTradeBody({
   ticketOnly = false,
   symbol,
   assetType,
-  lastPrice,
-  percentChange,
-  quoteName,
-  bid,
-  ask,
   strategyId,
   strategyName,
   onOpenAi,
@@ -62,6 +56,13 @@ export function SymbolDockTradeBody({
   onOpenSymbolReview,
   loadingLabel,
 }: Props) {
+  const locale = useLocale();
+  const { quote } = useLiveSymbolQuote(symbol, assetType);
+  const lastPrice = markPrice(quote);
+  const percentChange = quote?.percentChange ?? null;
+  const quoteName = localizedNameFromQuote(quote, locale) ?? null;
+  const bid = quote?.bid ?? null;
+  const ask = quote?.ask ?? null;
   const showDesk = !ticketOnly && view === "desk";
   const openTicket = useCallback(() => {
     onViewChange("ticket");

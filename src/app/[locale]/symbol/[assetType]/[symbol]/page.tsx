@@ -87,6 +87,7 @@ export default async function SymbolPage({ params }: Props) {
           "symbolLayout",
           "symbolRail",
           "symbolShare",
+          "shortcuts",
           "strategies",
           "trading",
           "watchlist",

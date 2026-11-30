@@ -6,6 +6,7 @@ const CODE_KEYS: Record<string, string> = {
   RISK_EXPOSURE: "errRiskExposure",
   RISK_ORDER_SIZE: "errRiskOrderSize",
   INSUFFICIENT_CASH: "errInsufficientCash",
+  INSUFFICIENT_CURRENCY: "errInsufficientCurrency",
   INSUFFICIENT_POSITION: "errInsufficientPosition",
   NO_QUOTE: "errNoQuote",
   INVALID_QTY: "errInvalidQty",

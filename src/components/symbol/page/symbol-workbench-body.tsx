@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, FormEvent, ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
   SymbolDesktopRail,
   SymbolSideIconRail,
@@ -22,10 +22,7 @@ import type { useSymbolPage } from "@/components/symbol/hooks/use-symbol-page";
 import type { useSymbolWorkbenchPanels } from "@/components/symbol/hooks/use-symbol-workbench-panels";
 import type { useRailResize } from "@/components/symbol/hooks/use-rail-resize";
 import type { useWatchlistResize } from "@/components/symbol/hooks/use-watchlist-resize";
-import type { FeedStatusKind } from "@/components/symbol/quote/symbol-feed-status";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
-import { markPrice } from "@/lib/market/extended-hours";
-import { localizedNameFromQuote } from "@/lib/market-names";
 import type { AssetType } from "@/lib/types";
 
 type SymbolPageState = ReturnType<typeof useSymbolPage>;
@@ -55,7 +52,6 @@ type Props = {
   desktopQuoteTabs: TabItem[];
   mobileMoreTabs: TabItem[];
   chartSlot: ReactNode;
-  feedStatus: FeedStatusKind;
   marketCap: number | null;
   stackTab: StackBottomTab;
   setStackTab: (tab: StackBottomTab) => void;
@@ -93,7 +89,6 @@ export function SymbolWorkbenchBody({
   desktopQuoteTabs,
   mobileMoreTabs,
   chartSlot,
-  feedStatus,
   marketCap,
   stackTab,
   setStackTab,
@@ -108,19 +103,12 @@ export function SymbolWorkbenchBody({
   onOpenAbout,
   resizing,
 }: Props) {
-  const locale = useLocale();
   const stackBelow = isStack ? (
     <SymbolStackBottomPanel
       key={stackKey}
       symbol={symbol}
       assetType={assetType}
       isIndex={isIndex}
-      quote={s.quote}
-      lastPrice={markPrice(s.quote)}
-      percentChange={s.quote?.percentChange ?? null}
-      quoteName={localizedNameFromQuote(s.quote, locale) ?? null}
-      bid={s.quote?.bid ?? null}
-      ask={s.quote?.ask ?? null}
       boundStrategyId={p.boundStrategyId}
       boundRuleName={p.boundRuleName}
       onOpenPlan={openPlan}
@@ -228,7 +216,6 @@ export function SymbolWorkbenchBody({
             desktopQuoteTabs={desktopQuoteTabs}
             mobileMoreTabs={mobileMoreTabs}
             chartSlot={chartSlot}
-            feedStatus={feedStatus}
             marketCap={marketCap}
             stackKey={stackKey}
             newsFeedTab={newsFeedTab}
@@ -264,7 +251,6 @@ type MainGridProps = {
   desktopQuoteTabs: TabItem[];
   mobileMoreTabs: TabItem[];
   chartSlot: ReactNode;
-  feedStatus: FeedStatusKind;
   marketCap: number | null;
   stackKey: number;
   newsFeedTab: "news" | "press";
@@ -295,7 +281,6 @@ function SymbolWorkbenchMainGrid({
   desktopQuoteTabs,
   mobileMoreTabs,
   chartSlot,
-  feedStatus,
   marketCap,
   openOrderTicket,
   openPlan,
@@ -322,12 +307,10 @@ function SymbolWorkbenchMainGrid({
           <SymbolQuoteBar
             symbol={symbol}
             assetType={assetType}
-            quote={s.quote}
             boundRuleName={p.boundRuleName}
             onOpenPlan={openPlan}
             onOpenTrade={isIndex ? undefined : openOrderTicket}
             tradeButtonLabel={tTrading("deskOpenTicket")}
-            feedStatus={feedStatus}
             tabs={isDesktop && !embedChartToolbar ? desktopQuoteTabs : undefined}
             tab={isDesktop && !embedChartToolbar ? panelTab : undefined}
             onTabChange={
@@ -384,7 +367,6 @@ function SymbolWorkbenchMainGrid({
                           symbol={symbol}
                           assetType={assetType}
                           isIndex={isIndex}
-                          quote={s.quote}
                           metrics={s.earningsMetrics}
                           marketCap={marketCap}
                           segment={p.mobileSegment}
@@ -394,7 +376,6 @@ function SymbolWorkbenchMainGrid({
               symbol={symbol}
               assetType={assetType}
               isIndex={isIndex}
-              lastPrice={markPrice(s.quote)}
             />
           </div>
 
@@ -406,8 +387,6 @@ function SymbolWorkbenchMainGrid({
               symbol={symbol}
               assetType={assetType}
               isIndex={isIndex}
-              quote={s.quote}
-              updatedAt={s.updatedAt}
               inWatchlist={s.inWatchlist}
               watchBusy={s.watchBusy}
               onToggleWatchlist={onToggleWatchlist}

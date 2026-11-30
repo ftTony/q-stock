@@ -2,9 +2,11 @@ import type { AccountType, AssetType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getQuote } from "@/lib/market";
 import { checkOrderRisk } from "@/lib/trading/check-order-risk";
-import { accrueInterest } from "@/lib/trading/account";
-import { accountMetrics } from "@/lib/trading/margin";
-import { TradingError } from "@/lib/trading/execute";
+import { accountReportingMetrics } from "@/lib/trading/account";
+import {
+  positionNotionalReportingUsd,
+} from "@/lib/trading/reporting-equity";
+import { TradingError } from "@/lib/trading/errors";
 import { ensurePaperRiskSettings } from "@/lib/trading/paper-risk-settings";
 
 /** Server-side risk gate before creating a paper order. */
@@ -21,14 +23,11 @@ export async function assertPaperRisk(input: {
   emotionTags?: string[];
 }) {
   const settings = await ensurePaperRiskSettings(input.userId);
-  const account = await prisma.paperAccount.findUniqueOrThrow({
-    where: {
-      userId_accountType: {
-        userId: input.userId,
-        accountType: input.accountType,
-      },
-    },
-  });
+  const metrics = await accountReportingMetrics(
+    input.userId,
+    input.accountType,
+  );
+  const { account, equity, rates } = metrics;
   const positions = await prisma.paperPosition.findMany({
     where: { userId: input.userId, accountType: input.accountType },
     take: 80,
@@ -37,26 +36,17 @@ export async function assertPaperRisk(input: {
   let gross = 0;
   let symbolNotional = 0;
   for (const p of positions) {
-    const n = Number(p.qty) * Number(p.avgCost);
+    const n = positionNotionalReportingUsd(
+      p.assetType,
+      Number(p.qty),
+      Number(p.avgCost),
+      rates,
+    );
     gross += n;
     if (p.symbol === input.symbol && p.assetType === input.assetType) {
       symbolNotional = n;
     }
   }
-
-  const interest = await accrueInterest(
-    account.accountType,
-    Number(account.borrowedBalance),
-    Number(account.interestAccrued),
-    account.interestAccruedAt,
-  );
-  const { equity } = accountMetrics({
-    accountType: input.accountType,
-    cash: Number(account.cashBalance),
-    gross,
-    borrowed: Number(account.borrowedBalance),
-    interest: interest.interestAccrued,
-  });
 
   let entry =
     input.type === "limit"
@@ -69,7 +59,14 @@ export async function assertPaperRisk(input: {
     entry = q?.price && q.price > 0 ? q.price : 0;
   }
   const orderNotional =
-    input.side === "buy" && entry > 0 ? input.qty * entry : 0;
+    input.side === "buy" && entry > 0
+      ? positionNotionalReportingUsd(
+          input.assetType,
+          input.qty,
+          entry,
+          rates,
+        )
+      : 0;
 
   let dayPnlPct: number | null = null;
   const dayStart =

@@ -12,6 +12,9 @@ type Props = {
   dayPnl: number;
   marginUsed: number;
   currency?: string;
+  /** Quote currency for the active symbol (may differ from reporting USD). */
+  quoteCurrency?: string;
+  quoteCashBalance?: number;
   accountType?: AccountType;
   onAccountType?: (t: AccountType) => void;
   borrowedBalance?: number;
@@ -28,6 +31,8 @@ export function TradeTicketAccount({
   dayPnl,
   marginUsed,
   currency = "USD",
+  quoteCurrency,
+  quoteCashBalance,
   accountType = "cash",
   onAccountType,
   borrowedBalance = 0,
@@ -45,6 +50,9 @@ export function TradeTicketAccount({
   };
   const isMargin = accountType === "margin";
   const power = buyingPower ?? Math.max(0, equity);
+  const qCur = quoteCurrency ?? currency;
+  const qCash = quoteCashBalance ?? cashBalance;
+  const showQuoteLine = qCur !== currency;
 
   return (
     <div className="space-y-2 border-b border-[var(--aw-hairline,var(--border))] pb-2.5">
@@ -87,7 +95,10 @@ export function TradeTicketAccount({
       ) : null}
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-        <Metric label={t("balance")} value={fmtMoney(cashBalance, currency)} />
+        <Metric
+          label={showQuoteLine ? t("quoteCash") : t("balance")}
+          value={fmtMoney(qCash, qCur)}
+        />
         <Metric label={t("equity")} value={fmtMoney(equity, currency)} />
         <Metric
           label={t("floatingPnl")}
@@ -100,6 +111,11 @@ export function TradeTicketAccount({
           tone={dayPnl === 0 ? undefined : dayPnl > 0 ? "up" : "down"}
         />
       </div>
+      {showQuoteLine ? (
+        <p className="text-[11px] leading-snug text-[var(--muted)]">
+          {t("balance")}: {fmtMoney(cashBalance, currency)}
+        </p>
+      ) : null}
 
       {isMargin ? (
         <div className="space-y-1 border-t border-[var(--border)] pt-1.5">
