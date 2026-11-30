@@ -573,7 +573,15 @@
     "peStatic": "P/E (static)",
     "statsExpand": "More quote fields",
     "statsCollapse": "Fewer quote fields",
-    "railLastLabel": "Last"
+    "railLastLabel": "Last",
+    "watchlistCtxMenu": "관심목록 메뉴",
+    "watchlistCtxAlert": "알림 설정",
+    "watchlistCtxEditGroups": "관심 그룹 편집",
+    "watchlistCtxRemove": "관심목록에서 삭제",
+    "watchlistGroupsMore": "더 많은 그룹",
+    "chartCtxClearDrawings": "그리기 지우기",
+    "chartCtxClearIndicators": "지표 지우기",
+    "chartCtxSettings": "설정"
   },
   "company": {
     "na": "이 자산에 대한 기업 정보가 없습니다",
@@ -929,7 +937,8 @@
     "frequency": "Frequency",
     "freq_once": "Once",
     "freq_daily": "Daily",
-    "freq_always": "Ongoing"
+    "freq_always": "Ongoing",
+    "forSymbol": "가격 알림 · {symbol}"
   },
   "comments": {
     "placeholder": "의견을 공유하세요…",
@@ -2816,7 +2825,10 @@
     "tabPlan": "계획",
     "tabReview": "복기",
     "tabMarket": "시세",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "차트 설정",
+    "chartSettingsHint": "체결 마커, 기업 이벤트, 시간외, 수정 주가. 열린 차트에 바로 적용됩니다.",
+    "chartSettingsReset": "기본값으로 재설정"
   },
   "lab": {
     "seo": {

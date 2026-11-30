@@ -573,7 +573,15 @@
     "peStatic": "P/E (static)",
     "statsExpand": "More quote fields",
     "statsCollapse": "Fewer quote fields",
-    "railLastLabel": "Last"
+    "railLastLabel": "Last",
+    "watchlistCtxMenu": "เมนูรายการติดตาม",
+    "watchlistCtxAlert": "ตั้งการแจ้งเตือน",
+    "watchlistCtxEditGroups": "แก้ไขกลุ่ม",
+    "watchlistCtxRemove": "ลบออกจากรายการติดตาม",
+    "watchlistGroupsMore": "กลุ่มเพิ่มเติม",
+    "chartCtxClearDrawings": "ลบเส้นวาด",
+    "chartCtxClearIndicators": "ลบอินดิเคเตอร์",
+    "chartCtxSettings": "ตั้งค่า"
   },
   "company": {
     "na": "ไม่มีข้อมูลบริษัทสำหรับสินทรัพย์นี้",
@@ -929,7 +937,8 @@
     "frequency": "Frequency",
     "freq_once": "Once",
     "freq_daily": "Daily",
-    "freq_always": "Ongoing"
+    "freq_always": "Ongoing",
+    "forSymbol": "การแจ้งเตือนราคา · {symbol}"
   },
   "comments": {
     "placeholder": "แบ่งปันความคิดเห็นของคุณ…",
@@ -2816,7 +2825,10 @@
     "tabPlan": "แผน",
     "tabReview": "ทบทวน",
     "tabMarket": "ตลาด",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "ตั้งค่าชาร์ต",
+    "chartSettingsHint": "จุดซื้อขาย เหตุการณ์บริษัท ชั่วโมงขยาย และการปรับราคา",
+    "chartSettingsReset": "รีเซ็ตเป็นค่าเริ่มต้น"
   },
   "lab": {
     "seo": {

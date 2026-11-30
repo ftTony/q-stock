@@ -10,7 +10,7 @@ import {
 import {
   seedSymbolsForMarket,
   type SitemapMarket,
-} from "@/lib/seo/sitemap-symbols";
+} from "@/lib/seo/sitemap-seed-symbols";
 import { parseAssetType } from "@/lib/types";
 
 type PageParams = {

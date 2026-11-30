@@ -575,7 +575,15 @@
       "optTypeLbl": "期权类型",
       "markPriceLbl": "标记价",
       "daysUnit": "天"
-    }
+    },
+    "watchlistCtxMenu": "自选菜单",
+    "watchlistCtxAlert": "设置提醒",
+    "watchlistCtxEditGroups": "编辑自选分组",
+    "watchlistCtxRemove": "删除自选",
+    "watchlistGroupsMore": "更多分组",
+    "chartCtxClearDrawings": "移除画线",
+    "chartCtxClearIndicators": "移除指标",
+    "chartCtxSettings": "设置"
   },
   "company": {
     "na": "该资产暂无公司概况",
@@ -946,7 +954,8 @@
     "hint": "触及触发价后发邮件；可选仅一次、每日一次或持续提醒。",
     "delete": "删除",
     "deleteConfirm": "确定删除这条提醒？",
-    "backWatchlist": "自选列表"
+    "backWatchlist": "自选列表",
+    "forSymbol": "价格提醒 · {symbol}"
   },
   "comments": {
     "placeholder": "分享你的看法…",
@@ -2863,7 +2872,10 @@
     "resizeBottom": "调整底栏高度",
     "collapseBottom": "收起底栏",
     "expandBottom": "展开底栏",
-    "tabLayout": "布局"
+    "tabLayout": "布局",
+    "tabChart": "图表设置",
+    "chartSettingsHint": "买卖打点、公司事件、盘前盘后与复权方式。保存后当前图表立即生效。",
+    "chartSettingsReset": "恢复默认"
   },
   "lab": {
     "seo": {

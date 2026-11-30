@@ -573,7 +573,15 @@
     "peStatic": "P/E (static)",
     "statsExpand": "More quote fields",
     "statsCollapse": "Fewer quote fields",
-    "railLastLabel": "Last"
+    "railLastLabel": "Last",
+    "watchlistCtxMenu": "Watchlist-Menü",
+    "watchlistCtxAlert": "Alarm setzen",
+    "watchlistCtxEditGroups": "Gruppen bearbeiten",
+    "watchlistCtxRemove": "Von Watchlist entfernen",
+    "watchlistGroupsMore": "Weitere Gruppen",
+    "chartCtxClearDrawings": "Zeichnungen entfernen",
+    "chartCtxClearIndicators": "Indikatoren entfernen",
+    "chartCtxSettings": "Einstellungen"
   },
   "company": {
     "na": "Kein Unternehmensprofil für diesen Vermögenswert verfügbar",
@@ -929,7 +937,8 @@
     "frequency": "Frequency",
     "freq_once": "Once",
     "freq_daily": "Daily",
-    "freq_always": "Ongoing"
+    "freq_always": "Ongoing",
+    "forSymbol": "Kursalarm · {symbol}"
   },
   "comments": {
     "placeholder": "Teilen Sie Ihre Meinung…",
@@ -2816,7 +2825,10 @@
     "tabPlan": "Plan",
     "tabReview": "Review",
     "tabMarket": "Markt",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "Chart",
+    "chartSettingsHint": "Trade-Marker, Unternehmensereignisse, Extended Hours und Kursbereinigung.",
+    "chartSettingsReset": "Zurücksetzen"
   },
   "lab": {
     "seo": {

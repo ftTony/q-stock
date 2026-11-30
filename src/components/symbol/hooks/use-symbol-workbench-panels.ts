@@ -133,19 +133,19 @@ export function useSymbolWorkbenchPanels({
     if (aiOpen) warmAi();
   }, [aiOpen, warmAi]);
 
+  // Do not eager-mount AI on desktop — it contends with chart + klinecharts.
+  // Warm only after the main thread is idle (or when the user opens AI).
   useEffect(() => {
-    if (aiReady) return;
-    if (isDesktop) {
-      warmAi();
-      return;
-    }
+    if (aiReady || aiOpen) return;
     let idleId: number | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const warm = () => warmAi();
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, { timeout: 4000 });
+      idleId = window.requestIdleCallback(warm, {
+        timeout: isDesktop ? 6000 : 4000,
+      });
     } else {
-      timeoutId = setTimeout(warm, 2500);
+      timeoutId = setTimeout(warm, isDesktop ? 3500 : 2500);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {
@@ -153,7 +153,7 @@ export function useSymbolWorkbenchPanels({
       }
       if (timeoutId != null) clearTimeout(timeoutId);
     };
-  }, [isDesktop, aiReady, warmAi]);
+  }, [isDesktop, aiReady, aiOpen, warmAi]);
 
   const openPlan = useCallback(() => {
     storeOpenPlan(isDesktop, (open) => setRailOpen(open));

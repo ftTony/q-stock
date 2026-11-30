@@ -1,6 +1,5 @@
 import { PrismaClient } from "@prisma/client";
 import { cachedFetch } from "@/lib/cache";
-import { indicesForMarket } from "@/lib/market/indices";
 import { getQuotes } from "@/lib/market";
 import {
   getLongbridgeRankBoards,
@@ -8,23 +7,17 @@ import {
 } from "@/lib/market/providers/longbridge-rank";
 import { getFutuScreenSymbols } from "@/lib/market/providers/futu-rank";
 import { isFutuConfigured } from "@/lib/market/providers/futu-http";
-import {
-  POPULAR_CN,
-  POPULAR_CRYPTO,
-  POPULAR_HK,
-  POPULAR_STOCKS,
-  type AssetType,
-} from "@/lib/types";
+import type { AssetType } from "@/lib/types";
 import { isSitemapTicker } from "@/lib/seo/sitemap-locales";
+import {
+  normalizeSitemapSymbol,
+  seedSymbolsForMarket,
+  SITEMAP_POPULAR,
+  type SitemapMarket,
+} from "@/lib/seo/sitemap-seed-symbols";
 
-export type SitemapMarket = "stock" | "hk" | "cn" | "crypto";
-
-const POPULAR: Record<SitemapMarket, readonly string[]> = {
-  stock: POPULAR_STOCKS,
-  hk: POPULAR_HK,
-  cn: POPULAR_CN,
-  crypto: POPULAR_CRYPTO,
-};
+export type { SitemapMarket };
+export { seedSymbolsForMarket };
 
 /** How many symbols to pull per equity market from APIs. */
 function rankLimit(): number {
@@ -34,24 +27,7 @@ function rankLimit(): number {
 }
 
 function normalizeSymbol(assetType: AssetType, symbol: string): string {
-  const s = symbol.trim().toUpperCase();
-  if (!s) return "";
-  if (assetType === "hk") return s.replace(/\.HK$/i, "").padStart(5, "0");
-  return s;
-}
-
-/** Seed list: popular tickers + market indices (offline fallback). */
-export function seedSymbolsForMarket(market: SitemapMarket): string[] {
-  const set = new Set<string>();
-  for (const s of POPULAR[market]) {
-    const n = normalizeSymbol(market, s);
-    if (n) set.add(n);
-  }
-  for (const idx of indicesForMarket(market)) {
-    const n = normalizeSymbol(market, idx.symbol);
-    if (n) set.add(n);
-  }
-  return [...set].sort();
+  return normalizeSitemapSymbol(assetType, symbol);
 }
 
 function addNormalized(
@@ -117,7 +93,7 @@ async function symbolsFromPopularQuotes(
 ): Promise<string[]> {
   try {
     const quotes = await getQuotes(
-      POPULAR[market].map((s) => ({ symbol: s, assetType: market })),
+      SITEMAP_POPULAR[market].map((s) => ({ symbol: s, assetType: market })),
     );
     const out = new Set<string>();
     for (const q of quotes) {

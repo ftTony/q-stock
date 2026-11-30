@@ -128,6 +128,24 @@ export function SymbolPageClient({
     [railOpen, setRailOpenState, setLayoutModule],
   );
 
+  // Watchlist context menu may navigate then ask for trade/alert on the new page.
+  const takeAfterNav = useSymbolWorkbenchStore((state) => state.takeAfterNav);
+  const storeOpenOrderTicket = useSymbolWorkbenchStore(
+    (state) => state.openOrderTicket,
+  );
+  useEffect(() => {
+    const pending = takeAfterNav();
+    if (!pending) return;
+    if (pending === "trade") {
+      storeOpenOrderTicket();
+      return;
+    }
+    if (pending === "alert") {
+      setRailOpen(true);
+      window.setTimeout(() => emitSymbolShortcut("alert"), 0);
+    }
+  }, [symbol, assetType, takeAfterNav, storeOpenOrderTicket, setRailOpen]);
+
   const s = useSymbolPage(symbol, assetType, isIndex, initialQuote, {
     initialBars,
     // Only prefetch earnings when rail is open or user is on fundamentals stack tabs.

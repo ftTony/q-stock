@@ -575,7 +575,15 @@
       "optTypeLbl": "Option Type",
       "markPriceLbl": "Mark",
       "daysUnit": "d"
-    }
+    },
+    "watchlistCtxMenu": "Watchlist menu",
+    "watchlistCtxAlert": "Set alert",
+    "watchlistCtxEditGroups": "Edit watchlist groups",
+    "watchlistCtxRemove": "Remove from watchlist",
+    "watchlistGroupsMore": "More groups",
+    "chartCtxClearDrawings": "Clear drawings",
+    "chartCtxClearIndicators": "Clear indicators",
+    "chartCtxSettings": "Settings"
   },
   "company": {
     "na": "No company profile available for this asset",
@@ -946,7 +954,8 @@
     "hint": "Email when the trigger hits — once, daily, or ongoing.",
     "delete": "Delete",
     "deleteConfirm": "Delete this alert?",
-    "backWatchlist": "Watchlist"
+    "backWatchlist": "Watchlist",
+    "forSymbol": "Price alert · {symbol}"
   },
   "comments": {
     "placeholder": "Share your view…",
@@ -2863,7 +2872,10 @@
     "resizeBottom": "Resize bottom panel",
     "collapseBottom": "Collapse bottom panel",
     "expandBottom": "Expand bottom panel",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "Chart",
+    "chartSettingsHint": "Trade markers, corporate events, extended hours, and price adjust. Applies to the open chart immediately.",
+    "chartSettingsReset": "Reset to defaults"
   },
   "lab": {
     "seo": {

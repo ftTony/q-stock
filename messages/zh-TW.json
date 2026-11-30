@@ -575,7 +575,15 @@
       "scenarioFootnote": "按對數正態與目前 IV 估算到期標的價，盈虧為到期行權假設。教育示意，非預測。",
       "quoteExpand": "展開合約詳情",
       "quoteCollapse": "收起合約詳情"
-    }
+    },
+    "watchlistCtxMenu": "自選選單",
+    "watchlistCtxAlert": "設置提醒",
+    "watchlistCtxEditGroups": "編輯自選分組",
+    "watchlistCtxRemove": "刪除自選",
+    "watchlistGroupsMore": "更多分組",
+    "chartCtxClearDrawings": "移除畫線",
+    "chartCtxClearIndicators": "移除指標",
+    "chartCtxSettings": "設定"
   },
   "company": {
     "na": "該資產暫無公司概況",
@@ -933,7 +941,8 @@
     "frequency": "提醒頻率",
     "freq_once": "僅一次",
     "freq_daily": "每日一次",
-    "freq_always": "持續提醒"
+    "freq_always": "持續提醒",
+    "forSymbol": "價格提醒 · {symbol}"
   },
   "comments": {
     "placeholder": "分享你的看法…",
@@ -2820,7 +2829,10 @@
     "tabPlan": "計劃",
     "tabReview": "復盤",
     "tabMarket": "行情",
-    "tabLayout": "版面"
+    "tabLayout": "版面",
+    "tabChart": "圖表設定",
+    "chartSettingsHint": "買賣打點、公司事件、盤前盤後與復權方式。儲存後目前圖表立即生效。",
+    "chartSettingsReset": "恢復預設"
   },
   "lab": {
     "seo": {

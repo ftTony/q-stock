@@ -8,7 +8,10 @@ import type {
   LayoutModuleKey,
   SymbolLayoutPrefs,
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
+import { SettingsChartForm } from "@/components/settings/settings-chart-form";
 import { SymbolShortcutsSettings } from "@/components/symbol/page/symbol-shortcuts-settings";
+
+type WorkbenchSettingsTab = "layout" | "chart" | "shortcuts";
 
 type Props = {
   open: boolean;
@@ -17,8 +20,8 @@ type Props = {
   onLayoutModeChange: (mode: LayoutMode) => void;
   onModuleChange: (key: LayoutModuleKey, value: boolean) => void;
   onReset: () => void;
-  /** Open on shortcuts tab (from help → customize). */
-  initialTab?: "layout" | "shortcuts";
+  /** Open on a specific tab (chart ctx / help → customize). */
+  initialTab?: WorkbenchSettingsTab;
 };
 
 const MODULE_ROWS: { key: LayoutModuleKey; labelKey: string }[] = [
@@ -109,7 +112,7 @@ export function SymbolLayoutSettingsModal({
   const t = useTranslations("symbolLayout");
   const tSc = useTranslations("shortcuts");
   const [mounted, setMounted] = useState(false);
-  const [tab, setTab] = useState<"layout" | "shortcuts">(initialTab);
+  const [tab, setTab] = useState<WorkbenchSettingsTab>(initialTab);
 
   useEffect(() => setMounted(true), []);
 
@@ -172,11 +175,12 @@ export function SymbolLayoutSettingsModal({
 
         <div
           role="tablist"
-          className="grid shrink-0 grid-cols-2 border-b border-[var(--border)]"
+          className="grid shrink-0 grid-cols-3 border-b border-[var(--border)]"
         >
           {(
             [
               { id: "layout" as const, label: t("tabLayout") },
+              { id: "chart" as const, label: t("tabChart") },
               { id: "shortcuts" as const, label: tSc("tab") },
             ] as const
           ).map((item) => {
@@ -248,6 +252,8 @@ export function SymbolLayoutSettingsModal({
                 ))}
               </section>
             </>
+          ) : tab === "chart" ? (
+            <SettingsChartForm />
           ) : (
             <SymbolShortcutsSettings />
           )}

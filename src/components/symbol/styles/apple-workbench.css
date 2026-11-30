@@ -239,12 +239,13 @@ html.aw-rail-resizing {
   box-sizing: border-box;
 }
 
-/* Match QuoteBar height so cols bottom hairline aligns with chart chrome. */
+/* Match QuoteBar (not chart toolbar) — cols sit beside the quote strip. */
 .aw-watchlist-cols {
   box-sizing: border-box;
   height: var(--wb-topbar-h, 40px);
   min-height: var(--wb-topbar-h, 40px);
   max-height: var(--wb-topbar-h, 40px);
+  overflow: hidden;
   font-size: 12px;
   font-weight: 400;
   line-height: 1;
@@ -260,12 +261,14 @@ html.aw-rail-resizing {
   display: none;
 }
 
-/* Shared strip with shell topbar token so 自选 / quote hairlines match. */
+/* Shared strip with workbench topbar — one hairline across 自选 | 指数. */
 .aw-watchlist-head {
   box-sizing: border-box;
   height: var(--wb-topbar-h, 40px);
   min-height: var(--wb-topbar-h, 40px);
   max-height: var(--wb-topbar-h, 40px);
+  /* Flex min-size:auto can grow past max-height; clamp so borders stay level. */
+  overflow: hidden;
 }
 
 /* Section title only — no border/bg/padding that reads as a control. */
@@ -306,8 +309,8 @@ html.aw-rail-resizing {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: var(--radius-control, 0);
   background: transparent;

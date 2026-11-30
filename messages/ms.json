@@ -573,7 +573,15 @@
     "peStatic": "P/E (static)",
     "statsExpand": "More quote fields",
     "statsCollapse": "Fewer quote fields",
-    "railLastLabel": "Last"
+    "railLastLabel": "Last",
+    "watchlistCtxMenu": "Menu senarai pantau",
+    "watchlistCtxAlert": "Tetapkan amaran",
+    "watchlistCtxEditGroups": "Edit kumpulan",
+    "watchlistCtxRemove": "Buang dari senarai pantau",
+    "watchlistGroupsMore": "Lagi kumpulan",
+    "chartCtxClearDrawings": "Buang lukisan",
+    "chartCtxClearIndicators": "Buang penunjuk",
+    "chartCtxSettings": "Tetapan"
   },
   "company": {
     "na": "Tiada profil syarikat untuk aset ini",
@@ -929,7 +937,8 @@
     "frequency": "Frequency",
     "freq_once": "Once",
     "freq_daily": "Daily",
-    "freq_always": "Ongoing"
+    "freq_always": "Ongoing",
+    "forSymbol": "Makluman harga · {symbol}"
   },
   "comments": {
     "placeholder": "Kongsi pandangan anda…",
@@ -2816,7 +2825,10 @@
     "tabPlan": "Pelan",
     "tabReview": "Semakan",
     "tabMarket": "Pasaran",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "Carta",
+    "chartSettingsHint": "Penanda dagangan, acara korporat, waktu lanjutan, dan pelarasan harga.",
+    "chartSettingsReset": "Set semula"
   },
   "lab": {
     "seo": {

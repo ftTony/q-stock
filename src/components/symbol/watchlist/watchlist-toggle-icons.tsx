@@ -26,6 +26,33 @@ export function IconWatchlistCollapse({ className }: { className?: string }) {
   );
 }
 
+/** Overflow groups chevron — same stroke weight as gear / collapse. */
+export function IconWatchlistGroupsMore({
+  className,
+  open,
+}: {
+  className?: string;
+  open?: boolean;
+}) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      style={open ? { transform: "rotate(180deg)" } : undefined}
+    >
+      <path
+        d="M7 10l5 5 5-5"
+        stroke="currentColor"
+        strokeWidth={SW}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** Classic gear — settings rail + watchlist manage. */
 export function IconSettingsGear({ className }: { className?: string }) {
   return (

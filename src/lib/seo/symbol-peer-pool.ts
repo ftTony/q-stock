@@ -6,7 +6,7 @@ import {
   POPULAR_STOCKS,
   type AssetType,
 } from "@/lib/types";
-import type { SitemapMarket } from "@/lib/seo/sitemap-symbols";
+import type { SitemapMarket } from "@/lib/seo/sitemap-seed-symbols";
 
 /**
  * Static crawl peer pool — no API / DB on the request path.

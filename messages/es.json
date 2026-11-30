@@ -573,7 +573,15 @@
     "peStatic": "P/E (static)",
     "statsExpand": "More quote fields",
     "statsCollapse": "Fewer quote fields",
-    "railLastLabel": "Last"
+    "railLastLabel": "Last",
+    "watchlistCtxMenu": "Menú de vigilancia",
+    "watchlistCtxAlert": "Crear alerta",
+    "watchlistCtxEditGroups": "Editar grupos",
+    "watchlistCtxRemove": "Quitar de la lista",
+    "watchlistGroupsMore": "Más grupos",
+    "chartCtxClearDrawings": "Quitar dibujos",
+    "chartCtxClearIndicators": "Quitar indicadores",
+    "chartCtxSettings": "Ajustes"
   },
   "company": {
     "na": "No hay perfil de empresa para este activo",
@@ -929,7 +937,8 @@
     "frequency": "Frequency",
     "freq_once": "Once",
     "freq_daily": "Daily",
-    "freq_always": "Ongoing"
+    "freq_always": "Ongoing",
+    "forSymbol": "Alerta de precio · {symbol}"
   },
   "comments": {
     "placeholder": "Comparte tu opinión…",
@@ -2816,7 +2825,10 @@
     "tabPlan": "Plan",
     "tabReview": "Revisión",
     "tabMarket": "Mercado",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "Gráfico",
+    "chartSettingsHint": "Marcadores, eventos corporativos, horario extendido y ajuste de precios.",
+    "chartSettingsReset": "Restablecer"
   },
   "lab": {
     "seo": {

@@ -573,7 +573,15 @@
     "peStatic": "P/E (static)",
     "statsExpand": "More quote fields",
     "statsCollapse": "Fewer quote fields",
-    "railLastLabel": "Last"
+    "railLastLabel": "Last",
+    "watchlistCtxMenu": "ウォッチリストメニュー",
+    "watchlistCtxAlert": "アラート設定",
+    "watchlistCtxEditGroups": "グループを編集",
+    "watchlistCtxRemove": "ウォッチリストから削除",
+    "watchlistGroupsMore": "その他のグループ",
+    "chartCtxClearDrawings": "描画を削除",
+    "chartCtxClearIndicators": "指標を削除",
+    "chartCtxSettings": "設定"
   },
   "company": {
     "na": "この資産の会社概要はありません",
@@ -929,7 +937,8 @@
     "frequency": "Frequency",
     "freq_once": "Once",
     "freq_daily": "Daily",
-    "freq_always": "Ongoing"
+    "freq_always": "Ongoing",
+    "forSymbol": "価格アラート · {symbol}"
   },
   "comments": {
     "placeholder": "あなたの見解を共有…",
@@ -2816,7 +2825,10 @@
     "tabPlan": "計画",
     "tabReview": "振り返り",
     "tabMarket": "相場",
-    "tabLayout": "Layout"
+    "tabLayout": "Layout",
+    "tabChart": "チャート設定",
+    "chartSettingsHint": "約定マーカー、企業アクション、時間外、調整方式。開いているチャートにすぐ反映されます。",
+    "chartSettingsReset": "デフォルトに戻す"
   },
   "lab": {
     "seo": {

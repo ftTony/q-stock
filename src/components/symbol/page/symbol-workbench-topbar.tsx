@@ -32,9 +32,9 @@ export function SymbolWorkbenchTopbar({
 }: Props) {
   const t = useTranslations("symbolLayout");
   const [layoutOpen, setLayoutOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"layout" | "shortcuts">(
-    "layout",
-  );
+  const [settingsTab, setSettingsTab] = useState<
+    "layout" | "chart" | "shortcuts"
+  >("layout");
 
   useEffect(() => {
     return subscribeSymbolShortcut((cmd) => {
@@ -42,12 +42,16 @@ export function SymbolWorkbenchTopbar({
         setSettingsTab("shortcuts");
         setLayoutOpen(true);
       }
+      if (cmd === "openChartWorkbenchSettings") {
+        setSettingsTab("chart");
+        setLayoutOpen(true);
+      }
     });
   }, []);
 
   return (
     <>
-      <div className="aw-workbench-topbar box-border hidden h-[var(--wb-topbar-h,40px)] shrink-0 items-center gap-2 border-b border-[var(--aw-hairline,var(--border))] bg-[var(--aw-canvas)] px-2 lg:flex">
+      <div className="aw-workbench-topbar box-border hidden h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-center gap-2 overflow-hidden border-b border-[var(--aw-hairline,var(--border))] bg-[var(--aw-canvas)] px-2 lg:flex">
         <div className="shrink-0">
           <TopbarIndexTicker />
         </div>

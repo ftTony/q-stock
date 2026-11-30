@@ -24,7 +24,12 @@ type Props = {
   inWatchlist: boolean;
   watchBusy?: boolean;
   onToggleWatchlist: () => void | Promise<void>;
-  onSoon?: (feature: "rangeStats" | "overlay") => void;
+  /** Open paper-trade ticket (hidden for indices). */
+  onOpenTrade?: () => void;
+  onClearDrawings?: () => void;
+  onClearIndicators?: () => void;
+  /** Open platform settings (chart section). */
+  onOpenSettings?: () => void;
   /** e.g. toast after adding to a group */
   onWatchAdded?: () => void;
 };
@@ -51,7 +56,7 @@ function MenuItem({
         disabled
           ? "cursor-not-allowed text-[var(--muted)] opacity-60"
           : danger
-            ? "text-[var(--down)] hover:bg-[var(--surface-2)]"
+            ? "text-[var(--danger)] hover:bg-[var(--surface-2)]"
             : "text-[var(--foreground)] hover:bg-[var(--surface-2)]"
       }`}
     >
@@ -61,7 +66,16 @@ function MenuItem({
   );
 }
 
-/** Futu-style chart right-click menu (portal). */
+function MenuSep() {
+  return (
+    <div
+      className="my-1 border-t border-[var(--border)]"
+      role="separator"
+    />
+  );
+}
+
+/** Chart right-click menu (portal) — rounded glass, Futu-style actions. */
 export function SymbolChartContextMenu({
   open,
   onClose,
@@ -70,7 +84,10 @@ export function SymbolChartContextMenu({
   inWatchlist,
   watchBusy,
   onToggleWatchlist,
-  onSoon,
+  onOpenTrade,
+  onClearDrawings,
+  onClearIndicators,
+  onOpenSettings,
   onWatchAdded,
 }: Props) {
   const t = useTranslations("symbol");
@@ -110,7 +127,7 @@ export function SymbolChartContextMenu({
 
   const pad = 8;
   const approxW = 180;
-  const approxH = 160;
+  const approxH = 280;
   const left = Math.min(
     open.x,
     Math.max(pad, window.innerWidth - approxW - pad),
@@ -154,7 +171,7 @@ export function SymbolChartContextMenu({
       role="menu"
       aria-label={t("chartCtxMenu")}
       style={{ top, left }}
-      className="fixed z-[95] min-w-[11rem] overflow-visible rounded-md border border-[var(--border)] bg-[var(--panel)] py-1 shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
+      className="fixed z-[95] min-w-[11rem] overflow-visible rounded-none border border-[var(--border)] bg-[var(--panel)] py-1 shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
     >
       <MenuItem
         label={inWatchlist ? t("chartCtxRemoveWatch") : t("chartCtxAddWatch")}
@@ -179,7 +196,7 @@ export function SymbolChartContextMenu({
         {groupsOpen ? (
           <div
             role="menu"
-            className="absolute left-full top-0 z-[96] ml-0.5 min-w-[9rem] rounded-md border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
+            className="absolute left-full top-0 z-[96] ml-0.5 min-w-[9rem] rounded-none border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
           >
             {!signedIn ? (
               <button
@@ -210,20 +227,45 @@ export function SymbolChartContextMenu({
         ) : null}
       </div>
 
-      <MenuItem
-        label={t("chartCtxRangeStats")}
-        onClick={() => {
-          onSoon?.("rangeStats");
-          onClose();
-        }}
-      />
-      <MenuItem
-        label={t("chartCtxOverlay")}
-        onClick={() => {
-          onSoon?.("overlay");
-          onClose();
-        }}
-      />
+      {onOpenTrade ? (
+        <MenuItem
+          label={t("tradeDock")}
+          onClick={() => {
+            onOpenTrade();
+            onClose();
+          }}
+        />
+      ) : null}
+
+      <MenuSep />
+
+      {onClearDrawings ? (
+        <MenuItem
+          label={t("chartCtxClearDrawings")}
+          onClick={() => {
+            onClearDrawings();
+            onClose();
+          }}
+        />
+      ) : null}
+      {onClearIndicators ? (
+        <MenuItem
+          label={t("chartCtxClearIndicators")}
+          onClick={() => {
+            onClearIndicators();
+            onClose();
+          }}
+        />
+      ) : null}
+      {onOpenSettings ? (
+        <MenuItem
+          label={t("chartCtxSettings")}
+          onClick={() => {
+            onOpenSettings();
+            onClose();
+          }}
+        />
+      ) : null}
     </div>,
     document.body,
   );
