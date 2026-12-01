@@ -25,11 +25,30 @@ const MARKETS: Array<Exclude<AssetType, "crypto">> = ["stock", "hk", "cn"];
 
 const ROTATE_MS = 5_000;
 
+/** Tiny caret — color comes from parent (`currentColor` / --up/--down). */
+function IndexMoveIcon({ up }: { up: boolean }) {
+  return (
+    <svg
+      className="h-2 w-2 shrink-0"
+      viewBox="0 0 10 10"
+      fill="currentColor"
+      aria-hidden
+    >
+      {up ? (
+        <path d="M5 1.5L9 8H1L5 1.5Z" />
+      ) : (
+        <path d="M5 8.5L1 2h8L5 8.5Z" />
+      )}
+    </svg>
+  );
+}
+
 function IndexChip({ item }: { item: IndexQuote }) {
   const t = useTranslations("market");
   const mounted = useMounted();
   const pct = item.percentChange;
-  const up = pct != null && pct >= 0;
+  const flat = pct == null || !Number.isFinite(pct) || pct === 0;
+  const up = pct != null && pct > 0;
 
   let fullName = item.symbol;
   if (item.nameKey) {
@@ -47,6 +66,12 @@ function IndexChip({ item }: { item: IndexQuote }) {
     const cjk = fullName.match(/[\u4e00-\u9fff]/);
     shortName = cjk?.[0] ?? item.symbol;
   }
+
+  const moveClass = flat
+    ? "text-[var(--muted)]"
+    : up
+      ? "text-[var(--up)]"
+      : "text-[var(--down)]";
 
   return (
     <Link
@@ -70,11 +95,16 @@ function IndexChip({ item }: { item: IndexQuote }) {
             })}
           </span>
           <span
-            className={`text-[12px] font-medium leading-none tabular-nums ${
-              up ? "text-[var(--up)]" : "text-[var(--down)]"
-            }`}
+            className={`inline-flex items-center gap-0.5 text-[12px] font-medium leading-none tabular-nums ${moveClass}`}
           >
-            {pct != null ? `${up ? "+" : ""}${pct.toFixed(1)}%` : "—"}
+            {pct == null ? (
+              "—"
+            ) : (
+              <>
+                {!flat ? <IndexMoveIcon up={up} /> : null}
+                {`${up ? "+" : ""}${pct.toFixed(1)}%`}
+              </>
+            )}
           </span>
         </>
       ) : (
@@ -200,7 +230,7 @@ export function TopbarIndexTicker() {
   return (
     <div
       key={page}
-      className="flex shrink-0 items-center gap-[6px] animate-[qtFade_0.35s_ease] sm:min-w-0 sm:overflow-hidden"
+      className="flex shrink-0 items-center gap-6 animate-[qtFade_0.35s_ease] sm:min-w-0 sm:gap-8 sm:overflow-hidden"
     >
       {slots.map((item) => (
         <div key={item.id} className="shrink-0">

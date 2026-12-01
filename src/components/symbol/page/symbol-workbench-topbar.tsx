@@ -52,14 +52,12 @@ export function SymbolWorkbenchTopbar({
   return (
     <>
       <div className="aw-workbench-topbar box-border hidden h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-center gap-2 overflow-hidden bg-[var(--aw-canvas)] px-2 lg:flex">
-        <div className="shrink-0">
-          <GlobalSymbolSearch />
-        </div>
-        {/* Credentials marquee fills mid strip; indices live in the status footer. */}
+        {/* Prompt owns the lead strip; search sits with tools so auth-empty left is not a lone input. */}
         <div className="min-w-0 flex-1 overflow-hidden">
           <MarketCredentialsPrompt inline />
         </div>
         <div className="relative z-10 flex shrink-0 items-center gap-1.5 bg-[var(--aw-canvas)] pl-1.5">
+          <GlobalSymbolSearch />
           <button
             type="button"
             title={t("open")}

@@ -122,20 +122,19 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
             >
               <SiteLogo height={24} variant="compact" />
             </a>
-            <div className="relative z-10 min-w-0 shrink-0">
-              <GlobalSymbolSearch />
-            </div>
-            {/* Credentials marquee fills mid chrome; indices sit in the status footer. */}
+            {/* Prompt leads; search joins tools — avoids orphan search after auth. */}
             <div className="relative z-10 min-w-0 flex-1 overflow-hidden">
               <MarketCredentialsPrompt inline />
             </div>
-            {/* Desktop chrome — always visible; H5 uses 「我的」. */}
-            <div className="relative z-10 hidden shrink-0 items-center bg-[var(--panel)] pl-1 lg:flex">
-              <TopBarActions
-                showMarketStatus={false}
-                showTheme
-                showLanguage
-              />
+            <div className="relative z-10 flex min-w-0 shrink-0 items-center gap-1.5 bg-[var(--panel)] pl-1">
+              <GlobalSymbolSearch />
+              <div className="hidden items-center lg:flex">
+                <TopBarActions
+                  showMarketStatus={false}
+                  showTheme
+                  showLanguage
+                />
+              </div>
             </div>
           </div>
         </header>
