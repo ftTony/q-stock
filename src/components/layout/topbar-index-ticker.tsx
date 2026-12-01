@@ -24,6 +24,7 @@ import type { AssetType } from "@/lib/types";
 const MARKETS: Array<Exclude<AssetType, "crypto">> = ["stock", "hk", "cn"];
 
 const ROTATE_MS = 5_000;
+const SLOTS_PER_MARKET = 3;
 
 /** Tiny caret — color comes from parent (`currentColor` / --up/--down). */
 function IndexMoveIcon({ up }: { up: boolean }) {
@@ -43,7 +44,13 @@ function IndexMoveIcon({ up }: { up: boolean }) {
   );
 }
 
-function IndexChip({ item }: { item: IndexQuote }) {
+function IndexChip({
+  item,
+  dense = false,
+}: {
+  item: IndexQuote;
+  dense?: boolean;
+}) {
   const t = useTranslations("market");
   const mounted = useMounted();
   const pct = item.percentChange;
@@ -76,50 +83,71 @@ function IndexChip({ item }: { item: IndexQuote }) {
   return (
     <Link
       href={`/symbol/${item.assetType}/${item.symbol}`}
-      className="flex h-7 shrink-0 items-center gap-[6px] px-0 transition hover:bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)]"
+      className={`flex h-7 shrink-0 items-center px-0 transition hover:bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] ${
+        dense ? "gap-[2px]" : "gap-[6px]"
+      }`}
       title={fullName}
     >
-      <span className="text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:hidden">
+      <span
+        className={`leading-none tracking-[-0.08px] text-[var(--muted)] ${
+          dense ? "text-[11px] lg:hidden" : "text-[12px] sm:hidden"
+        }`}
+      >
         {shortName}
       </span>
-      <span className="hidden max-w-[7rem] truncate text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:inline">
+      <span
+        className={`hidden max-w-[7rem] truncate leading-none tracking-[-0.08px] text-[var(--muted)] ${
+          dense ? "text-[12px] lg:inline" : "text-[12px] sm:inline"
+        }`}
+      >
         {fullName}
       </span>
       {/* Seed rows are null on SSR; client may already have live prices — wait for mount. */}
       {mounted && item.price != null ? (
         <>
-          <span className="hidden text-[12px] font-semibold leading-none tabular-nums tracking-[-0.12px] text-[var(--foreground)] sm:inline">
+          <span
+            className={`hidden font-semibold leading-none tabular-nums tracking-[-0.12px] text-[var(--foreground)] ${
+              dense ? "text-[12px] lg:inline" : "text-[12px] sm:inline"
+            }`}
+          >
             {formatNumber(item.price, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}
           </span>
           <span
-            className={`inline-flex items-center gap-0.5 text-[12px] font-medium leading-none tabular-nums ${moveClass}`}
+            className={`inline-flex items-center font-medium leading-none tabular-nums ${
+              dense ? "gap-px text-[11px]" : "gap-0.5 text-[12px]"
+            } ${moveClass}`}
           >
             {pct == null ? (
               "—"
             ) : (
               <>
-                {!flat ? <IndexMoveIcon up={up} /> : null}
+                {!flat && !dense ? <IndexMoveIcon up={up} /> : null}
                 {`${up ? "+" : ""}${pct.toFixed(1)}%`}
               </>
             )}
           </span>
         </>
       ) : (
-        <span className="h-3 w-8 animate-pulse rounded-sm bg-[var(--surface-2)] sm:w-14" />
+        <span
+          className={`h-3 animate-pulse rounded-sm bg-[var(--surface-2)] ${
+            dense ? "w-8 lg:w-14" : "w-8 sm:w-14"
+          }`}
+        />
       )}
     </Link>
   );
 }
 
 /** Header ticker: auto-rotate US / HK / CN index triples (WS push + HTTP fallback). */
-export function TopbarIndexTicker() {
+export function TopbarIndexTicker({ dense = false }: { dense?: boolean }) {
   const qc = useQueryClient();
   const isDesktop = useMinWidth(LG_MIN);
-  const [page, setPage] = useState(0);
+  const [tick, setTick] = useState(0);
   const [pollFast, setPollFast] = useState(true);
+  const page = tick % MARKETS.length;
 
   const onWsMessage = useCallback(
     (msg: ServerMessage) => {
@@ -216,25 +244,30 @@ export function TopbarIndexTicker() {
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setPage((p) => (p + 1) % MARKETS.length);
+      setTick((t) => (t + 1) % MARKETS.length);
     }, ROTATE_MS);
     return () => window.clearInterval(id);
   }, []);
 
   const current = bundles[page] ?? bundles[0];
-  const slots = (current?.indices.length
+  const currentSlots = current?.indices.length
     ? current.indices
-    : seedIndexQuotes(current?.assetType ?? "stock")
-  ).slice(0, 3);
+    : seedIndexQuotes(current?.assetType ?? "stock");
+  // H5 and desktop both show three indices per market; only the styling differs.
+  const slots = currentSlots.slice(0, SLOTS_PER_MARKET);
 
   return (
     <div
       key={page}
-      className="flex shrink-0 items-center gap-6 animate-[qtFade_0.35s_ease] sm:min-w-0 sm:gap-8 sm:overflow-hidden"
+      className={`flex shrink-0 items-center animate-[qtFade_0.35s_ease] ${
+        dense
+          ? "gap-1.5 sm:gap-2 lg:gap-8"
+          : "gap-6 sm:gap-8"
+      } sm:min-w-0 sm:overflow-hidden`}
     >
       {slots.map((item) => (
         <div key={item.id} className="shrink-0">
-          <IndexChip item={item} />
+          <IndexChip item={item} dense={dense} />
         </div>
       ))}
     </div>

@@ -9,8 +9,11 @@ import {
 } from "@/components/layout/app-sidebar";
 import { TopBarActions } from "@/components/layout/topbar-actions";
 import { GlobalSymbolSearch } from "@/components/layout/global-symbol-search";
+import { TopbarIndexTicker } from "@/components/layout/topbar-index-ticker";
 import { AppStatusFooter } from "@/components/layout/app-status-footer";
 import { MobileAppTabBar } from "@/components/layout/mobile-app-tab-bar";
+import { MobileMarketCredentialsButton } from "@/components/layout/mobile-market-credentials-button";
+import { MobileLoginStateButton } from "@/components/layout/mobile-login-state-button";
 import { MarketCredentialsPrompt } from "@/components/settings/market-credentials-prompt";
 import { SettingsModalHost } from "@/components/settings/settings-modal-host";
 import { SiteLogo } from "@/components/brand/site-logo";
@@ -64,8 +67,8 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
 
   // H5 tab bar only — never on desktop web; never on symbol (height).
   const showMobileTabBar = !isDesktop && !isSymbol;
-  // H5 symbol: the entire top chrome (logo + indices + creds prompt) is noise
-  // above the quote bar — drop the whole header. Desktop keeps its own topbar.
+  const showMobileIndices = !isDesktop && !isSymbol;
+  // Keep the full H5 symbol chrome hidden; its quote page does not need indices.
   const hideH5SymbolChrome = isSymbol && !isDesktop;
 
   return (
@@ -101,8 +104,8 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         {/*
           Symbol desktop: topbar lives beside 自选 in SymbolWorkbenchTopbar
           so Logo | 自选 | indices share one hairline. H5 symbol drops this
-          header entirely. Do not put overflow-x-hidden on this column —
-          it breaks position:sticky.
+          full header; other H5 pages show indices inside it after the logo.
+          Do not put overflow-x-hidden on this column — it breaks position:sticky.
         */}
         {hideH5SymbolChrome ? null : (
         <header
@@ -113,7 +116,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
           }`}
         >
           <div
-            className={`flex h-full min-h-0 w-full min-w-0 items-center gap-2 sm:gap-3 ${topbarGutterClass}`}
+            className={`flex h-full min-h-0 w-full min-w-0 items-center gap-1.5 sm:gap-3 ${topbarGutterClass}`}
           >
             <a
               href={homeHref}
@@ -122,19 +125,28 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
             >
               <SiteLogo height={24} variant="compact" />
             </a>
-            {/* Prompt leads; search joins tools — avoids orphan search after auth. */}
-            <div className="relative z-10 min-w-0 flex-1 overflow-hidden">
+            {showMobileIndices ? (
+              <>
+                <div className="z-10 flex min-w-0 flex-1 items-center overflow-hidden lg:hidden">
+                  <TopbarIndexTicker dense />
+                </div>
+                <div className="z-10 ml-auto flex shrink-0 items-center gap-1.5 lg:hidden">
+                  <MobileMarketCredentialsButton />
+                  <MobileLoginStateButton />
+                </div>
+              </>
+            ) : null}
+            {/* Search and account tools are desktop-only — H5 keeps logo | index carousel | right actions. */}
+            <div className="relative z-10 hidden min-w-0 flex-1 overflow-hidden lg:block">
               <MarketCredentialsPrompt inline />
             </div>
-            <div className="relative z-10 flex min-w-0 shrink-0 items-center gap-1.5 bg-[var(--panel)] pl-1">
+            <div className="z-10 hidden min-w-0 shrink-0 items-center gap-1.5 bg-[var(--panel)] pl-1 lg:flex">
               <GlobalSymbolSearch />
-              <div className="hidden items-center lg:flex">
-                <TopBarActions
-                  showMarketStatus={false}
-                  showTheme
-                  showLanguage
-                />
-              </div>
+              <TopBarActions
+                showMarketStatus={false}
+                showTheme
+                showLanguage
+              />
             </div>
           </div>
         </header>
@@ -168,7 +180,11 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
           </div>
         </main>
 
-        <AppStatusFooter withMobileTabOffset={showMobileTabBar} />
+        <AppStatusFooter
+          withMobileTabOffset={showMobileTabBar}
+          hideIndicesOnMobile
+          hideOnMobile
+        />
 
         {showMobileTabBar ? <MobileAppTabBar /> : null}
       </div>

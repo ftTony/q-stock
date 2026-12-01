@@ -3,6 +3,7 @@
 import { memo, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { GlobalSymbolSearch } from "@/components/layout/global-symbol-search";
 import { ChangePct, PriceText } from "@/components/market/price";
 import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import {
@@ -285,6 +286,8 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
               : "gap-0.5 sm:gap-1 lg:gap-2"
           }`}
         >
+          {/* H5 only: tap to float search over the price row; desktop keeps its topbar search. */}
+          <GlobalSymbolSearch compactOnMobile className="lg:hidden" />
           {feedStatus ? <SymbolFeedStatus kind={feedStatus} /> : null}
           {onOpenAbout && aboutLabel ? (
             <button

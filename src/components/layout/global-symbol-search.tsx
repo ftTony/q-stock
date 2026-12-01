@@ -44,6 +44,12 @@ type SearchHit = {
 
 type Props = {
   className?: string;
+  /**
+   * H5 symbol quote bar: collapse to a tap-to-open icon.
+   * The floating field is portaled so it can cover the price row despite
+   * the quote bar's overflow-hidden; desktop behaviour is unchanged.
+   */
+  compactOnMobile?: boolean;
 };
 
 type DropdownPos = { top: number; left: number; width: number };
@@ -104,7 +110,10 @@ function SearchResultSkeleton({ rows = 4 }: { rows?: number }) {
  * Compact topbar search — fans out across markets.
  * Dropdown is portaled: workbench topbar uses overflow-hidden + fixed height.
  */
-export function GlobalSymbolSearch({ className = "" }: Props) {
+export function GlobalSymbolSearch({
+  className = "",
+  compactOnMobile = false,
+}: Props) {
   /** Shell client messages omit `symbol` — keep copy on `common`. */
   const t = useTranslations("common");
   const locale = useLocale();
@@ -125,6 +134,8 @@ export function GlobalSymbolSearch({ className = "" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLLabelElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const compactBtnRef = useRef<HTMLButtonElement>(null);
+  const compactFieldRef = useRef<HTMLDivElement>(null);
 
   /** Survive stale Turbopack JSON bundles that predate newly added keys. */
   function msg(
@@ -145,6 +156,8 @@ export function GlobalSymbolSearch({ className = "" }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [pos, setPos] = useState<DropdownPos | null>(null);
+  const [compactOpen, setCompactOpen] = useState(false);
+  const [compactTop, setCompactTop] = useState(0);
   const [watchPendingKey, setWatchPendingKey] = useState<string | null>(null);
 
   const trimmed = q.trim();
@@ -243,15 +256,19 @@ export function GlobalSymbolSearch({ className = "" }: Props) {
   }
 
   const syncPos = useCallback(() => {
-    const el = fieldRef.current;
+    const el = compactOnMobile
+      ? compactFieldRef.current ?? fieldRef.current
+      : fieldRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     setPos({
       top: Math.round(r.bottom + 4),
       left: Math.round(r.left),
-      width: Math.round(Math.max(r.width, 280)),
+      width: Math.round(
+        compactOnMobile ? r.width : Math.max(r.width, 280),
+      ),
     });
-  }, []);
+  }, [compactOnMobile]);
 
   useLayoutEffect(() => {
     if (!showList) {
@@ -276,21 +293,48 @@ export function GlobalSymbolSearch({ className = "" }: Props) {
     setActive(0);
   }, [results]);
 
+  /** H5: collapse the floating field back to its icon and clear the query. */
+  function closeCompact() {
+    setCompactOpen(false);
+    setOpen(false);
+    setQ("");
+  }
+
+  /** H5: float the field over the quote row, aligned to the tapped icon. */
+  function openCompact() {
+    const rect = compactBtnRef.current?.getBoundingClientRect();
+    setCompactTop(rect ? Math.max(0, Math.round(rect.top - 6)) : 0);
+    setCompactOpen(true);
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!compactOpen) return;
+    const id = window.setTimeout(() => fieldRef.current?.querySelector("input")?.focus(), 0);
+    return () => window.clearTimeout(id);
+  }, [compactOpen]);
+
   useEffect(() => {
     function onDoc(e: MouseEvent) {
       const node = e.target as Node;
-      if (wrapRef.current?.contains(node) || menuRef.current?.contains(node)) {
+      if (
+        wrapRef.current?.contains(node) ||
+        menuRef.current?.contains(node) ||
+        compactFieldRef.current?.contains(node)
+      ) {
         return;
       }
       setOpen(false);
+      if (compactOnMobile && compactOpen) closeCompact();
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
+  }, [compactOnMobile, compactOpen]);
 
   function go(assetType: AssetType, symbol: string) {
     setQ("");
     setOpen(false);
+    if (compactOnMobile) setCompactOpen(false);
     router.push(`/symbol/${assetType}/${encodeURIComponent(symbol)}`);
   }
 
@@ -407,78 +451,154 @@ export function GlobalSymbolSearch({ className = "" }: Props) {
         )
       : null;
 
-  return (
-    <div
-      ref={wrapRef}
-      className={`flex min-w-0 items-center ${className}`}
+  const field = (
+    <label
+      ref={fieldRef}
+      className={`relative flex h-7 items-center ${
+        compactOnMobile ? "min-w-0 flex-1" : "w-[12.5rem] sm:w-[14rem] lg:w-[16rem]"
+      }`}
     >
-      <label
-        ref={fieldRef}
-        className="relative flex h-7 w-[12.5rem] items-center sm:w-[14rem] lg:w-[16rem]"
-      >
-        <span className="sr-only">
-          {msg("globalSearchLabel", "globalSearchPlaceholder")}
+      <span className="sr-only">
+        {msg("globalSearchLabel", "globalSearchPlaceholder")}
+      </span>
+      <span className="pointer-events-none absolute left-2 text-[var(--muted)]">
+        <svg
+          className="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+        </svg>
+      </span>
+      <input
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setOpen(false);
+            if (compactOnMobile) closeCompact();
+            return;
+          }
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((i) =>
+              Math.min(i + 1, Math.max(0, results.length - 1)),
+            );
+            return;
+          }
+          if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((i) => Math.max(0, i - 1));
+            return;
+          }
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (busy && results.length === 0) return;
+            const hit = results[active] ?? results[0];
+            if (hit) go(hit.assetType, hit.symbol);
+          }
+        }}
+        placeholder={
+          compactOnMobile && t.has("globalSearchPlaceholderShort")
+            ? t("globalSearchPlaceholderShort")
+            : t("globalSearchPlaceholder")
+        }
+        autoComplete="off"
+        spellCheck={false}
+        role="combobox"
+        aria-busy={busy || undefined}
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        className={`h-7 w-full rounded-none text-[12px] leading-none tracking-[-0.1px] text-[var(--foreground)] outline-none placeholder:text-[var(--muted)] ${
+          compactOnMobile
+            ? "min-w-0 border-0 bg-transparent pl-7 pr-2 focus:bg-transparent"
+            : "border border-[var(--aw-hairline,var(--border))] bg-[var(--aw-parchment,var(--surface-2))] pl-7 pr-8 focus:border-[var(--brand)]/40 focus:bg-[var(--aw-canvas,var(--panel))]"
+        }`}
+      />
+      {busy ? (
+        <span className="pointer-events-none absolute right-2 inline-flex items-center">
+          <SearchSpinner />
         </span>
-        <span className="pointer-events-none absolute left-2 text-[var(--muted)]">
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
+      ) : null}
+    </label>
+  );
+
+  if (compactOnMobile) {
+    return (
+      <>
+        <div ref={wrapRef} className={`flex min-w-0 items-center ${className}`}>
+          <button
+            ref={compactBtnRef}
+            type="button"
+            aria-label={msg("globalSearchLabel", "globalSearchPlaceholder")}
+            title={msg("globalSearchLabel", "globalSearchPlaceholder")}
+            onClick={openCompact}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-[var(--muted)]"
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
-          </svg>
-        </span>
-        <input
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              setOpen(false);
-              return;
-            }
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setActive((i) =>
-                Math.min(i + 1, Math.max(0, results.length - 1)),
-              );
-              return;
-            }
-            if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setActive((i) => Math.max(0, i - 1));
-              return;
-            }
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (busy && results.length === 0) return;
-              const hit = results[active] ?? results[0];
-              if (hit) go(hit.assetType, hit.symbol);
-            }
-          }}
-          placeholder={t("globalSearchPlaceholder")}
-          autoComplete="off"
-          spellCheck={false}
-          role="combobox"
-          aria-busy={busy || undefined}
-          aria-expanded={showList}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          className="h-7 w-full rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--aw-parchment,var(--surface-2))] pl-7 pr-8 text-[12px] leading-none tracking-[-0.1px] text-[var(--foreground)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--brand)]/40 focus:bg-[var(--aw-canvas,var(--panel))]"
-        />
-        {busy ? (
-          <span className="pointer-events-none absolute right-2 inline-flex items-center">
-            <SearchSpinner />
-          </span>
-        ) : null}
-      </label>
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        {mounted && compactOpen
+          ? createPortal(
+              <div
+                ref={compactFieldRef}
+                style={{ top: compactTop }}
+                className="qt-portal-shell fixed inset-x-1.5 z-[85] flex items-center rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--aw-canvas,var(--panel))] shadow-[0_6px_20px_rgba(0,0,0,0.12)]"
+              >
+                {field}
+                <span
+                  aria-hidden
+                  className="h-4 w-px shrink-0 bg-[var(--aw-hairline,var(--border))]"
+                />
+                <button
+                  type="button"
+                  aria-label={t("close")}
+                  title={t("close")}
+                  onClick={closeCompact}
+                  className="inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-none text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+                >
+                  <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden
+                  >
+                    <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                  </svg>
+                </button>
+              </div>,
+              document.body,
+            )
+          : null}
+        {list}
+      </>
+    );
+  }
+
+  return (
+    <div ref={wrapRef} className={`flex min-w-0 items-center ${className}`}>
+      {field}
       {list}
     </div>
   );

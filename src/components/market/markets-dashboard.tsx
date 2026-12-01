@@ -22,6 +22,7 @@ import {
   useMarketSentiment,
 } from "@/hooks/query/use-market";
 import { useMobileDeferredReady } from "@/hooks/use-mobile-deferred-ready";
+import { useMounted } from "@/hooks/use-mounted";
 import type { MarketsFirstScreen } from "@/lib/market/markets-first-screen";
 import { formatTime } from "@/lib/format-number";
 import type { AssetType } from "@/lib/types";
@@ -157,6 +158,9 @@ export default function MarketsDashboard({
     (a) => a.status === "active",
   ).length;
 
+  // Query dataUpdatedAt is set with Date.now(); it differs between SSR and the
+  // client fetch, so the "updated at" text must wait for mount to hydrate.
+  const mounted = useMounted();
   const loading = boardsQuery.isLoading && !boardsQuery.data;
   const error =
     boardsQuery.error instanceof Error
@@ -275,11 +279,13 @@ export default function MarketsDashboard({
             {sectionTitle}
           </h2>
           <span className="text-xs text-[var(--muted)]">
-            {loading
-              ? tCommon("loading")
-              : updatedAt
-                ? `${t("updated")} ${formatTime(updatedAt)}`
-                : ""}
+            {!mounted
+              ? ""
+              : loading
+                ? tCommon("loading")
+                : updatedAt
+                  ? `${t("updated")} ${formatTime(updatedAt)}`
+                  : ""}
           </span>
         </div>
 

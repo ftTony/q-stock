@@ -27,10 +27,17 @@ const PROVIDER_I18N: Record<ProviderId, string> = {
 
 type Props = {
   withMobileTabOffset?: boolean;
+  hideIndicesOnMobile?: boolean;
+  /** H5 drops the whole status strip; desktop footer is untouched. */
+  hideOnMobile?: boolean;
 };
 
-/** Status foot: session + indices + data source — denser than primary topbar. */
-export function AppStatusFooter({ withMobileTabOffset = false }: Props) {
+/** Status foot: session + optional indices + data source. */
+export function AppStatusFooter({
+  withMobileTabOffset = false,
+  hideIndicesOnMobile = false,
+  hideOnMobile = false,
+}: Props) {
   const t = useTranslations("common");
   const { status: sessionStatus } = useSession();
   const health = useHealth(sessionStatus !== "loading");
@@ -56,6 +63,9 @@ export function AppStatusFooter({ withMobileTabOffset = false }: Props) {
     labels.length > 0 ? `${t("dataSource")}: ${labels.join(" · ")}` : "";
 
   const mobileBottom = withMobileTabOffset && !isDesktop;
+  const showIndices = !hideIndicesOnMobile || isDesktop;
+
+  if (hideOnMobile && !isDesktop) return null;
 
   return (
     <footer
@@ -70,9 +80,11 @@ export function AppStatusFooter({ withMobileTabOffset = false }: Props) {
         className="hidden h-3 w-px shrink-0 bg-[var(--border)] sm:block"
         aria-hidden
       />
-      <div className="min-w-0 flex-1 overflow-hidden">
-        <TopbarIndexTicker />
-      </div>
+      {showIndices ? (
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <TopbarIndexTicker />
+        </div>
+      ) : null}
       {labels.length > 0 ? (
         <p
           className="hidden max-w-[40%] shrink-0 truncate text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:block"
