@@ -1,8 +1,8 @@
-import { formatNumber } from "@/lib/format-number";
+import { formatCompactAmount, formatNumber } from "@/lib/format-number";
 
-export function fmtPx(n: number | null | undefined) {
+export function fmtPx(n: number | null | undefined, locale?: string) {
   if (n == null || !(n > 0)) return "—";
-  return formatNumber(n, { maximumFractionDigits: 3 });
+  return formatNumber(n, { locale, maximumFractionDigits: 3 });
 }
 
 /** Normalize provider IV (decimal or percent) to percent units. */
@@ -10,23 +10,22 @@ export function ivToPct(iv: number): number {
   return iv > 2 ? iv : iv * 100;
 }
 
-export function fmtIv(iv: number | null | undefined) {
+export function fmtIv(iv: number | null | undefined, locale?: string) {
   if (iv == null || !(iv > 0)) return null;
-  return formatNumber(ivToPct(iv), { maximumFractionDigits: 1 });
+  return formatNumber(ivToPct(iv), { locale, maximumFractionDigits: 1 });
 }
 
 /**
- * Chain header contract counts — zh uses 万 (e.g. 99.55万) to match desk UIs.
+ * Chain header contract counts — locale compact units (万 / K…).
  */
 export function fmtContractCount(n: number, locale?: string) {
-  if (!(n > 0)) return formatNumber(0, { maximumFractionDigits: 0 });
-  if (locale?.startsWith("zh") && n >= 10_000) {
-    return `${formatNumber(n / 10_000, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}万`;
+  if (!(n > 0)) {
+    return formatNumber(0, { locale, maximumFractionDigits: 0 });
   }
-  return formatNumber(n, { maximumFractionDigits: 0 });
+  if (n >= 1_000) {
+    return formatCompactAmount(n, { locale, maximumFractionDigits: 2 });
+  }
+  return formatNumber(n, { locale, maximumFractionDigits: 0 });
 }
 
 export function fmtGreek(n: number | null) {

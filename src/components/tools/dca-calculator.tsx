@@ -1,9 +1,10 @@
 "use client";
 
+import { useFormatToolNumber } from "@/lib/use-number-format";
+
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { formatToolNumber } from "@/lib/tools/catalog";
 import {
   DCA_EXAMPLE,
   calcDca,
@@ -20,6 +21,7 @@ function num(v: string, fallback = 0) {
 
 export function DcaCalculator() {
   const t = useTranslations("tools");
+  const formatToolNumber = useFormatToolNumber();
   const [form, setForm] = useState<DcaInput>(DCA_EXAMPLE);
   const result = useMemo(() => calcDca(form), [form]);
 

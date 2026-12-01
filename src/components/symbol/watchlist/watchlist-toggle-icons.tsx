@@ -2,16 +2,17 @@
 
 const SW = 1.65;
 
-/** Expanded → collapse: square + arrow left. */
+/** Expanded → collapse: square + arrow left (white fill, edge-tight for align). */
 export function IconWatchlistCollapse({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
       <rect
-        x="4.5"
-        y="4.5"
-        width="15"
-        height="15"
-        rx="2"
+        x="3"
+        y="3"
+        width="18"
+        height="18"
+        rx="1"
+        fill="var(--panel, #fff)"
         stroke="currentColor"
         strokeWidth={SW}
       />

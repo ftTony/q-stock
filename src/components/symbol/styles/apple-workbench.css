@@ -171,16 +171,8 @@
   pointer-events: none;
 }
 
-.aw-side-icon-rule {
-  display: block;
-  flex-shrink: 0;
-  margin: 4px auto;
-  height: 1px;
-  width: 18px;
-  background: var(--aw-hairline, var(--border));
-}
-
 .aw-side-icon-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -198,6 +190,19 @@
     opacity 0.12s ease,
     color 0.12s ease,
     background 0.12s ease;
+}
+
+/* Rule sits in the parent gap — must not be a flex item or pitch breaks. */
+.aw-side-icon-btn[data-rule-before="true"]::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--aw-side-icon-gap, 8px) / -2);
+  left: 50%;
+  width: 18px;
+  height: 1px;
+  transform: translate(-50%, -50%);
+  background: var(--aw-hairline, var(--border));
+  pointer-events: none;
 }
 
 .aw-side-icon-btn > svg {
@@ -227,21 +232,27 @@ html.aw-rail-resizing {
   user-select: none !important;
 }
 
+/* One horizontal inset for head title/actions ↔ cols/rows. */
+.aw-watchlist-pane {
+  --aw-wl-pad-x: 10px;
+}
+
 /* Watchlist columns — header row matches .aw-chart-toolbar (36px / 12px) */
 .aw-watchlist-cols,
 .aw-watchlist-row {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 0.85fr);
+  box-sizing: border-box;
+  padding-left: var(--aw-wl-pad-x);
+  padding-right: var(--aw-wl-pad-x);
 }
 
 .aw-watchlist-row {
   min-height: 44px;
-  box-sizing: border-box;
 }
 
 /* Match QuoteBar (not chart toolbar) — cols sit beside the quote strip. */
 .aw-watchlist-cols {
-  box-sizing: border-box;
   height: var(--wb-topbar-h, 40px);
   min-height: var(--wb-topbar-h, 40px);
   max-height: var(--wb-topbar-h, 40px);
@@ -264,11 +275,69 @@ html.aw-rail-resizing {
 /* Shared strip with workbench topbar — one hairline across 自选 | 指数. */
 .aw-watchlist-head {
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   height: var(--wb-topbar-h, 40px);
   min-height: var(--wb-topbar-h, 40px);
   max-height: var(--wb-topbar-h, 40px);
+  /* Same inset as .aw-watchlist-cols / .aw-watchlist-row */
+  padding-left: var(--aw-wl-pad-x, 10px);
+  padding-right: var(--aw-wl-pad-x, 10px);
   /* Flex min-size:auto can grow past max-height; clamp so borders stay level. */
   overflow: hidden;
+  /* Mobile / fallback — desktop paints via .aw-symbol-shell::after. */
+  border-bottom: 1px solid var(--aw-hairline, var(--border));
+}
+
+.aw-workbench-topbar {
+  border-bottom: 1px solid var(--aw-hairline, var(--border));
+}
+
+/* Desktop: shell ::after paints the shared hairline (see globals.css). */
+@media (min-width: 1024px) {
+  .wb-shell[data-page="symbol"] .aw-watchlist-head,
+  .wb-shell[data-page="symbol"] .aw-workbench-topbar {
+    border-bottom-color: transparent;
+  }
+}
+
+.aw-watchlist-head-main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+/* Title 「自选」 vs first group chip — keep a clear hairline gap. */
+.aw-watchlist-head-main > .aw-watchlist-title {
+  margin-right: 6px;
+}
+
+.aw-watchlist-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Match glyph box to sort-arrow column — no 26px empty hit padding. */
+.aw-watchlist-head-actions .aw-watchlist-collapse-btn {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+.aw-watchlist-head-actions .aw-watchlist-collapse-btn:hover {
+  background: transparent;
+  color: var(--aw-ink, var(--foreground));
+}
+.aw-watchlist-head-actions .aw-watchlist-collapse-btn svg {
+  display: block;
+  width: 16px;
+  height: 16px;
 }
 
 /* Section title only — no border/bg/padding that reads as a control. */
@@ -402,6 +471,7 @@ html.aw-rail-resizing {
   }
   /* Icon dock: grid column beside chart (aligned with chart toolbar). */
   .aw-workbench-grid > .aw-side-icon-rail {
+    --aw-side-icon-gap: 8px;
     display: flex;
     position: relative;
     top: auto;
@@ -414,10 +484,17 @@ html.aw-rail-resizing {
     overflow: visible;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    /* Equal pitch between every icon (rules are absolute, not flex items). */
+    gap: var(--aw-side-icon-gap);
     padding: 8px 0 12px;
     border-left: 1px solid var(--aw-hairline, var(--border));
     background: var(--aw-canvas);
+  }
+
+  /* Tooltip wrappers are the flex items — lock to the 40px hit target. */
+  .aw-workbench-grid > .aw-side-icon-rail > * {
+    flex: 0 0 auto;
+    width: 40px;
   }
 
   /* Stack layout: chart above, resizable bottom tab panel. */

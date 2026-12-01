@@ -153,54 +153,52 @@ export function SymbolSideIconRail({
   const t = useTranslations("symbol");
   const items = showNews ? ITEMS : ITEMS.filter((item) => item.id !== "news");
 
+  const firstToolId = items[0]?.id;
+
   return (
     <nav aria-label={t("sideDock")} className="aw-side-icon-rail">
       {onToggleRail ? (
-        <>
-          <NavIconTooltip
-            label={railOpen ? t("railCollapse") : t("railExpand")}
-            side="left"
+        <NavIconTooltip
+          label={railOpen ? t("railCollapse") : t("railExpand")}
+          side="left"
+        >
+          <button
+            type="button"
+            aria-label={railOpen ? t("railCollapse") : t("railExpand")}
+            aria-pressed={railOpen}
+            onClick={onToggleRail}
+            data-rail-toggle="true"
+            className="aw-side-icon-btn"
           >
-            <button
-              type="button"
-              aria-label={railOpen ? t("railCollapse") : t("railExpand")}
-              aria-pressed={railOpen}
-              onClick={onToggleRail}
-              data-rail-toggle="true"
-              className="aw-side-icon-btn hidden lg:inline-flex"
-            >
-              {railOpen ? (
-                <IconRailCollapse className={glyph} />
-              ) : (
-                <IconRailExpand className={glyph} />
-              )}
-            </button>
-          </NavIconTooltip>
-          <span aria-hidden className="aw-side-icon-rule hidden lg:block" />
-        </>
+            {railOpen ? (
+              <IconRailCollapse className={glyph} />
+            ) : (
+              <IconRailExpand className={glyph} />
+            )}
+          </button>
+        </NavIconTooltip>
       ) : null}
       {items.map((item) => {
         const selected = active === item.id;
         const Icon = ICONS[item.id];
+        const ruleBefore =
+          (onToggleRail && item.id === firstToolId) ||
+          (item.ruleBefore && showNews);
         return (
-          <div key={item.id} className="contents">
-            {item.ruleBefore && showNews ? (
-              <span aria-hidden className="aw-side-icon-rule" />
-            ) : null}
-            <NavIconTooltip label={t(item.labelKey)} side="left">
-              <button
-                type="button"
-                aria-label={t(item.labelKey)}
-                aria-pressed={selected}
-                data-active={selected}
-                data-tour={item.id === "trade" ? "rail-order" : undefined}
-                onClick={() => onSelect(item.id)}
-                className="aw-side-icon-btn"
-              >
-                <Icon className={glyph} />
-              </button>
-            </NavIconTooltip>
-          </div>
+          <NavIconTooltip key={item.id} label={t(item.labelKey)} side="left">
+            <button
+              type="button"
+              aria-label={t(item.labelKey)}
+              aria-pressed={selected}
+              data-active={selected}
+              data-rule-before={ruleBefore ? "true" : undefined}
+              data-tour={item.id === "trade" ? "rail-order" : undefined}
+              onClick={() => onSelect(item.id)}
+              className="aw-side-icon-btn"
+            >
+              <Icon className={glyph} />
+            </button>
+          </NavIconTooltip>
         );
       })}
     </nav>

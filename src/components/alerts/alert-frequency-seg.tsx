@@ -34,7 +34,7 @@ export function AlertFrequencySeg({
       <div
         role="radiogroup"
         aria-label={t("frequency")}
-        className="grid grid-cols-3 gap-px overflow-hidden rounded-sm border border-[var(--border)] bg-[var(--border)]"
+        className="grid grid-cols-3 gap-px overflow-hidden rounded-none border border-[var(--border)] bg-[var(--border)]"
       >
         {OPTIONS.map((id) => {
           const selected = value === id;

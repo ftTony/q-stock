@@ -157,10 +157,6 @@ export function MarketCredentialsPrompt({
         aria-label={`${title}. ${body}`}
         className="flex min-w-0 max-w-full items-center justify-end gap-1.5 overflow-hidden pl-1 sm:gap-2.5 sm:pl-2 md:justify-start"
       >
-        {/*
-          Do NOT set w-full here — as a flex sibling of the index ticker it
-          would claim 100% width and collapse the indices to zero.
-        */}
         <div className="hidden min-w-0 flex-1 overflow-hidden md:block">
           {marquee}
         </div>

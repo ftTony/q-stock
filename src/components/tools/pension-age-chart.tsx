@@ -1,6 +1,8 @@
 "use client";
 
-import { formatToolNumber } from "@/lib/tools/catalog";
+import { formatCompactAmount } from "@/lib/format-number";
+import { useFormatToolNumber } from "@/lib/use-number-format";
+import { useLocale } from "next-intl";
 
 type Row = { age: number; monthly: number };
 
@@ -19,6 +21,8 @@ export function PensionAgeChart({
   monthlyLabel: string;
   ageLabel: string;
 }) {
+  const locale = useLocale();
+  const formatToolNumber = useFormatToolNumber();
   const w = 560;
   const h = 210;
   const padL = 52;
@@ -64,7 +68,7 @@ export function PensionAgeChart({
                 className="fill-[var(--muted)]"
                 fontSize={10}
               >
-                {compact(v)}
+                {compact(v, locale)}
               </text>
             </g>
           );
@@ -105,8 +109,6 @@ export function PensionAgeChart({
   );
 }
 
-function compact(v: number) {
-  if (v >= 10_000) return `${Math.round(v / 1000)}k`;
-  if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
-  return formatToolNumber(v, 0);
+function compact(v: number, locale: string) {
+  return formatCompactAmount(v, { locale, maximumFractionDigits: 1 });
 }

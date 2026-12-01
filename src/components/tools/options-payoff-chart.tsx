@@ -1,6 +1,8 @@
 "use client";
 
-import { formatToolNumber } from "@/lib/tools/catalog";
+import { formatCompactAmount } from "@/lib/format-number";
+import { useFormatToolNumber } from "@/lib/use-number-format";
+import { useLocale } from "next-intl";
 
 export type PayoffChartPoint = {
   underlying: number;
@@ -29,6 +31,8 @@ export function OptionsPayoffChart({
   legendSpot,
   legendBreakeven,
 }: Props) {
+  const locale = useLocale();
+  const formatToolNumber = useFormatToolNumber();
   const w = 560;
   const h = 240;
   const padL = 56;
@@ -96,7 +100,7 @@ export function OptionsPayoffChart({
               className="fill-[var(--muted)]"
               fontSize={10}
             >
-              {compactPnl(v)}
+              {compactPnl(v, locale)}
             </text>
           </g>
         ))}
@@ -208,11 +212,6 @@ function uniqueSorted(values: number[]) {
   );
 }
 
-function compactPnl(v: number) {
-  const abs = Math.abs(v);
-  const sign = v < 0 ? "-" : "";
-  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(1)}M`;
-  if (abs >= 10_000) return `${sign}${Math.round(abs / 1000)}k`;
-  if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}k`;
-  return formatToolNumber(v);
+function compactPnl(v: number, locale: string) {
+  return formatCompactAmount(v, { locale, maximumFractionDigits: 1 });
 }

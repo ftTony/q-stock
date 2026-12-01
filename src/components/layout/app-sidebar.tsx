@@ -91,7 +91,7 @@ function RailItem({
   /** Spotlight tour target. */
   tourId?: string;
 }) {
-  const className = `flex h-10 w-10 items-center justify-center rounded-none transition ${
+  const className = `flex h-8 w-8 items-center justify-center rounded-none transition ${
     active
       ? "bg-[var(--sidebar-active)] text-[var(--brand-text)]"
       : "text-[color-mix(in_srgb,var(--muted)_88%,transparent)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--foreground)]"
@@ -174,14 +174,19 @@ export function AppSidebar({ onNavigate }: Props) {
 
   return (
     <aside className="flex h-full w-full flex-col border-r border-[var(--border)] bg-[var(--sidebar)]">
-      {/* Same box as main `<header>`: h-[var(--wb-topbar-h)] + border-b (border-box). */}
-      <div className="box-border flex h-[var(--wb-topbar-h,40px)] shrink-0 items-center justify-center border-b border-[var(--border)]">
+      {/* Same 40px box as symbol shell hairline — border painted by ::after so
+          the T-junction with main content does not double-draw a step. */}
+      <div className="relative box-border flex h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-center justify-center overflow-hidden">
         <a href={homeHref} className="relative z-10" aria-label={t("markets")}>
           <SiteLogo height={22} priority variant="mark" />
         </a>
+        <span
+          aria-hidden
+          className="wb-sidebar-hairline pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[var(--border)]"
+        />
       </div>
 
-      <nav className="qt-scroll flex flex-1 flex-col items-center gap-1.5 overflow-y-auto px-1.5 py-3">
+      <nav className="qt-scroll flex flex-1 flex-col items-center gap-2 overflow-y-auto px-1.5 py-3">
         <RailItem
           href={homeHref}
           active={isHome}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
+  useDateTimeFormatter,
   useMoneyFormatter,
   useNumberFormatter,
 } from "@/lib/use-number-format";
@@ -245,6 +246,7 @@ export function TradeDeskFills({
   const t = useTranslations("trading");
   const money = useMoneyFormatter();
   const fmt = useNumberFormatter();
+  const formatDateTime = useDateTimeFormatter();
   if (fills.length === 0) {
     return (
       <Empty
@@ -290,9 +292,7 @@ export function TradeDeskFills({
                 {o.filledPrice != null ? `$${money(o.filledPrice)}` : "—"}
               </td>
               <td className={`${td} pr-0 text-[var(--muted)]`}>
-                {o.filledAt
-                  ? new Date(o.filledAt).toLocaleString()
-                  : "—"}
+                {o.filledAt ? formatDateTime(o.filledAt) : "—"}
               </td>
             </tr>
           ))}

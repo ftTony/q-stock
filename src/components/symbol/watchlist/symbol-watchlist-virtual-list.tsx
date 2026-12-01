@@ -96,7 +96,7 @@ const WatchlistRow = memo(function WatchlistRow({
         e.stopPropagation();
         onContextMenu?.(e, row);
       }}
-      className="aw-watchlist-row grid h-full items-center gap-x-1 px-2 transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))]"
+      className="aw-watchlist-row grid h-full items-center gap-x-1 transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))]"
       style={{
         ...style,
         ...(active

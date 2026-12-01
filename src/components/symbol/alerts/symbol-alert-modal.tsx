@@ -155,7 +155,7 @@ export function SymbolAlertModal({
         role="dialog"
         aria-modal="true"
         aria-label={t("forSymbol", { symbol: sym })}
-        className="relative z-10 flex w-full max-w-[22rem] flex-col overflow-hidden rounded-none border border-[var(--border)] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)]"
+        className="settings-ui relative z-10 flex w-full max-w-[22rem] flex-col overflow-hidden rounded-none border border-[var(--border)] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)]"
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
           <h2 className="min-w-0 truncate text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
@@ -164,7 +164,7 @@ export function SymbolAlertModal({
           <button
             type="button"
             onClick={onClose}
-            className="qt-btn qt-btn-ghost inline-flex h-8 w-8 shrink-0 items-center justify-center text-[var(--muted)]"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center border-0 bg-transparent text-[var(--muted)] transition hover:text-[var(--foreground)]"
             aria-label={tCommon("close")}
           >
             <svg
@@ -299,7 +299,7 @@ export function SymbolAlertModal({
                 type="submit"
                 loading={createAlert.isPending}
                 loadingLabel={tCommon("loading")}
-                className="qt-btn qt-btn-primary h-9 w-full text-[13px]"
+                className="qt-btn-primary alert-modal-submit mt-4 w-full text-[14px] font-medium"
               >
                 {t("create")}
               </SubmitButton>

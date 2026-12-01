@@ -21,7 +21,7 @@ import {
 } from "@/components/market/price";
 import { PanelSkeleton } from "@/components/ui/panel-skeleton";
 import { Spinner } from "@/components/ui/submit-button";
-import { formatNumber } from "@/lib/format-number";
+import { formatCompactAmount, formatNumber } from "@/lib/format-number";
 import type {
   IndexConstituent,
   IndexConstituentsPage,
@@ -233,24 +233,15 @@ function HeaderCell({
   );
 }
 
-/** Futu-style compact volume/turnover: 万/亿 in zh, K/M/B otherwise. */
+/** Compact volume/turnover — locale units via formatCompactAmount. */
 function fmtCompact(n: number | undefined, locale: string): string {
-  if (n == null || !Number.isFinite(n) || n <= 0) return "—";
-  const abs = Math.abs(n);
-  if (locale.startsWith("zh")) {
-    if (abs >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
-    if (abs >= 1e4) return `${(n / 1e4).toFixed(2)}万`;
-    return formatNumber(n, { maximumFractionDigits: 0 });
-  }
-  if (abs >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
-  return formatNumber(n, { maximumFractionDigits: 0 });
+  return formatCompactAmount(n, { locale, positiveOnly: true });
 }
 
-function fmtNum(n: number | undefined, digits = 2): string {
+function fmtNum(n: number | undefined, locale: string, digits = 2): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return formatNumber(n, {
+    locale,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -880,20 +871,20 @@ export function SymbolIndexConstituentsPanel({
       id: "volumeRatio",
       key: "volumeRatio",
       label: t("constituentsColVolumeRatio"),
-      render: (row) => fmtNum(row.volumeRatio),
+      render: (row) => fmtNum(row.volumeRatio, locale),
     },
     {
       id: "peTtm",
       key: "peTtm",
       label: t("peTtm"),
       render: (row) =>
-        row.peTtm && row.peTtm > 0 ? fmtNum(row.peTtm) : "—",
+        row.peTtm && row.peTtm > 0 ? fmtNum(row.peTtm, locale) : "—",
     },
     {
       id: "pb",
       key: "pb",
       label: t("pbRatio"),
-      render: (row) => (row.pb && row.pb > 0 ? fmtNum(row.pb) : "—"),
+      render: (row) => (row.pb && row.pb > 0 ? fmtNum(row.pb, locale) : "—"),
     },
     {
       id: "dividendYieldTtm",
@@ -905,7 +896,7 @@ export function SymbolIndexConstituentsPanel({
       id: "dividendTtm",
       key: "dividendTtm",
       label: t("constituentsColDividend"),
-      render: (row) => fmtNum(row.dividendTtm),
+      render: (row) => fmtNum(row.dividendTtm, locale),
     },
     {
       id: "payoutRatio",
@@ -929,37 +920,37 @@ export function SymbolIndexConstituentsPanel({
       id: "open",
       key: "open",
       label: t("open"),
-      render: (row) => fmtNum(row.open),
+      render: (row) => fmtNum(row.open, locale),
     },
     {
       id: "prevClose",
       key: "prevClose",
       label: t("constituentsColPrevClose"),
-      render: (row) => fmtNum(row.prevClose),
+      render: (row) => fmtNum(row.prevClose, locale),
     },
     {
       id: "high",
       key: "high",
       label: t("high"),
-      render: (row) => fmtNum(row.high),
+      render: (row) => fmtNum(row.high, locale),
     },
     {
       id: "low",
       key: "low",
       label: t("low"),
-      render: (row) => fmtNum(row.low),
+      render: (row) => fmtNum(row.low, locale),
     },
     {
       id: "bid",
       key: "bid",
       label: t("bid"),
-      render: (row) => fmtNum(row.bid),
+      render: (row) => fmtNum(row.bid, locale),
     },
     {
       id: "ask",
       key: "ask",
       label: t("ask"),
-      render: (row) => fmtNum(row.ask),
+      render: (row) => fmtNum(row.ask, locale),
     },
     {
       id: "bidVol",

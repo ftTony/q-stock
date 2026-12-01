@@ -23,7 +23,6 @@ import {
 } from "@/hooks/query/use-market";
 import { useMobileDeferredReady } from "@/hooks/use-mobile-deferred-ready";
 import type { MarketsFirstScreen } from "@/lib/market/markets-first-screen";
-import { useSymbolSearch } from "@/hooks/query/use-symbol-search";
 import { formatTime } from "@/lib/format-number";
 import type { AssetType } from "@/lib/types";
 
@@ -94,8 +93,6 @@ export default function MarketsDashboard({
           : "stock";
 
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [q, setQ] = useState("");
-  const [debouncedQ, setDebouncedQ] = useState("");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<ToastTone>("success");
   const [toastKey, setToastKey] = useState(0);
@@ -131,16 +128,9 @@ export default function MarketsDashboard({
   const watchlistQuery = useWatchlist({ enabled: signedIn });
   const addWatch = useAddWatchlistItem();
   const removeWatch = useRemoveWatchlistItem();
-  const searchQuery = useSymbolSearch(debouncedQ, tab);
-
   useEffect(() => {
     setTab(initialTab);
   }, [initialTab]);
-
-  useEffect(() => {
-    const handle = setTimeout(() => setDebouncedQ(q), 250);
-    return () => clearTimeout(handle);
-  }, [q]);
 
   const boards: Boards = useMemo(() => {
     const raw = boardsQuery.data?.boards;
@@ -161,7 +151,6 @@ export default function MarketsDashboard({
     );
   }, [signedIn, watchlistQuery.data]);
 
-  const results = !q.trim() ? [] : (searchQuery.data?.results ?? []);
   const news = (newsQuery.data?.news ?? []).slice(0, 4);
   const sentiment = sentimentQuery.data?.market ?? null;
   const alertCount = (alertsQuery.data?.alerts ?? []).filter(
@@ -240,13 +229,7 @@ export default function MarketsDashboard({
         tone={toastTone}
         onDismiss={() => setToastMsg(null)}
       />
-      <MarketsHeaderToolbar
-        tab={tab}
-        q={q}
-        results={results}
-        onTabChange={setTab}
-        onQueryChange={setQ}
-      />
+      <MarketsHeaderToolbar tab={tab} onTabChange={setTab} />
 
       <MarketsKpiStrip
         items={[

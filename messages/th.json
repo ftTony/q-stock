@@ -1249,7 +1249,16 @@
     "providerOkx": "OKX",
     "close": "ปิด",
     "watchAdded": "Added to watchlist",
-    "watchRemoved": "Removed from watchlist"
+    "watchRemoved": "Removed from watchlist",
+    "providerFuyao": "Fuyao",
+    "globalSearchRegion": "Market",
+    "globalSearchPlaceholder": "Symbol or name (e.g. NVDA / Nvidia)…",
+    "globalSearchLabel": "Search symbols",
+    "globalSearchEmpty": "No matching symbols",
+    "globalSearchSearching": "Searching…",
+    "globalSearchUpdating": "Updating results…",
+    "watchlistAdd": "Add to watchlist",
+    "watchlistIn": "In watchlist"
   },
   "about": {
     "title": "เกี่ยวกับผู้พัฒนา",
@@ -2797,8 +2806,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "ตั้งค่า",
-    "title": "ตั้งค่าเวิร์กเบนช์",
+    "open": "ตั้งค่าแพลตฟอร์ม",
+    "title": "ตั้งค่าแพลตฟอร์ม",
     "close": "ปิด",
     "tradingPanel": "เลย์เอาต์โต๊ะทำงาน",
     "presetSide": "ซ้าย-ขวา",
@@ -2827,7 +2836,7 @@
     "tabMarket": "ตลาด",
     "tabLayout": "Layout",
     "tabChart": "ตั้งค่าชาร์ต",
-    "chartSettingsHint": "จุดซื้อขาย เหตุการณ์บริษัท ชั่วโมงขยาย และการปรับราคา",
+    "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust.",
     "chartSettingsReset": "รีเซ็ตเป็นค่าเริ่มต้น"
   },
   "lab": {

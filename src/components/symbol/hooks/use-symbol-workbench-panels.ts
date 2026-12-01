@@ -116,10 +116,11 @@ export function useSymbolWorkbenchPanels({
     let idleId: number | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const warm = () => warmDock();
+    // After chart/candles — dock chunk must not race first paint I/O.
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, { timeout: 3000 });
+      idleId = window.requestIdleCallback(warm, { timeout: 4500 });
     } else {
-      timeoutId = setTimeout(warm, 1500);
+      timeoutId = setTimeout(warm, 2800);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {

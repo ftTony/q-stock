@@ -1,28 +1,21 @@
 "use client";
 
 import { Link } from "@/i18n/routing";
+import {
+  formatCompactAmount,
+  formatPrice as formatPriceLocale,
+} from "@/lib/format-number";
 import type { IndustryHeatCell } from "@/lib/market/providers/longbridge-industry";
 import type { AssetType } from "@/lib/types";
 
 function formatVolume(n: number, locale: string): string {
-  const abs = Math.abs(n);
-  const zh = locale.startsWith("zh");
-  if (zh) {
-    if (abs >= 1e8) return `${(n / 1e8).toFixed(2)} 亿`;
-    if (abs >= 1e4) return `${(n / 1e4).toFixed(2)} 万`;
-    return n.toLocaleString("zh-CN", { maximumFractionDigits: 0 });
-  }
-  if (abs >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${(n / 1e3).toFixed(2)}K`;
-  return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  return formatCompactAmount(n, { locale, empty: "—" });
 }
 
-function formatPrice(n: number): string {
+function formatPrice(n: number, locale: string): string {
   if (!Number.isFinite(n)) return "—";
-  if (n >= 1000) return n.toFixed(2);
-  if (n >= 1) return n.toFixed(3);
-  return n.toFixed(4);
+  const digits = n >= 1000 ? 2 : n >= 1 ? 3 : 4;
+  return formatPriceLocale(n, digits, { locale });
 }
 
 function pctClass(pct: number): string {
@@ -136,7 +129,7 @@ export function IndustryHeatmapTooltip({
                 {s.name}
               </Link>
               <span className="text-right tabular-nums text-[var(--fg)]">
-                {formatPrice(s.price)}
+                {formatPrice(s.price, locale)}
               </span>
               <span
                 className={`text-right font-medium tabular-nums ${pctClass(s.percentChange)}`}

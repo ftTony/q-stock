@@ -141,7 +141,7 @@ export function SymbolWatchlistGroupTabs({
     <div
       className={`flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden ${className}`}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden">
+      <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
         {visible.map((tab) => (
           <button
             key={tab.key}

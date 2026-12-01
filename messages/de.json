@@ -1249,7 +1249,16 @@
     "providerOkx": "OKX",
     "close": "Schließen",
     "watchAdded": "Added to watchlist",
-    "watchRemoved": "Removed from watchlist"
+    "watchRemoved": "Removed from watchlist",
+    "providerFuyao": "Fuyao",
+    "globalSearchRegion": "Market",
+    "globalSearchPlaceholder": "Symbol or name (e.g. NVDA / Nvidia)…",
+    "globalSearchLabel": "Search symbols",
+    "globalSearchEmpty": "No matching symbols",
+    "globalSearchSearching": "Searching…",
+    "globalSearchUpdating": "Updating results…",
+    "watchlistAdd": "Add to watchlist",
+    "watchlistIn": "In watchlist"
   },
   "about": {
     "title": "Über den Autor",
@@ -2797,8 +2806,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "Einstellungen",
-    "title": "Workbench-Einstellungen",
+    "open": "Plattformeinstellungen",
+    "title": "Plattformeinstellungen",
     "close": "Schließen",
     "tradingPanel": "Workbench-Layout",
     "presetSide": "Nebeneinander",
@@ -2827,7 +2836,7 @@
     "tabMarket": "Markt",
     "tabLayout": "Layout",
     "tabChart": "Chart",
-    "chartSettingsHint": "Trade-Marker, Unternehmensereignisse, Extended Hours und Kursbereinigung.",
+    "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust.",
     "chartSettingsReset": "Zurücksetzen"
   },
   "lab": {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getLocale } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { searchSymbols } from "@/lib/market";
 import { withUserMarket } from "@/lib/market/with-user-market";
@@ -11,7 +12,9 @@ export async function GET(req: Request) {
       const { searchParams } = new URL(req.url);
       const q = searchParams.get("q") || "";
       const assetType = parseAssetType(searchParams.get("assetType"));
-      const results = await searchSymbols(q, assetType);
+      const locale =
+        searchParams.get("locale") || (await getLocale()) || undefined;
+      const results = await searchSymbols(q, assetType, locale);
       return NextResponse.json({ results });
     });
   } catch (err) {

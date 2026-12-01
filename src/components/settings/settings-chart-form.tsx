@@ -1,15 +1,25 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   DEFAULT_CHART_UI_SETTINGS,
   readChartUiSettings,
+  resolveCandleType,
   writeChartUiSettings,
+  type ChartCandleType,
   type ChartPriceAdjust,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
+import {
+  CHART_TYPE_LABEL_KEY,
+  CHART_TYPE_OPTIONS,
+} from "@/components/charts/candle-chart-type-options";
+import { ChartTypeIcon } from "@/components/charts/candle-chart-type-icons";
+import { usePreference } from "@/components/providers/preference-provider";
+import { ChangeColorSchemeIcon } from "@/components/settings/change-color-scheme-icon";
 import { QtSelect } from "@/components/ui/qt-select";
+import { QtSwitch } from "@/components/ui/qt-switch";
 
 function ToggleRow({
   checked,
@@ -23,7 +33,7 @@ function ToggleRow({
   hint?: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-[var(--aw-hairline,var(--border))] py-3 last:border-b-0">
+    <div className="flex items-center justify-between gap-3 border-b border-[var(--aw-hairline,var(--border))] py-3 last:border-b-0">
       <div className="min-w-0">
         <p className="text-[13px] text-[var(--foreground)]">{label}</p>
         {hint ? (
@@ -32,24 +42,16 @@ function ToggleRow({
           </p>
         ) : null}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 shrink-0 rounded-none border transition ${
-          checked
-            ? "border-[var(--brand)] bg-[var(--brand)]"
-            : "border-[var(--border)] bg-[var(--surface-2)]"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-3.5 w-3.5 bg-[var(--panel)] transition ${
-            checked ? "left-[1.05rem]" : "left-0.5"
-          }`}
-        />
-      </button>
+      <QtSwitch checked={checked} onChange={onChange} aria-label={label} />
     </div>
+  );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <p className="pb-1.5 pt-1 text-[11px] font-medium text-[var(--muted)]">
+      {children}
+    </p>
   );
 }
 
@@ -70,6 +72,7 @@ export function subscribeChartSettingsChanged(handler: () => void): () => void {
 export function SettingsChartForm() {
   const t = useTranslations("symbolLayout");
   const tSymbol = useTranslations("symbol");
+  const { changeColorScheme, setChangeColorScheme } = usePreference();
   const [prefs, setPrefs] = useState<ChartUiSettings>(() =>
     readChartUiSettings(),
   );
@@ -78,10 +81,14 @@ export function SettingsChartForm() {
     setPrefs((prev) => {
       const next = { ...prev, ...partial };
       writeChartUiSettings(next);
-      notifyChartSettingsChanged();
       return next;
     });
+    // Never notify inside the setState updater — that updates SymbolChartSection
+    // while React is still rendering SettingsChartForm.
+    queueMicrotask(() => notifyChartSettingsChanged());
   }, []);
+
+  const activeChartType = resolveCandleType(prefs, "D");
 
   return (
     <div className="settings-ui space-y-1">
@@ -90,6 +97,53 @@ export function SettingsChartForm() {
           {t("chartSettingsHint")}
         </p>
       </div>
+
+      <div className="space-y-1.5 border-b border-[var(--aw-hairline,var(--border))] py-3">
+        <span className="block text-[13px] text-[var(--foreground)]">
+          {tSymbol("chartTypeLabel")}
+        </span>
+        <QtSelect
+          value={activeChartType}
+          onChange={(v) => patch({ chartType: v as ChartCandleType })}
+          aria-label={tSymbol("chartTypeLabel")}
+          options={CHART_TYPE_OPTIONS.map((type) => ({
+            value: type,
+            label: tSymbol(CHART_TYPE_LABEL_KEY[type].full),
+            icon: (
+              <ChartTypeIcon type={type} className="h-3.5 w-3.5" />
+            ),
+          }))}
+        />
+      </div>
+
+      <section className="border-b border-[var(--aw-hairline,var(--border))] py-3">
+        <SectionTitle>{tSymbol("chartSettingsColors")}</SectionTitle>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              { id: "cn" as const, label: tSymbol("chartColorCn") },
+              { id: "us" as const, label: tSymbol("chartColorUs") },
+            ] as const
+          ).map((opt) => {
+            const selected = changeColorScheme === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setChangeColorScheme(opt.id)}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-none border px-2.5 py-2 text-[12px] transition ${
+                  selected
+                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
+                    : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                <ChangeColorSchemeIcon scheme={opt.id} />
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <ToggleRow
         checked={prefs.showTradeMarkers}
@@ -129,7 +183,7 @@ export function SettingsChartForm() {
         onClick={() => {
           writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
           setPrefs({ ...DEFAULT_CHART_UI_SETTINGS });
-          notifyChartSettingsChanged();
+          queueMicrotask(() => notifyChartSettingsChanged());
         }}
       >
         {t("chartSettingsReset")}

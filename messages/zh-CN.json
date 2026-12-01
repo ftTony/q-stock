@@ -1292,9 +1292,18 @@
     "providerFinnhub": "Finnhub",
     "providerBinance": "Binance",
     "providerOkx": "OKX",
+    "providerFuyao": "扶摇",
+    "globalSearchRegion": "市场",
+    "globalSearchPlaceholder": "代码或名称（如 NVDA / 英伟达）…",
     "close": "关闭",
     "watchAdded": "添加成功",
-    "watchRemoved": "已移出自选"
+    "watchRemoved": "已移出自选",
+    "globalSearchLabel": "搜索标的",
+    "globalSearchEmpty": "无匹配标的",
+    "globalSearchSearching": "正在搜索…",
+    "globalSearchUpdating": "正在更新结果…",
+    "watchlistAdd": "加自选",
+    "watchlistIn": "已在自选"
   },
   "about": {
     "title": "关于我",
@@ -2844,8 +2853,8 @@
     "syncHintShort": "区间未同步 · 仅共享周期"
   },
   "symbolLayout": {
-    "open": "设置",
-    "title": "工作台设置",
+    "open": "平台设置",
+    "title": "平台设置",
     "close": "关闭",
     "tradingPanel": "工作台布局",
     "presetSide": "左右布局",
@@ -2874,7 +2883,7 @@
     "expandBottom": "展开底栏",
     "tabLayout": "布局",
     "tabChart": "图表设置",
-    "chartSettingsHint": "买卖打点、公司事件、盘前盘后与复权方式。保存后当前图表立即生效。",
+    "chartSettingsHint": "图表形态、涨跌色、买卖打点、公司事件、盘前盘后与复权。保存后当前图表立即生效。",
     "chartSettingsReset": "恢复默认"
   },
   "lab": {

@@ -1249,7 +1249,16 @@
     "providerOkx": "OKX",
     "close": "閉じる",
     "watchAdded": "Added to watchlist",
-    "watchRemoved": "Removed from watchlist"
+    "watchRemoved": "Removed from watchlist",
+    "providerFuyao": "Fuyao",
+    "globalSearchRegion": "Market",
+    "globalSearchPlaceholder": "Symbol or name (e.g. NVDA / Nvidia)…",
+    "globalSearchLabel": "Search symbols",
+    "globalSearchEmpty": "No matching symbols",
+    "globalSearchSearching": "Searching…",
+    "globalSearchUpdating": "Updating results…",
+    "watchlistAdd": "Add to watchlist",
+    "watchlistIn": "In watchlist"
   },
   "about": {
     "title": "運営者について",
@@ -2797,8 +2806,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "設定",
-    "title": "ワークベンチ設定",
+    "open": "プラットフォーム設定",
+    "title": "プラットフォーム設定",
     "close": "閉じる",
     "tradingPanel": "ワークベンチ配置",
     "presetSide": "左右分割",
@@ -2827,7 +2836,7 @@
     "tabMarket": "相場",
     "tabLayout": "Layout",
     "tabChart": "チャート設定",
-    "chartSettingsHint": "約定マーカー、企業アクション、時間外、調整方式。開いているチャートにすぐ反映されます。",
+    "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust.",
     "chartSettingsReset": "デフォルトに戻す"
   },
   "lab": {

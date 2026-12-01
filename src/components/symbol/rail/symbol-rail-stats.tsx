@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
-import { formatNumber } from "@/lib/format-number";
+import { formatCompactAmount, formatNumber } from "@/lib/format-number";
 import type { AssetType, Quote } from "@/lib/types";
 
 type Props = {
@@ -22,34 +22,19 @@ type Cell = {
   tint?: number | null;
 };
 
-function fmtPx(n: number | null | undefined): string {
+function fmtPx(n: number | null | undefined, locale: string): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return formatNumber(n, {
+    locale,
     minimumFractionDigits: 2,
     maximumFractionDigits: 3,
   });
 }
 
-/** Compact volume / notional / shares — Futu-style 万/亿 when zh, else K/M/B. */
-function fmtCompact(n: number | null | undefined, localeHint: string): string {
-  if (n == null || !Number.isFinite(n)) return "—";
-  const abs = Math.abs(n);
-  const zh = localeHint.startsWith("zh");
-  if (zh) {
-    if (abs >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
-    if (abs >= 1e4) return `${(n / 1e4).toFixed(2)}万`;
-    return formatNumber(n, { maximumFractionDigits: 0 });
-  }
-  if (abs >= 1e12) return `${(n / 1e12).toFixed(2)}T`;
-  if (abs >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
-  return formatNumber(n, { maximumFractionDigits: 0 });
-}
-
-function fmtRatio(n: number | null | undefined): string {
+function fmtRatio(n: number | null | undefined, locale: string): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return formatNumber(n, {
+    locale,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -116,8 +101,9 @@ export function SymbolRailStats({
   const t = useTranslations("symbol");
   const locale = useLocale();
   const [expanded, setExpanded] = useState(false);
-  const isZh = locale.startsWith("zh");
   const label = (key: string) => t(key as "high");
+  const compact = (n: number | null | undefined) =>
+    formatCompactAmount(n, { locale });
 
   const prev = quote?.previousClose ?? null;
   const mktCap =
@@ -145,21 +131,33 @@ export function SymbolRailStats({
 
   const primary: [Cell, Cell][] = [
     [
-      { labelKey: "high", value: fmtPx(quote?.high), tint: quote?.high },
-      { labelKey: "low", value: fmtPx(quote?.low), tint: quote?.low },
+      {
+        labelKey: "high",
+        value: fmtPx(quote?.high, locale),
+        tint: quote?.high,
+      },
+      {
+        labelKey: "low",
+        value: fmtPx(quote?.low, locale),
+        tint: quote?.low,
+      },
     ],
     [
-      { labelKey: "open", value: fmtPx(quote?.open), tint: quote?.open },
-      { labelKey: "prevClose", value: fmtPx(prev), tint: null },
+      {
+        labelKey: "open",
+        value: fmtPx(quote?.open, locale),
+        tint: quote?.open,
+      },
+      { labelKey: "prevClose", value: fmtPx(prev, locale), tint: null },
     ],
     [
       {
         labelKey: "volume",
-        value: fmtCompact(quote?.volume, isZh ? "zh" : "en"),
+        value: compact(quote?.volume),
       },
       {
         labelKey: "amount",
-        value: fmtCompact(quote?.turnover, isZh ? "zh" : "en"),
+        value: compact(quote?.turnover),
       },
     ],
   ];
@@ -168,9 +166,9 @@ export function SymbolRailStats({
     primary.push([
       {
         labelKey: "mktCap",
-        value: fmtCompact(mktCap, isZh ? "zh" : "en"),
+        value: compact(mktCap),
       },
-      { labelKey: "peTtm", value: fmtRatio(peTtm) },
+      { labelKey: "peTtm", value: fmtRatio(peTtm, locale) },
     ]);
   }
 
@@ -181,35 +179,42 @@ export function SymbolRailStats({
           [
             {
               labelKey: "sharesOut",
-              value: fmtCompact(sharesOut, isZh ? "zh" : "en"),
+              value: compact(sharesOut),
             },
-            { labelKey: "pbRatio", value: fmtRatio(pb) },
+            { labelKey: "pbRatio", value: fmtRatio(pb, locale) },
           ],
           [
-            { labelKey: "peStatic", value: fmtRatio(peStatic) },
+            { labelKey: "peStatic", value: fmtRatio(peStatic, locale) },
             {
               labelKey: "amplitude",
               value:
                 amplitude != null
-                  ? `${formatNumber(amplitude, { maximumFractionDigits: 2 })}%`
+                  ? `${formatNumber(amplitude, {
+                      locale,
+                      maximumFractionDigits: 2,
+                    })}%`
                   : "—",
             },
           ],
           [
             {
               labelKey: "week52High",
-              value: fmtPx(weekHigh),
+              value: fmtPx(weekHigh, locale),
               tint: weekHigh,
             },
             {
               labelKey: "week52Low",
-              value: fmtPx(weekLow),
+              value: fmtPx(weekLow, locale),
               tint: weekLow,
             },
           ],
           [
-            { labelKey: "beta", value: fmtRatio(beta) },
-            { labelKey: "bid", value: fmtPx(quote?.bid), tint: quote?.bid },
+            { labelKey: "beta", value: fmtRatio(beta, locale) },
+            {
+              labelKey: "bid",
+              value: fmtPx(quote?.bid, locale),
+              tint: quote?.bid,
+            },
           ],
         ];
 

@@ -22,7 +22,7 @@ type Props = {
 export function SymbolWatchlistSortCols({ cols, sort, onSortChange }: Props) {
   return (
     <div
-      className="aw-watchlist-cols grid shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))] px-2 text-[var(--muted)]"
+      className="aw-watchlist-cols grid shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))] text-[var(--muted)]"
       role="row"
     >
       {cols.map((col) => {

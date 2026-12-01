@@ -10,6 +10,7 @@ import type {
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import { SettingsChartForm } from "@/components/settings/settings-chart-form";
 import { SymbolShortcutsSettings } from "@/components/symbol/page/symbol-shortcuts-settings";
+import { QtSwitch } from "@/components/ui/qt-switch";
 
 type WorkbenchSettingsTab = "layout" | "chart" | "shortcuts";
 
@@ -79,22 +80,7 @@ function ModuleSwitch({
   return (
     <div className="flex items-center justify-between gap-3 border-b border-[var(--aw-hairline,var(--border))] py-3 last:border-b-0">
       <span className="text-[13px] text-[var(--foreground)]">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-none transition ${
-          checked ? "bg-[var(--brand)]" : "bg-[var(--border)]"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-5 w-5 bg-[var(--panel)] transition ${
-            checked ? "left-[22px]" : "left-0.5"
-          }`}
-        />
-      </button>
+      <QtSwitch checked={checked} onChange={onChange} aria-label={label} />
     </div>
   );
 }

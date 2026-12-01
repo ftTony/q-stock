@@ -99,7 +99,10 @@ export function SymbolWatchlistPanel({
     authenticated && Boolean(customGroupKey),
   );
 
-  const rows = watchlist.data?.items ?? [];
+  const rows = useMemo(
+    () => watchlist.data?.items ?? [],
+    [watchlist.data?.items],
+  );
   const customGroups = useMemo(
     () =>
       (groupsQuery.data?.groups ?? []).map((g) => ({
@@ -140,28 +143,27 @@ export function SymbolWatchlistPanel({
 
   return (
     <aside className="aw-watchlist-pane flex min-h-0 flex-col overflow-hidden bg-[var(--aw-canvas)]">
-      <div className="aw-watchlist-head box-border flex shrink-0 items-center gap-1 overflow-hidden border-b border-[var(--aw-hairline,var(--border))] pl-2 pr-2.5">
-        {/* Title + group chips share topbar height so cols hairline can match chart toolbar. */}
-        <h2 className="aw-watchlist-title shrink-0">{t("watchlistDock")}</h2>
-        {authenticated ? (
-          <SymbolWatchlistGroupTabs
-            group={group}
-            onSelect={setGroup}
-            customGroups={customGroups}
-            labels={{
-              groupAll: t("watchlistGroupAll"),
-              stocks: tMarket("stocks"),
-              hk: tMarket("hk"),
-              cn: tMarket("cn"),
-              crypto: tMarket("crypto"),
-              more: t("watchlistGroupsMore"),
-            }}
-          />
-        ) : (
-          <div className="min-w-0 flex-1" />
-        )}
-        {/* Keep gear + collapse as a tight cluster inset from the pane edge. */}
-        <div className="ml-0.5 flex shrink-0 items-center">
+      <div className="aw-watchlist-head shrink-0">
+        {/* Left: title + groups. Right: actions pinned to pane edge via CSS. */}
+        <div className="aw-watchlist-head-main">
+          <h2 className="aw-watchlist-title shrink-0">{t("watchlistDock")}</h2>
+          {authenticated ? (
+            <SymbolWatchlistGroupTabs
+              group={group}
+              onSelect={setGroup}
+              customGroups={customGroups}
+              labels={{
+                groupAll: t("watchlistGroupAll"),
+                stocks: tMarket("stocks"),
+                hk: tMarket("hk"),
+                cn: tMarket("cn"),
+                crypto: tMarket("crypto"),
+                more: t("watchlistGroupsMore"),
+              }}
+            />
+          ) : null}
+        </div>
+        <div className="aw-watchlist-head-actions">
           <button
             type="button"
             className="aw-watchlist-collapse-btn"

@@ -1249,7 +1249,16 @@
     "providerOkx": "OKX",
     "close": "Tutup",
     "watchAdded": "Added to watchlist",
-    "watchRemoved": "Removed from watchlist"
+    "watchRemoved": "Removed from watchlist",
+    "providerFuyao": "Fuyao",
+    "globalSearchRegion": "Market",
+    "globalSearchPlaceholder": "Symbol or name (e.g. NVDA / Nvidia)…",
+    "globalSearchLabel": "Search symbols",
+    "globalSearchEmpty": "No matching symbols",
+    "globalSearchSearching": "Searching…",
+    "globalSearchUpdating": "Updating results…",
+    "watchlistAdd": "Add to watchlist",
+    "watchlistIn": "In watchlist"
   },
   "about": {
     "title": "Tentang penulis",
@@ -2797,8 +2806,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "Tetapan",
-    "title": "Tetapan meja kerja",
+    "open": "Tetapan platform",
+    "title": "Tetapan platform",
     "close": "Tutup",
     "tradingPanel": "Susun atur meja kerja",
     "presetSide": "Sebelah menyebelah",
@@ -2827,7 +2836,7 @@
     "tabMarket": "Pasaran",
     "tabLayout": "Layout",
     "tabChart": "Carta",
-    "chartSettingsHint": "Penanda dagangan, acara korporat, waktu lanjutan, dan pelarasan harga.",
+    "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust.",
     "chartSettingsReset": "Set semula"
   },
   "lab": {

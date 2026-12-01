@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AiQuotaBadge } from "@/components/ai/ai-quota-badge";
 import type { SymbolTabsScrollBodyProps } from "@/components/symbol/tabs/symbol-tabs-types";
 import { PaginatedList } from "@/components/ui/paginated-list";
@@ -77,6 +77,7 @@ export function SymbolTabsScrollBody({
   h5Stacked = false,
 }: SymbolTabsScrollBodyProps) {
   const tAi = useTranslations("ai");
+  const locale = useLocale();
 
   return (
     <div
@@ -135,6 +136,7 @@ export function SymbolTabsScrollBody({
                     {n.datetime
                       ? ` · ${formatDate(
                           n.datetime > 1e12 ? n.datetime : n.datetime * 1000,
+                          { locale },
                         )}`
                       : ""}
                   </div>
@@ -199,7 +201,9 @@ export function SymbolTabsScrollBody({
                       </p>
                     )}
                     <div className="text-[12px] leading-[1.3] tracking-[-0.12px] text-[var(--aw-ink-muted-48,var(--muted))]">
-                      {p.datetime ? formatDateTime(p.datetime) : ""}
+                      {p.datetime
+                        ? formatDateTime(p.datetime, { locale })
+                        : ""}
                       {p.source ? ` · ${p.source}` : ""}
                     </div>
                   </li>
@@ -239,7 +243,7 @@ export function SymbolTabsScrollBody({
                   <li key={c.id} className="border-b border-[var(--border)] pb-2">
                     <div className="flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
                       <span>
-                        {c.author} · {formatDateTime(c.createdAt)}
+                        {c.author} · {formatDateTime(c.createdAt, { locale })}
                       </span>
                       {currentUserId === c.userId && (
                         <button

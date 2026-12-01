@@ -1,4 +1,5 @@
 import type { AppLocale } from "@/i18n/config";
+import { formatNumber } from "@/lib/format-number";
 
 export type ToolSlug =
   | "position"
@@ -86,10 +87,13 @@ export function toolMessageKey(slugOrMeta: ToolSlug | ToolMeta): string {
 export function formatToolNumber(
   value: number,
   digits = 2,
+  locale?: string,
 ): string {
   if (!Number.isFinite(value)) return "—";
-  return value.toLocaleString(undefined, {
+  return formatNumber(value, {
+    locale,
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
+    useGrouping: true,
   });
 }

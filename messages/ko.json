@@ -1249,7 +1249,16 @@
     "providerOkx": "OKX",
     "close": "닫기",
     "watchAdded": "Added to watchlist",
-    "watchRemoved": "Removed from watchlist"
+    "watchRemoved": "Removed from watchlist",
+    "providerFuyao": "Fuyao",
+    "globalSearchRegion": "Market",
+    "globalSearchPlaceholder": "Symbol or name (e.g. NVDA / Nvidia)…",
+    "globalSearchLabel": "Search symbols",
+    "globalSearchEmpty": "No matching symbols",
+    "globalSearchSearching": "Searching…",
+    "globalSearchUpdating": "Updating results…",
+    "watchlistAdd": "Add to watchlist",
+    "watchlistIn": "In watchlist"
   },
   "about": {
     "title": "운영자 소개",
@@ -2797,8 +2806,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "설정",
-    "title": "워크벤치 설정",
+    "open": "플랫폼 설정",
+    "title": "플랫폼 설정",
     "close": "닫기",
     "tradingPanel": "워크벤치 레이아웃",
     "presetSide": "좌우 배치",
@@ -2827,7 +2836,7 @@
     "tabMarket": "시세",
     "tabLayout": "Layout",
     "tabChart": "차트 설정",
-    "chartSettingsHint": "체결 마커, 기업 이벤트, 시간외, 수정 주가. 열린 차트에 바로 적용됩니다.",
+    "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust.",
     "chartSettingsReset": "기본값으로 재설정"
   },
   "lab": {

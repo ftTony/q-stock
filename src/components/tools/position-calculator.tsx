@@ -1,10 +1,11 @@
 "use client";
 
+import { useFormatToolNumber } from "@/lib/use-number-format";
+
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { formatToolNumber } from "@/lib/tools/catalog";
 import {
   POSITION_EXAMPLE,
   calcPosition,
@@ -33,6 +34,7 @@ function initialFromQuery(sp: URLSearchParams): PositionInput {
 
 export function PositionCalculator() {
   const t = useTranslations("tools");
+  const formatToolNumber = useFormatToolNumber();
   const searchParams = useSearchParams();
   const [form, setForm] = useState<PositionInput>(() =>
     initialFromQuery(searchParams),

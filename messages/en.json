@@ -1292,9 +1292,18 @@
     "providerFinnhub": "Finnhub",
     "providerBinance": "Binance",
     "providerOkx": "OKX",
+    "providerFuyao": "Fuyao",
+    "globalSearchRegion": "Market",
+    "globalSearchPlaceholder": "Symbol or name (e.g. NVDA / Nvidia)…",
     "close": "Close",
     "watchAdded": "Added to watchlist",
-    "watchRemoved": "Removed from watchlist"
+    "watchRemoved": "Removed from watchlist",
+    "globalSearchLabel": "Search symbols",
+    "globalSearchEmpty": "No matching symbols",
+    "globalSearchSearching": "Searching…",
+    "globalSearchUpdating": "Updating results…",
+    "watchlistAdd": "Add to watchlist",
+    "watchlistIn": "In watchlist"
   },
   "about": {
     "title": "About me",
@@ -2844,8 +2853,8 @@
     "syncHintShort": "Ranges not synced · shared period only"
   },
   "symbolLayout": {
-    "open": "Settings",
-    "title": "Workbench settings",
+    "open": "Platform settings",
+    "title": "Platform settings",
     "close": "Close",
     "tradingPanel": "Workbench layout",
     "presetSide": "Side-by-side",
@@ -2874,7 +2883,7 @@
     "expandBottom": "Expand bottom panel",
     "tabLayout": "Layout",
     "tabChart": "Chart",
-    "chartSettingsHint": "Trade markers, corporate events, extended hours, and price adjust. Applies to the open chart immediately.",
+    "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust. Applies to the open chart immediately.",
     "chartSettingsReset": "Reset to defaults"
   },
   "lab": {

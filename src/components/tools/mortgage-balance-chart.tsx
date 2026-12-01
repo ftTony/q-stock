@@ -1,6 +1,7 @@
 "use client";
 
-import { formatToolNumber } from "@/lib/tools/catalog";
+import { formatCompactAmount } from "@/lib/format-number";
+import { useLocale } from "next-intl";
 
 type Props = {
   years: { year: number; balance: number }[];
@@ -18,6 +19,7 @@ export function MortgageBalanceChart({
   yearLabel,
   chartTitle,
 }: Props) {
+  const locale = useLocale();
   const w = 560;
   const h = 200;
   const padL = 52;
@@ -73,7 +75,7 @@ export function MortgageBalanceChart({
               className="fill-[var(--muted)]"
               fontSize={10}
             >
-              {compactAxis(v)}
+              {compactAxis(v, locale)}
             </text>
           </g>
         ))}
@@ -112,9 +114,6 @@ export function MortgageBalanceChart({
   );
 }
 
-function compactAxis(v: number) {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 10_000) return `${Math.round(v / 1000)}k`;
-  if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
-  return formatToolNumber(v);
+function compactAxis(v: number, locale: string) {
+  return formatCompactAmount(v, { locale, maximumFractionDigits: 1 });
 }

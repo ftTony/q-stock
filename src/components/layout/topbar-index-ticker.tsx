@@ -51,7 +51,7 @@ function IndexChip({ item }: { item: IndexQuote }) {
   return (
     <Link
       href={`/symbol/${item.assetType}/${item.symbol}`}
-      className="flex shrink-0 items-center gap-0.5 px-0.5 py-1 transition hover:bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] sm:gap-1.5 sm:px-1.5"
+      className="flex h-7 shrink-0 items-center gap-[6px] px-0 transition hover:bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)]"
       title={fullName}
     >
       <span className="text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:hidden">
@@ -63,7 +63,7 @@ function IndexChip({ item }: { item: IndexQuote }) {
       {/* Seed rows are null on SSR; client may already have live prices — wait for mount. */}
       {mounted && item.price != null ? (
         <>
-          <span className="hidden text-[13px] font-semibold leading-none tabular-nums tracking-[-0.12px] text-[var(--foreground)] sm:inline">
+          <span className="hidden text-[12px] font-semibold leading-none tabular-nums tracking-[-0.12px] text-[var(--foreground)] sm:inline">
             {formatNumber(item.price, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
@@ -78,7 +78,7 @@ function IndexChip({ item }: { item: IndexQuote }) {
           </span>
         </>
       ) : (
-        <span className="h-3.5 w-8 animate-pulse rounded bg-[var(--surface-2)] sm:w-14" />
+        <span className="h-3 w-8 animate-pulse rounded-sm bg-[var(--surface-2)] sm:w-14" />
       )}
     </Link>
   );
@@ -200,7 +200,7 @@ export function TopbarIndexTicker() {
   return (
     <div
       key={page}
-      className="flex shrink-0 items-center gap-0.5 animate-[qtFade_0.35s_ease] sm:min-w-0 sm:gap-1 sm:overflow-hidden"
+      className="flex shrink-0 items-center gap-[6px] animate-[qtFade_0.35s_ease] sm:min-w-0 sm:overflow-hidden"
     >
       {slots.map((item) => (
         <div key={item.id} className="shrink-0">

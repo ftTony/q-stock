@@ -16,6 +16,7 @@ import { SymbolNavPendingOverlay } from "@/components/symbol/page/symbol-nav-pen
 import { SymbolQuoteBar } from "@/components/symbol/quote/symbol-quote-bar";
 import { SymbolMobileQuickActions } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
 import { SymbolChartToolbarHostProvider } from "@/components/symbol/chart/symbol-chart-toolbar-host";
+import { SymbolDesktopRailSkeleton } from "@/components/symbol/rail/symbol-desktop-rail-skeleton";
 import type { SymbolLayoutPrefs, LayoutModuleKey, LayoutMode } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
 import type { useSymbolPage } from "@/components/symbol/hooks/use-symbol-page";
@@ -23,6 +24,7 @@ import type { useSymbolWorkbenchPanels } from "@/components/symbol/hooks/use-sym
 import type { useRailResize } from "@/components/symbol/hooks/use-rail-resize";
 import type { useWatchlistResize } from "@/components/symbol/hooks/use-watchlist-resize";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
+import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import type { AssetType } from "@/lib/types";
 
 type SymbolPageState = ReturnType<typeof useSymbolPage>;
@@ -103,6 +105,11 @@ export function SymbolWorkbenchBody({
   onOpenAbout,
   resizing,
 }: Props) {
+  // First paint: quote + candles own the wire. Watchlist fan-out + rail
+  // strategies wake after idle so they do not starve the chart request.
+  const secondaryReady = useDeferredReady(2200, isDesktop);
+  const railReady = useDeferredReady(1400, isDesktop && rail.open);
+
   const stackBelow = isStack ? (
     <SymbolStackBottomPanel
       key={stackKey}
@@ -168,7 +175,7 @@ export function SymbolWorkbenchBody({
             currentSymbol={symbol}
             currentAssetType={assetType}
             onCollapse={() => setWatchOpen(false)}
-            quotesEnabled={isDesktop}
+            quotesEnabled={isDesktop && secondaryReady}
           />
           <button
             type="button"
@@ -227,6 +234,7 @@ export function SymbolWorkbenchBody({
             onOpenAbout={onOpenAbout}
             stackBelow={stackBelow}
             embedChartToolbar={isStack}
+            railReady={railReady}
           />
         </SymbolChartToolbarHostProvider>
       </div>
@@ -262,6 +270,7 @@ type MainGridProps = {
   onOpenAbout: () => void;
   stackBelow: ReactNode;
   embedChartToolbar: boolean;
+  railReady: boolean;
 };
 
 function SymbolWorkbenchMainGrid({
@@ -290,6 +299,7 @@ function SymbolWorkbenchMainGrid({
   onOpenAbout,
   stackBelow,
   embedChartToolbar,
+  railReady,
 }: MainGridProps) {
   const tTrading = useTranslations("trading");
   // H5 rhythm: tabs → quote stats → chart → below-chart panes (Futu-style).
@@ -383,33 +393,37 @@ function SymbolWorkbenchMainGrid({
               Stack keeps news/trade/AI in the bottom strip; icon dock stays side-only
               so bottom tabs aren't duplicated by edge drawers. */}
           {isDesktop && rail.open ? (
-            <SymbolDesktopRail
-              symbol={symbol}
-              assetType={assetType}
-              isIndex={isIndex}
-              inWatchlist={s.inWatchlist}
-              watchBusy={s.watchBusy}
-              onToggleWatchlist={onToggleWatchlist}
-              alertCondition={s.alertCondition}
-              onAlertConditionChange={s.setAlertCondition}
-              alertPrice={s.alertPrice}
-              onAlertPriceChange={s.setAlertPrice}
-              alertFrequency={s.alertFrequency}
-              onAlertFrequencyChange={s.setAlertFrequency}
-              alertBusy={s.alertBusy}
-              alertMessage={s.alertMsg}
-              onAlertSubmit={s.createAlert as (e: FormEvent) => void}
-              metrics={s.earningsMetrics}
-              marketCap={marketCap}
-              focusPlanToken={p.planFocusKey}
-              focusReviewToken={p.reviewFocusKey}
-              highlightOrderId={p.highlightOrderId}
-              onBoundStrategyChange={p.onBoundStrategyChange}
-              onRequestOrder={isIndex ? undefined : openOrderTicket}
-              dragging={rail.dragging}
-              onResizeStart={rail.onResizeStart}
-              onResizeKeyNudge={rail.nudgeWidth}
-            />
+            railReady ? (
+              <SymbolDesktopRail
+                symbol={symbol}
+                assetType={assetType}
+                isIndex={isIndex}
+                inWatchlist={s.inWatchlist}
+                watchBusy={s.watchBusy}
+                onToggleWatchlist={onToggleWatchlist}
+                alertCondition={s.alertCondition}
+                onAlertConditionChange={s.setAlertCondition}
+                alertPrice={s.alertPrice}
+                onAlertPriceChange={s.setAlertPrice}
+                alertFrequency={s.alertFrequency}
+                onAlertFrequencyChange={s.setAlertFrequency}
+                alertBusy={s.alertBusy}
+                alertMessage={s.alertMsg}
+                onAlertSubmit={s.createAlert as (e: FormEvent) => void}
+                metrics={s.earningsMetrics}
+                marketCap={marketCap}
+                focusPlanToken={p.planFocusKey}
+                focusReviewToken={p.reviewFocusKey}
+                highlightOrderId={p.highlightOrderId}
+                onBoundStrategyChange={p.onBoundStrategyChange}
+                onRequestOrder={isIndex ? undefined : openOrderTicket}
+                dragging={rail.dragging}
+                onResizeStart={rail.onResizeStart}
+                onResizeKeyNudge={rail.nudgeWidth}
+              />
+            ) : (
+              <SymbolDesktopRailSkeleton />
+            )
           ) : null}
 
           {isDesktop && !isStack ? (

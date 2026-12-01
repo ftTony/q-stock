@@ -5,7 +5,7 @@ import {
 } from "@/components/market/price";
 import type { AnalysisColId } from "@/components/analysis/analysis-rank-columns";
 import type { AnalysisTableRow } from "@/components/analysis/types";
-import { formatNumber } from "@/lib/format-number";
+import { formatCompactAmount, formatNumber } from "@/lib/format-number";
 
 export function SortIcon({ dir }: { dir: "asc" | "desc" | null }) {
   return (
@@ -24,24 +24,13 @@ export function SortIcon({ dir }: { dir: "asc" | "desc" | null }) {
 }
 
 function fmtCompact(n: number | undefined, locale: string): string {
-  if (n == null || !Number.isFinite(n) || n <= 0) return "—";
-  const abs = Math.abs(n);
-  if (locale.startsWith("zh")) {
-    if (abs >= 1e12) return `${(n / 1e12).toFixed(2)}万亿`;
-    if (abs >= 1e8) return `${(n / 1e8).toFixed(2)}亿`;
-    if (abs >= 1e4) return `${(n / 1e4).toFixed(2)}万`;
-    return formatNumber(n, { maximumFractionDigits: 0 });
-  }
-  if (abs >= 1e12) return `${(n / 1e12).toFixed(2)}T`;
-  if (abs >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
-  return formatNumber(n, { maximumFractionDigits: 0 });
+  return formatCompactAmount(n, { locale, positiveOnly: true });
 }
 
-function fmtNum(n: number | undefined, digits = 2): string {
+function fmtNum(n: number | undefined, locale: string, digits = 2): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return formatNumber(n, {
+    locale,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -78,13 +67,13 @@ export function AnalysisRankCellValue({
     case "turnover":
       return <>{fmtCompact(row.turnover, locale)}</>;
     case "open":
-      return <>{fmtNum(row.open)}</>;
+      return <>{fmtNum(row.open, locale)}</>;
     case "previousClose":
-      return <>{fmtNum(row.previousClose)}</>;
+      return <>{fmtNum(row.previousClose, locale)}</>;
     case "high":
-      return <>{fmtNum(row.high)}</>;
+      return <>{fmtNum(row.high, locale)}</>;
     case "low":
-      return <>{fmtNum(row.low)}</>;
+      return <>{fmtNum(row.low, locale)}</>;
     case "turnoverRate":
       return <>{fmtPct(row.turnoverRate)}</>;
     case "changeSpeed":
@@ -92,7 +81,7 @@ export function AnalysisRankCellValue({
     case "amplitude":
       return <>{fmtPct(row.amplitude)}</>;
     case "volumeRatio":
-      return <>{fmtNum(row.volumeRatio)}</>;
+      return <>{fmtNum(row.volumeRatio, locale)}</>;
     case "orderRatio":
       return <>{fmtPct(row.orderRatio)}</>;
     case "change5d":

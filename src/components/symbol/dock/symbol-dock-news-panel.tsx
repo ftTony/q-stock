@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { ListPanelSkeleton } from "@/components/ui/panel-skeleton";
 import { formatDate } from "@/lib/format-number";
@@ -82,6 +82,7 @@ export function SymbolDockNewsPanel({
   hideFeedTabs = false,
 }: Props) {
   const t = useTranslations("symbol");
+  const locale = useLocale();
   const showPress = assetType !== "crypto";
   const stack = hideFeedTabs;
   const newsPending = tabLoading || !newsReady;
@@ -153,6 +154,7 @@ export function SymbolDockNewsPanel({
                       n.datetime
                         ? formatDate(
                             n.datetime > 1e12 ? n.datetime : n.datetime * 1000,
+                            { locale },
                           )
                         : "",
                     ]
@@ -186,7 +188,7 @@ export function SymbolDockNewsPanel({
                     p.description && p.headline ? p.description : null
                   }
                   meta={[
-                    p.datetime ? formatDate(p.datetime) : "",
+                    p.datetime ? formatDate(p.datetime, { locale }) : "",
                     p.source ?? "",
                   ]
                     .filter(Boolean)

@@ -94,7 +94,7 @@ export function NavIconTooltip({ label, side, children }: Props) {
   return (
     <span
       ref={anchorRef}
-      className="relative inline-flex"
+      className="relative flex shrink-0 leading-none"
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") setHovered(true);
       }}
