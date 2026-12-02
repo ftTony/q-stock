@@ -7,27 +7,12 @@ import type { AssetType } from "@/lib/types";
 
 type Tab = AssetType;
 
-type SearchResult = {
-  symbol: string;
-  description: string;
-  assetType: AssetType;
-};
-
 type Props = {
   tab: Tab;
-  q: string;
-  results: SearchResult[];
   onTabChange: (tab: Tab) => void;
-  onQueryChange: (q: string) => void;
 };
 
-export function MarketsHeaderToolbar({
-  tab,
-  q,
-  results,
-  onTabChange,
-  onQueryChange,
-}: Props) {
+export function MarketsHeaderToolbar({ tab, onTabChange }: Props) {
   const t = useTranslations("market");
   const tNav = useTranslations("nav");
   const router = useRouter();
@@ -68,7 +53,6 @@ export function MarketsHeaderToolbar({
           value={tab}
           onChange={(key) => {
             onTabChange(key);
-            onQueryChange("");
             router.replace(
               key === "stock" ? "/markets" : `/markets?list=${key}`,
             );
@@ -84,33 +68,6 @@ export function MarketsHeaderToolbar({
             { value: "crypto", label: t("crypto") },
           ]}
         />
-
-        <div className="relative min-w-[200px] flex-1 sm:flex-none sm:w-56">
-          <input
-            value={q}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder={t("search")}
-            className="qt-input h-8 w-full px-3 text-xs sm:text-[13px]"
-          />
-          {results.length > 0 && (
-            <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-[var(--border)] bg-[var(--panel)] shadow-xl qt-scroll">
-              {results.map((r) => (
-                <li key={`${r.assetType}-${r.symbol}`}>
-                  <Link
-                    href={`/symbol/${r.assetType}/${r.symbol}`}
-                    className="block px-3 py-2 text-sm hover:bg-[var(--sidebar-hover)]"
-                    onClick={() => onQueryChange("")}
-                  >
-                    <span className="font-semibold">{r.symbol}</span>
-                    <span className="ml-2 text-[var(--muted)]">
-                      {r.description}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
 
         <Link href="/watchlist" className={`${headerBtn} qt-btn-ghost`}>
           {tNav("watchlist")}

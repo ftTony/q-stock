@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/format-number";
+import { formatCompactAmount, formatNumber } from "@/lib/format-number";
 import { basketKey, type AnalysisBasketItem } from "@/components/analysis/types";
 
 export type FundMetrics = {
@@ -38,23 +38,26 @@ export function currencyPrefix(assetType: AnalysisBasketItem["assetType"]) {
 export function formatMoney(
   value: number | undefined,
   assetType: AnalysisBasketItem["assetType"],
+  locale?: string,
 ) {
   if (value == null) return "—";
-  return `${currencyPrefix(assetType)}${value.toFixed(2)}`;
+  return `${currencyPrefix(assetType)}${formatNumber(value, {
+    locale,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
-/** Compact large numbers: 1.23T / 45.6B / 120M */
+/** Compact large numbers with optional currency prefix (locale units). */
 export function formatCompact(
   value: number | null | undefined,
   prefix = "",
+  locale?: string,
 ): string {
-  if (value == null || Number.isNaN(value)) return "—";
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  if (abs >= 1e12) return `${sign}${prefix}${(abs / 1e12).toFixed(2)}T`;
-  if (abs >= 1e9) return `${sign}${prefix}${(abs / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${sign}${prefix}${(abs / 1e6).toFixed(2)}M`;
-  return `${sign}${prefix}${formatNumber(abs, { maximumFractionDigits: 2 })}`;
+  const body = formatCompactAmount(value, { locale });
+  if (body === "—" || !prefix) return body;
+  if (body.startsWith("-")) return `-${prefix}${body.slice(1)}`;
+  return `${prefix}${body}`;
 }
 
 export function formatPct(value: number | null | undefined): string {

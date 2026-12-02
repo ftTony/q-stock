@@ -14,6 +14,7 @@ import {
 import { useFlashMessage } from "@/components/settings/use-flash-message";
 import { apiFetchJson } from "@/lib/api/client";
 import { trackBillingClick } from "@/lib/billing/client-events";
+import { formatDate } from "@/lib/format-number";
 import { fetchJson } from "@/lib/query/fetch-json";
 
 type EntitlementsPayload = {

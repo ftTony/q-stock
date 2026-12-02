@@ -1,0 +1,52 @@
+"use client";
+
+import { useEffect } from "react";
+import dynamic from "next/dynamic";
+import { eventToChord } from "@/lib/shortcuts/chord";
+import {
+  isEditableKeyboardTarget,
+  isModalKeyboardContext,
+} from "@/lib/shortcuts/guard";
+import { actionForChord, readEffectiveKeymap } from "@/lib/shortcuts/storage";
+import { useGlobalSearchStore } from "@/stores/global-search-store";
+
+const GlobalSymbolSearchPalette = dynamic(
+  () =>
+    import("@/components/layout/global-symbol-search-palette").then((m) => ({
+      default: m.GlobalSymbolSearchPalette,
+    })),
+  { ssr: false },
+);
+
+/**
+ * App-wide search palette + Ctrl/Cmd+K (effective keymap `search` chord).
+ * Mount once under MainAppShell.
+ */
+export function GlobalSymbolSearchHost() {
+  const open = useGlobalSearchStore((s) => s.open);
+  const openSearch = useGlobalSearchStore((s) => s.openSearch);
+  const closeSearch = useGlobalSearchStore((s) => s.closeSearch);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.repeat) return;
+      if (isEditableKeyboardTarget(e.target)) return;
+      if (isModalKeyboardContext(e.target)) return;
+
+      const chord = eventToChord(e);
+      if (!chord) return;
+      const map = readEffectiveKeymap();
+      if (actionForChord(map, chord) !== "search") return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      openSearch();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openSearch]);
+
+  return (
+    <GlobalSymbolSearchPalette open={open} onClose={closeSearch} />
+  );
+}

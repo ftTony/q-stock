@@ -1,7 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { SymbolRailDepth } from "@/components/symbol/rail/symbol-rail-depth";
 import type { AssetType } from "@/lib/types";
 
@@ -39,7 +45,17 @@ type Props = {
    * Desktop callers omit this and keep the original eager behavior.
    */
   deferDepth?: boolean;
+  /** H5 only: put capital distribution before time & sales. */
+  fundsFirst?: boolean;
 };
+
+type MarketSection = "depth" | "funds" | "short" | "chips";
+
+export function marketSectionOrder(fundsFirst: boolean): MarketSection[] {
+  return fundsFirst
+    ? ["funds", "depth", "short", "chips"]
+    : ["depth", "funds", "short", "chips"];
+}
 
 /** Mount below-fold Market panels after idle / first paint to avoid candle fan-out. */
 function useDeferredMount(delayMs = 400) {
@@ -104,7 +120,12 @@ function LazySection({
   );
 }
 
-export function SymbolRailMarket({ symbol, assetType, deferDepth = false }: Props) {
+export function SymbolRailMarket({
+  symbol,
+  assetType,
+  deferDepth = false,
+  fundsFirst = false,
+}: Props) {
   const showFunds =
     assetType === "stock" || assetType === "hk" || assetType === "cn";
   const showShort = assetType === "stock" || assetType === "hk";
@@ -115,35 +136,43 @@ export function SymbolRailMarket({ symbol, assetType, deferDepth = false }: Prop
   const depth = (
     <SymbolRailDepth mode="split" symbol={symbol} assetType={assetType} />
   );
-
-  return (
-    <div className="bg-[var(--aw-canvas)]">
-      {deferDepth ? (
-        <LazySection
-          rootMargin="120px"
-          className=""
-          placeholderClassName="min-h-[9rem]"
-        >
-          {depth}
-        </LazySection>
-      ) : (
-        depth
-      )}
-      {deferred && showFunds ? (
+  const sections: Record<MarketSection, ReactNode> = {
+    depth: deferDepth ? (
+      <LazySection
+        rootMargin="120px"
+        className=""
+        placeholderClassName="min-h-[9rem]"
+      >
+        {depth}
+      </LazySection>
+    ) : (
+      depth
+    ),
+    funds:
+      deferred && showFunds ? (
         <LazySection>
           <SymbolFundsPanel symbol={symbol} assetType={assetType} />
         </LazySection>
-      ) : null}
-      {deferred && showShort ? (
+      ) : null,
+    short:
+      deferred && showShort ? (
         <LazySection>
           <SymbolShortPanel symbol={symbol} assetType={assetType} />
         </LazySection>
-      ) : null}
-      {deferred && showChips ? (
+      ) : null,
+    chips:
+      deferred && showChips ? (
         <LazySection rootMargin="200px">
           <SymbolChipsPanel symbol={symbol} assetType={assetType} />
         </LazySection>
-      ) : null}
+      ) : null,
+  };
+
+  return (
+    <div className="bg-[var(--aw-canvas)]">
+      {marketSectionOrder(fundsFirst).map((section) => (
+        <Fragment key={section}>{sections[section]}</Fragment>
+      ))}
     </div>
   );
 }

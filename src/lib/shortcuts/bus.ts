@@ -6,7 +6,9 @@ export type SymbolShortcutCommand =
   | "screenshot"
   | "alert"
   | "strategyPick"
-  | "openShortcutsSettings";
+  | "openShortcutsSettings"
+  /** Workbench settings modal → 图表设置 tab. */
+  | "openChartWorkbenchSettings";
 
 const EVENT = "qstock-symbol-shortcut";
 

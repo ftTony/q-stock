@@ -2,7 +2,7 @@
 
 > 范围：`/ [locale] /symbol /[assetType] /[symbol]` 工作台（图表 + 报价条 + 右栏 + 自选）。  
 > 约束：生产机约 **1GB / 1 vCPU**，热路径避免并行风暴与无谓重挂载。  
-> 更新：2026-10（本轮落地）
+> 更新：2026-12（壳层 defer + 图表预取）
 
 ---
 
@@ -184,17 +184,33 @@
 
 ---
 
+### 3.11 壳层让路 + 图表双层预取（2026-12）
+
+**问题：** hydrate 后 footer 指数 WS/HTTP、health、凭证查询、设置弹层与「价+图」抢带宽；图表还是 chunk → klinecharts 串行。
+
+**做法：**
+
+1. 个股页 `AppStatusFooter deferSecondary`：~2.8s 后再挂指数 ticker / health / 底栏时钟。  
+2. 已登录凭证 `useMarketCredsPromptVisible` idle ~2.6s 再查（避免误闪「去配置」）。  
+3. `SymbolLayoutSettingsModal` 仅 `open` 时 `dynamic` 挂载。  
+4. `SymbolPageClient` mount 即并行 `import(chart-section)` + `import("klinecharts")`。  
+5. 右栏真 chunk / 侧栏图标延后至 ~2.2s / ~1.6s；dock/AI idle-warm 推到 ~8s / ~10s（点开仍立刻 warm）。  
+6. 去掉 dock/AI/rail 上重复的 `apple-workbench.css` import。
+
+**收益：** 首屏几秒把带宽留给 `/api/quotes` + `/api/candles` + 图表；辅层略晚出现，行为不变。
+
+---
+
 ## 4. 关键路径（优化后理想顺序）
 
 ```text
-SSR 报价（cache） 
-  → hydrate：报价条 + 图表动态 chunk + 右栏「计划」
-  → WS 订阅单标的（有则少 HTTP）
-  → 蜡烛 /api/candles
-  → idle：earnings metrics（市值）
-  → 用户点「行情」：深度/分笔
-  → 滚到下方：资金 / 做空 / 筹码
-  → 展开自选：自选列表 + 45s 报价
+SSR 无行情 I/O（爬虫友好）
+  → hydrate：报价条 + 并行预取 chart chunk / klinecharts
+  → WS 单标的 + /api/quotes + /api/candles
+  → ~1.6–2.8s：侧栏图标 / 右栏计划 / footer 指数与凭证
+  → idle 更晚：earnings、dock/AI warm
+  → 用户点「行情」：深度/分笔；滚到底：资金/做空/筹码
+  → 展开自选：列表 + 有界报价
 ```
 
 ---
@@ -214,18 +230,25 @@ SSR 报价（cache）
 | `use-watchlist-resize.ts` | 自选默认关 |
 | `use-symbol-tab-data.ts` | earnings idle 延后 |
 | `apple-workbench.css` / `globals.css` | 细滚动条 |
+| `app-status-footer.tsx` / `main-app-shell.tsx` | 个股 defer 指数/health/时钟 |
+| `use-market-creds-prompt-visible.ts` | 凭证查询 idle |
+| `symbol-workbench-topbar.tsx` | 设置弹层按需 dynamic |
+| `symbol-page-client.tsx` | 图表双层预取 |
+| `symbol-workbench-body.tsx` / `use-symbol-workbench-panels.ts` | rail/dock/AI 再延后 |
 
 ---
 
 ## 6. 建议自测清单
 
 - [ ] 进美股个股：右栏默认 **计划**；Network 初期无深度/筹码/资金（未点行情前）。  
+- [ ] 进页前 ~2s：Network 以 quotes/candles/图表 chunk 为主；指数 indices 与 credentials 略晚。  
 - [ ] 点「行情」：盘口出现；滚到底才见筹码请求。  
 - [ ] 图表 → 基本面 → 回图表：无明显整图白屏/二次长时间转圈。  
 - [ ] 推送正常时：报价 HTTP 间隔应接近分钟级，而非 3s。  
 - [ ] 设置关闭「买卖点」：无 filled orders 请求。  
 - [ ] 清 localStorage 后进页：左侧自选收起。  
-- [ ] 右栏分时成交滚动条目视细于改前。
+- [ ] 右栏分时成交滚动条目视细于改前。  
+- [ ] 打开平台设置：弹层正常；未打开前无 settings-modal 重 chunk。
 
 ---
 
@@ -235,7 +258,6 @@ SSR 报价（cache）
 |---|---|
 | 报价条独立订阅边界 | 可用更薄的 quote 子树 / `useSyncExternalStore`，进一步让 `SymbolTabsPanel` 少吃 tick |
 | ScopedMessages 裁剪 | 个股页仍带较多 AI/交易文案命名空间，可按 Tab 再拆 |
-| 顶栏指数 3s 路径 | 壳层轮询与个股页叠加问题需单独收一档 |
 | React Compiler | 仓库未开；当前依赖显式 memo，开 Compiler 后可再收一波手写 memo |
 | Market 深度本地节流 | 行情 Tab 打开后分笔仍可能高频 `setState`，可做 rAF 合并 |
 

@@ -16,7 +16,6 @@ import { IconRobot } from "@/components/ui/icon-robot";
 import { InlineLoading, PanelSkeleton } from "@/components/ui/panel-skeleton";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import type { AssetType } from "@/lib/types";
-import "../styles/apple-workbench.css";
 import "../styles/apple-ai-desk.css";
 
 type Props = {

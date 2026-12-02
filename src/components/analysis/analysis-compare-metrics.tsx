@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChangePct, PriceText } from "@/components/market/price";
 import {
   basketKey,
@@ -33,6 +33,7 @@ export function AnalysisCompareMetrics({
   fundsLoading,
 }: Props) {
   const t = useTranslations("analysis");
+  const locale = useLocale();
 
   function fundCell(
     b: AnalysisBasketItem,
@@ -73,24 +74,24 @@ export function AnalysisCompareMetrics({
     {
       key: "high",
       label: t("high"),
-      render: (b) => formatMoney(b.high, b.assetType),
+      render: (b) => formatMoney(b.high, b.assetType, locale),
     },
     {
       key: "low",
       label: t("low"),
-      render: (b) => formatMoney(b.low, b.assetType),
+      render: (b) => formatMoney(b.low, b.assetType, locale),
     },
     {
       key: "prevClose",
       label: t("prevClose"),
-      render: (b) => formatMoney(b.previousClose, b.assetType),
+      render: (b) => formatMoney(b.previousClose, b.assetType, locale),
     },
     {
       key: "mktCap",
       label: t("metricMktCap"),
       render: (b) =>
         fundCell(b, (f) =>
-          formatCompact(f.marketCap, currencyPrefix(b.assetType)),
+          formatCompact(f.marketCap, currencyPrefix(b.assetType), locale),
         ),
     },
     {
@@ -110,7 +111,7 @@ export function AnalysisCompareMetrics({
       label: t("metricRevenue"),
       render: (b) =>
         fundCell(b, (f) =>
-          formatCompact(f.revenue, currencyPrefix(b.assetType)),
+          formatCompact(f.revenue, currencyPrefix(b.assetType), locale),
         ),
     },
     {
@@ -118,7 +119,7 @@ export function AnalysisCompareMetrics({
       label: t("metricProfit"),
       render: (b) =>
         fundCell(b, (f) =>
-          formatCompact(f.profit, currencyPrefix(b.assetType)),
+          formatCompact(f.profit, currencyPrefix(b.assetType), locale),
         ),
     },
     {
@@ -151,7 +152,7 @@ export function AnalysisCompareMetrics({
       label: t("metricTotalAssets"),
       render: (b) =>
         fundCell(b, (f) =>
-          formatCompact(f.totalAssets, currencyPrefix(b.assetType)),
+          formatCompact(f.totalAssets, currencyPrefix(b.assetType), locale),
         ),
     },
   ];

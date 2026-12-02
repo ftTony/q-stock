@@ -1,7 +1,10 @@
 "use client";
 
+import { formatCompactAmount } from "@/lib/format-number";
+import { useFormatToolNumber } from "@/lib/use-number-format";
+import { useLocale } from "next-intl";
+
 import { useId, useMemo } from "react";
-import { formatToolNumber } from "@/lib/tools/catalog";
 
 export type GrowthChartYear = {
   year: number;
@@ -26,6 +29,8 @@ export function CompoundGrowthChart({
   contributedLabel,
   yearLabel,
 }: Props) {
+  const locale = useLocale();
+  const formatToolNumber = useFormatToolNumber();
   const gradId = useId().replace(/:/g, "");
   const points = useMemo(() => {
     const start: GrowthChartYear = {
@@ -104,7 +109,7 @@ export function CompoundGrowthChart({
               className="fill-[var(--muted)]"
               fontSize={10}
             >
-              {compactAxis(v)}
+              {compactAxis(v, locale)}
             </text>
           </g>
         ))}
@@ -170,9 +175,6 @@ export function CompoundGrowthChart({
   );
 }
 
-function compactAxis(v: number) {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
-  if (v >= 10_000) return `${Math.round(v / 1000)}k`;
-  if (v >= 1000) return `${(v / 1000).toFixed(1)}k`;
-  return formatToolNumber(v);
+function compactAxis(v: number, locale: string) {
+  return formatCompactAmount(v, { locale, maximumFractionDigits: 1 });
 }

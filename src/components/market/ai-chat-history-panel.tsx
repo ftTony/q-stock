@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
+import { formatDateTime } from "@/lib/format-number";
 import type { AssetType } from "@/lib/types";
 
 export type HistorySessionRow = {
@@ -23,6 +24,7 @@ export function AiChatHistoryPanel(props: {
 }) {
   const t = useTranslations("aiChat");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const [rows, setRows] = useState<HistorySessionRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -129,7 +131,7 @@ export function AiChatHistoryPanel(props: {
                     <p className="mt-1 text-[12px] tabular-nums text-[var(--aw-ink-muted-48,var(--muted))]">
                       {t("historyMeta", {
                         count: row.messageCount,
-                        time: formatShort(row.updatedAt),
+                        time: formatShort(row.updatedAt, locale),
                       })}
                     </p>
                   </button>
@@ -151,11 +153,10 @@ export function AiChatHistoryPanel(props: {
   );
 }
 
-function formatShort(iso: string) {
+function formatShort(iso: string, locale: string) {
   try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString();
+    const label = formatDateTime(iso, { locale });
+    return label || iso;
   } catch {
     return iso;
   }

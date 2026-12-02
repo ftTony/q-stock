@@ -45,6 +45,14 @@ export const STOCK_NAMES_ZH: Record<string, string> = {
   NFLX: "奈飞",
   AVGO: "博通",
   SKHY: "SK海力士",
+  FUTU: "富途控股",
+  BABA: "阿里巴巴",
+  PDD: "拼多多",
+  BIDU: "百度",
+  JD: "京东",
+  NIO: "蔚来",
+  XPEV: "小鹏",
+  LI: "理想汽车",
 };
 
 export const HK_NAMES: Record<string, string> = {
@@ -107,6 +115,11 @@ export const CRYPTO_NAMES_ZH: Record<string, string> = {
 export function preferChineseNames(locale?: string | null): boolean {
   if (!locale) return false;
   return locale === "zh" || locale.startsWith("zh-");
+}
+
+/** True when copy has no CJK — English Finnhub/Binance names need zh override. */
+export function isLatinOnlyName(name: string): boolean {
+  return Boolean(name.trim()) && !/[\u4e00-\u9fff]/.test(name);
 }
 
 /** Seeded / static map only — stable product copy when we know the ticker. */

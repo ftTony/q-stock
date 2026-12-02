@@ -35,7 +35,7 @@ export function SymbolWatchlistPaneSkeleton({
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="box-border grid h-11 items-center gap-x-1 border-b border-[var(--aw-hairline,var(--border))] px-2"
+          className="aw-watchlist-row box-border grid h-11 items-center gap-x-1 border-b border-[var(--aw-hairline,var(--border))]"
           style={{ gridTemplateColumns: ROW_COLS }}
         >
           <div className="min-w-0 space-y-1.5">
@@ -86,16 +86,22 @@ export function SymbolWatchlistPaneSkeleton({
             }
       }
     >
-      <div className="aw-watchlist-head flex shrink-0 items-center justify-between gap-1 border-b border-[var(--aw-hairline,var(--border))] px-2.5">
-        {/* Match plain title — avoid chip-shaped skeleton. */}
-        <Skel className="h-3 w-8" />
-        <div className="flex items-center gap-0.5">
-          <Skel className="h-5 w-5 rounded-sm" />
-          <Skel className="h-5 w-5 rounded-sm" />
+      <div className="aw-watchlist-head shrink-0 border-b border-[var(--aw-hairline,var(--border))]">
+        <div className="aw-watchlist-head-main">
+          {/* Match plain title — avoid chip-shaped skeleton. */}
+          <Skel className="h-3 w-8" />
+          <div className="flex items-center gap-0.5">
+            <Skel className="h-5 w-5 rounded-sm" />
+            <Skel className="h-5 w-5 rounded-sm" />
+          </div>
+        </div>
+        <div className="aw-watchlist-head-actions">
+          <Skel className="h-4 w-4 rounded-sm" />
+          <Skel className="h-4 w-4 rounded-sm" />
         </div>
       </div>
       <div
-        className="aw-watchlist-cols box-border grid shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))] px-2"
+        className="aw-watchlist-cols box-border grid shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))]"
         style={{ gridTemplateColumns: ROW_COLS }}
         aria-hidden
       >

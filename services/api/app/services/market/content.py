@@ -169,9 +169,30 @@ async def resolve_earnings(symbol: str, asset_type: str, *, scope: str | None = 
         return empty
 
 
+def _map_finnhub_company_profile(fh: dict[str, Any]) -> dict[str, Any]:
+    """Map Finnhub profile2 → frontend CompanyProfile (incl. logo)."""
+    employees = fh.get("employeeTotal")
+    if employees is None:
+        employees = fh.get("employees")
+    return {
+        "name": fh.get("name"),
+        "companyName": fh.get("name"),
+        "ticker": fh.get("ticker"),
+        "logo": fh.get("logo"),
+        "website": fh.get("weburl"),
+        "industry": fh.get("finnhubIndustry"),
+        "country": fh.get("country"),
+        "currency": fh.get("currency"),
+        "exchange": fh.get("exchange"),
+        "listed": fh.get("ipo"),
+        "employees": str(employees) if employees not in (None, "") else None,
+        "brief": fh.get("description"),
+    }
+
+
 async def resolve_company(symbol: str, asset_type: str, locale: str | None = None) -> dict[str, Any]:
     _ = locale
-    empty = {"profile": None, "officers": [], "source": None, "degraded": True}
+    empty: dict[str, Any] = {"profile": None, "officers": [], "source": None, "degraded": True}
     if asset_type == "crypto":
         return empty
     if not is_provider_enabled("finnhub"):
@@ -186,10 +207,16 @@ async def resolve_company(symbol: str, asset_type: str, locale: str | None = Non
                 params={"symbol": symbol.upper(), "token": key},
             )
             res.raise_for_status()
-            profile = res.json() or None
-        if not profile or not profile.get("name"):
+            raw = res.json() or None
+        if not raw or not raw.get("name"):
             return empty
-        return {"profile": profile, "officers": [], "source": "finnhub", "degraded": False}
+        profile = _map_finnhub_company_profile(raw)
+        return {
+            "profile": profile,
+            "officers": [],
+            "source": "finnhub",
+            "degraded": False,
+        }
     except Exception as exc:  # noqa: BLE001
         log.warning("[company] %s", exc)
         empty["error"] = str(exc)

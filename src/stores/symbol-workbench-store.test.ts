@@ -260,6 +260,10 @@ describe("symbol workbench store", () => {
       );
   });
 
+  test("watchlist module defaults closed for first visit", () => {
+    expect(DEFAULT_SYMBOL_LAYOUT.modules.watchlist).toBe(false);
+  });
+
   test("navigation keeps stack tab, page tab, and news feed in sync", () => {
     const store = useSymbolWorkbenchStore.getState();
     store.setStackTab("earnings");

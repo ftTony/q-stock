@@ -27,6 +27,7 @@ import {
   writeChartUiSettings,
   type ChartPriceAdjust,
 } from "@/components/charts/candle-chart-settings";
+import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import type {
   AssetType,
@@ -136,7 +137,12 @@ export function useSymbolPage(
   }, []);
   const clearToast = useCallback(() => setToastMsg(null), []);
 
-  const watchlist = useWatchlist({ enabled: Boolean(session?.user) });
+  // H5: defer membership fetch so /api/watchlist does not race quote+candles.
+  // Desktop: useDeferredReady(..., false) is immediately true.
+  const watchlistReady = useDeferredReady(2200, !isDesktop);
+  const watchlist = useWatchlist({
+    enabled: Boolean(session?.user) && (isDesktop || watchlistReady),
+  });
   const inWatchlist = useMemo(
     () =>
       (watchlist.data?.items ?? []).some(

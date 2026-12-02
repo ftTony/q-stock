@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { SymbolChipsChart } from "@/components/symbol/panels/symbol-chips-chart";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
 import {
@@ -11,14 +11,14 @@ import {
 import { formatDate, formatNumber } from "@/lib/format-number";
 import type { AssetType, OhlcvBar } from "@/lib/types";
 
-function px(n: number | null) {
+function px(n: number | null, locale: string) {
   if (n == null) return "—";
-  return formatNumber(n, { maximumFractionDigits: 2 });
+  return formatNumber(n, { locale, maximumFractionDigits: 2 });
 }
 
-function pct(n: number | null) {
+function pct(n: number | null, locale: string) {
   if (n == null) return "—";
-  return `${formatNumber(n, { maximumFractionDigits: 2 })}%`;
+  return `${formatNumber(n, { locale, maximumFractionDigits: 2 })}%`;
 }
 
 export function SymbolChipsPanel({
@@ -29,6 +29,7 @@ export function SymbolChipsPanel({
   assetType: AssetType;
 }) {
   const t = useTranslations("symbol");
+  const locale = useLocale();
   const [vp, setVp] = useState<VolumeProfile | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -71,8 +72,8 @@ export function SymbolChipsPanel({
 
   const dateLabel = useMemo(() => {
     if (!vp?.toTs) return undefined;
-    return formatDate(vp.toTs * (vp.toTs < 1e12 ? 1000 : 1));
-  }, [vp]);
+    return formatDate(vp.toTs * (vp.toTs < 1e12 ? 1000 : 1), { locale });
+  }, [vp, locale]);
 
   if (loading) {
     return <RailPanelSkeleton rows={4} />;
@@ -115,7 +116,9 @@ export function SymbolChipsPanel({
       <div className="space-y-2">
         <p className="text-[13px] font-semibold tabular-nums leading-none tracking-[-0.12px]">
           {t("chipsProfit")}{" "}
-          <span className="text-[var(--foreground)]">{pct(vp.profitPct)}</span>
+          <span className="text-[var(--foreground)]">
+            {pct(vp.profitPct, locale)}
+          </span>
         </p>
 
         <ul className="space-y-1.5 text-[12px] leading-none tracking-[-0.12px]">
@@ -125,17 +128,17 @@ export function SymbolChipsPanel({
               style={{ background: "#e89a3c" }}
             />
             <span className="text-[var(--muted)]">{t("chipsResist")}</span>
-            <span className="font-medium">{px(vp.vah)}</span>
+            <span className="font-medium">{px(vp.vah, locale)}</span>
           </li>
           <li className="flex items-center gap-2 tabular-nums">
             <span className="inline-block h-2 w-2 shrink-0 rounded-[2px] bg-[var(--muted)]" />
             <span className="text-[var(--muted)]">{t("chipsAvgCost")}</span>
-            <span className="font-medium">{px(vp.avgCost)}</span>
+            <span className="font-medium">{px(vp.avgCost, locale)}</span>
           </li>
           <li className="flex items-center gap-2 tabular-nums">
             <span className="inline-block h-2 w-2 shrink-0 rounded-[2px] bg-[var(--brand)]" />
             <span className="text-[var(--muted)]">{t("chipsSupport")}</span>
-            <span className="font-medium">{px(vp.val)}</span>
+            <span className="font-medium">{px(vp.val, locale)}</span>
           </li>
         </ul>
 
@@ -144,7 +147,7 @@ export function SymbolChipsPanel({
             <p className="tabular-nums">
               {t("chipsConcentration")}{" "}
               <span className="text-[var(--foreground)]">
-                {pct(vp.concentrationPct)}
+                {pct(vp.concentrationPct, locale)}
               </span>
             </p>
           ) : null}
@@ -157,13 +160,13 @@ export function SymbolChipsPanel({
             />
             {t("chipsRange90")}{" "}
             <span className="text-[var(--foreground)]">
-              {px(vp.r90Lo)}~{px(vp.r90Hi)}
+              {px(vp.r90Lo, locale)}~{px(vp.r90Hi, locale)}
             </span>
           </p>
           <p className="tabular-nums opacity-80">
             {t("chipsRange70")}{" "}
             <span>
-              {px(vp.val)}~{px(vp.vah)}
+              {px(vp.val, locale)}~{px(vp.vah, locale)}
             </span>
           </p>
         </div>

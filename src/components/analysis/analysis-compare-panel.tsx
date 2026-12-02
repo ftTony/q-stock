@@ -294,13 +294,13 @@ export function AnalysisComparePanel({
                 <div>
                   <dt className="text-[11px] text-[var(--muted)]">{t("high")}</dt>
                   <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatMoney(b.high, b.assetType)}
+                    {formatMoney(b.high, b.assetType, locale)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-[var(--muted)]">{t("low")}</dt>
                   <dd className="mt-0.5 font-medium tabular-nums">
-                    {formatMoney(b.low, b.assetType)}
+                    {formatMoney(b.low, b.assetType, locale)}
                   </dd>
                 </div>
                 <div>
@@ -313,6 +313,7 @@ export function AnalysisComparePanel({
                       : formatCompact(
                           f?.marketCap,
                           currencyPrefix(b.assetType),
+                          locale,
                         )}
                   </dd>
                 </div>

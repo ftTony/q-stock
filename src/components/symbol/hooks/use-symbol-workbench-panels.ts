@@ -116,10 +116,11 @@ export function useSymbolWorkbenchPanels({
     let idleId: number | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const warm = () => warmDock();
+    // After chart/candles — dock chunk must not race first paint I/O.
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, { timeout: 3000 });
+      idleId = window.requestIdleCallback(warm, { timeout: 8000 });
     } else {
-      timeoutId = setTimeout(warm, 1500);
+      timeoutId = setTimeout(warm, 5000);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {
@@ -133,19 +134,17 @@ export function useSymbolWorkbenchPanels({
     if (aiOpen) warmAi();
   }, [aiOpen, warmAi]);
 
+  // Desktop: idle-warm AI after chart settles. H5: no FAB — only warm on open
+  // so the AI chunk does not contend with quote + candles.
   useEffect(() => {
-    if (aiReady) return;
-    if (isDesktop) {
-      warmAi();
-      return;
-    }
+    if (!isDesktop || aiReady || aiOpen) return;
     let idleId: number | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const warm = () => warmAi();
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, { timeout: 4000 });
+      idleId = window.requestIdleCallback(warm, { timeout: 10_000 });
     } else {
-      timeoutId = setTimeout(warm, 2500);
+      timeoutId = setTimeout(warm, 6500);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {
@@ -153,7 +152,7 @@ export function useSymbolWorkbenchPanels({
       }
       if (timeoutId != null) clearTimeout(timeoutId);
     };
-  }, [isDesktop, aiReady, warmAi]);
+  }, [isDesktop, aiReady, aiOpen, warmAi]);
 
   const openPlan = useCallback(() => {
     storeOpenPlan(isDesktop, (open) => setRailOpen(open));

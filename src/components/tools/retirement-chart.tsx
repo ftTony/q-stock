@@ -1,6 +1,7 @@
 "use client";
 
-import { formatToolNumber } from "@/lib/tools/catalog";
+import { formatCompactAmount } from "@/lib/format-number";
+import { useLocale } from "next-intl";
 
 type Row = { age: number; nominal: number; real: number };
 
@@ -23,6 +24,7 @@ export function RetirementChart({
   retireLabel: string;
   ageLabel: string;
 }) {
+  const locale = useLocale();
   const w = 560;
   const h = 210;
   const padL = 52;
@@ -93,7 +95,11 @@ export function RetirementChart({
               fontSize={10}
               fill="var(--muted)"
             >
-              {formatToolNumber(v, 0)}
+              {formatCompactAmount(v, {
+                locale,
+                maximumFractionDigits: 0,
+                empty: "—",
+              })}
             </text>
           </g>
         ))}

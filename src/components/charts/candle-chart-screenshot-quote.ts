@@ -1,5 +1,10 @@
 import type { ScreenshotQuoteInfo } from "@/components/charts/candle-chart-screenshot";
-import { formatDate, formatNumber, formatTime } from "@/lib/format-number";
+import {
+  formatCompactAmount,
+  formatDate,
+  formatNumber,
+  formatTime,
+} from "@/lib/format-number";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
 import type { AssetType, Quote } from "@/lib/types";
 
@@ -13,21 +18,6 @@ export type QuoteHeaderLabels = {
   volume: string;
   turnover: string;
 };
-
-function compactAmount(v: number | undefined, locale: string): string {
-  if (v == null || Number.isNaN(v)) return "-";
-  const abs = Math.abs(v);
-  const unit = (divisor: number, suffix: string) =>
-    `${formatNumber(v / divisor, { locale, maximumFractionDigits: 2 })}${suffix}`;
-  if (locale.startsWith("zh")) {
-    if (abs >= 1e8) return unit(1e8, "亿");
-    if (abs >= 1e4) return unit(1e4, "万");
-  }
-  if (abs >= 1e9) return unit(1e9, "B");
-  if (abs >= 1e6) return unit(1e6, "M");
-  if (abs >= 1e3) return unit(1e3, "K");
-  return formatNumber(v, { locale, maximumFractionDigits: 2 });
-}
 
 /** Build the pre-formatted quote block rendered into the exported PNG. */
 export function buildScreenshotQuote(
@@ -69,10 +59,16 @@ export function buildScreenshotQuote(
     stats: [
       { label: labels.high, value: fmt(quote.high) },
       { label: labels.open, value: fmt(quote.open) },
-      { label: labels.volume, value: compactAmount(quote.volume, locale) },
+      {
+        label: labels.volume,
+        value: formatCompactAmount(quote.volume, { locale, empty: "-" }),
+      },
       { label: labels.low, value: fmt(quote.low) },
       { label: labels.prevClose, value: fmt(quote.previousClose) },
-      { label: labels.turnover, value: compactAmount(quote.turnover, locale) },
+      {
+        label: labels.turnover,
+        value: formatCompactAmount(quote.turnover, { locale, empty: "-" }),
+      },
     ],
   };
 }

@@ -11,6 +11,13 @@ from app.core.redis_client import cache_get, cache_set
 from app.services.market import longbridge, providers
 from app.services.market.aggregate import aggregate_candles
 from app.services.market.futu_market import futu_candles, futu_quote
+from app.services.market.market_names import (
+    enrich_search_results_seeded,
+    is_latin_only_name,
+    localized_name_from_quote,
+    needs_search_name_enrichment,
+    prefer_chinese_names,
+)
 from app.services.market.router import list_providers_for
 from app.services.market.symbols import normalize_symbol
 
@@ -205,16 +212,63 @@ async def get_candles(
     )
 
 
+async def _enrich_search_result_names(
+    results: list[dict[str, Any]],
+    locale: str | None,
+    *,
+    store: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Parity with TS enrichSearchResultNames: seeds then up to 8 live quotes."""
+    next_rows = enrich_search_results_seeded(results, locale)
+    still_need = [r for r in next_rows if needs_search_name_enrichment(r, locale)][:8]
+    if not still_need:
+        return next_rows
+
+    want_zh = prefer_chinese_names(locale)
+    try:
+        quotes = await get_quotes(
+            [
+                {
+                    "symbol": str(r.get("symbol") or ""),
+                    "assetType": str(r.get("assetType") or "stock"),
+                }
+                for r in still_need
+            ],
+            store=store,
+        )
+        by_key = {
+            f"{q.get('assetType')}:{str(q.get('symbol') or '').upper()}": q for q in quotes
+        }
+        out: list[dict[str, Any]] = []
+        for row in next_rows:
+            if not needs_search_name_enrichment(row, locale):
+                out.append(row)
+                continue
+            key = f"{row.get('assetType')}:{str(row.get('symbol') or '').upper()}"
+            live = localized_name_from_quote(by_key.get(key), locale)
+            if live and (not want_zh or not is_latin_only_name(live)):
+                out.append({**row, "description": live})
+            elif live:
+                out.append({**row, "description": live})
+            else:
+                out.append(row)
+        return out
+    except Exception:  # noqa: BLE001
+        return next_rows
+
+
 async def search_symbols(
     q: str,
     asset_type: str,
+    locale: str | None = None,
     *,
     store: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     query = q.strip()
     if len(query) < 1:
         return []
-    cache_key = f"mkt:search:{asset_type}:{query.lower()}"
+    loc_key = (locale or "").strip().lower() or "_"
+    cache_key = f"mkt:search:v2:{asset_type}:{loc_key}:{query.lower()}"
     cached = await cache_get(cache_key)
     if cached:
         return json.loads(cached)
@@ -232,8 +286,9 @@ async def search_symbols(
                 results = await providers.binance_search(query)
             else:
                 continue
-            await cache_set(cache_key, json.dumps(results), 120)
-            return results
+            enriched = await _enrich_search_result_names(results, locale, store=store)
+            await cache_set(cache_key, json.dumps(enriched), 120)
+            return enriched
         except Exception as exc:  # noqa: BLE001
             msg = str(exc)
             errors.append(f"{pid}: {msg}")

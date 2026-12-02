@@ -34,6 +34,10 @@ type Props = {
   rows: WatchlistItem[];
   currentSymbol: string;
   currentAssetType: AssetType;
+  onRowContextMenu?: (
+    e: React.MouseEvent,
+    row: WatchlistItem,
+  ) => void;
 };
 
 type RowProps = {
@@ -41,6 +45,7 @@ type RowProps = {
   active: boolean;
   style?: CSSProperties;
   onNavigate: (symbol: string, assetType: AssetType) => void;
+  onContextMenu?: (e: React.MouseEvent, row: WatchlistItem) => void;
 };
 
 const WatchlistRow = memo(function WatchlistRow({
@@ -48,6 +53,7 @@ const WatchlistRow = memo(function WatchlistRow({
   active,
   style,
   onNavigate,
+  onContextMenu,
 }: RowProps) {
   const t = useTranslations("symbol");
   const locale = useLocale();
@@ -85,7 +91,12 @@ const WatchlistRow = memo(function WatchlistRow({
       href={`/symbol/${row.assetType}/${encodeURIComponent(row.symbol)}`}
       data-active={active || undefined}
       onClick={() => onNavigate(row.symbol, row.assetType)}
-      className="aw-watchlist-row grid h-full items-center gap-x-1 px-2 transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))]"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onContextMenu?.(e, row);
+      }}
+      className="aw-watchlist-row grid h-full items-center gap-x-1 transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))]"
       style={{
         ...style,
         ...(active
@@ -157,6 +168,7 @@ export function SymbolWatchlistVirtualList({
   rows,
   currentSymbol,
   currentAssetType,
+  onRowContextMenu,
 }: Props) {
   const { pending, setPending } = useSymbolNavPending();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -242,6 +254,7 @@ export function SymbolWatchlistVirtualList({
                   row={row}
                   active={active}
                   onNavigate={onNavigate}
+                  onContextMenu={onRowContextMenu}
                 />
               </li>
             );
@@ -283,6 +296,7 @@ export function SymbolWatchlistVirtualList({
                 row={row}
                 active={active}
                 onNavigate={onNavigate}
+                onContextMenu={onRowContextMenu}
               />
             </li>
           );

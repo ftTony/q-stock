@@ -8,11 +8,16 @@ import {
   SIDEBAR_WIDTH_COLLAPSED,
 } from "@/components/layout/app-sidebar";
 import { TopBarActions } from "@/components/layout/topbar-actions";
+import { GlobalSymbolSearch } from "@/components/layout/global-symbol-search";
 import { TopbarIndexTicker } from "@/components/layout/topbar-index-ticker";
-import { DataSourceBadge } from "@/components/layout/data-source-badge";
+import { AppStatusFooter } from "@/components/layout/app-status-footer";
 import { MobileAppTabBar } from "@/components/layout/mobile-app-tab-bar";
+import { MobileMarketCredentialsButton } from "@/components/layout/mobile-market-credentials-button";
+import { MobileLoginStateButton } from "@/components/layout/mobile-login-state-button";
 import { MarketCredentialsPrompt } from "@/components/settings/market-credentials-prompt";
 import { SettingsModalHost } from "@/components/settings/settings-modal-host";
+import { WorkbenchGuideHost } from "@/components/guide/workbench-guide-host";
+import { GlobalSymbolSearchHost } from "@/components/layout/global-symbol-search-host";
 import { SiteLogo } from "@/components/brand/site-logo";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
@@ -52,16 +57,26 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         ? "w-full px-0 lg:px-3"
         : "w-full px-0 lg:px-4 xl:px-6"
     : "mx-auto w-full max-w-6xl px-4 sm:px-6";
+  /** Topbar gutters must match main rail so search left-aligns with page titles. */
+  const topbarGutterClass = isSymbol
+    ? "px-1.5 sm:px-2"
+    : isFluidMain
+      ? isStrategies
+        ? "px-3 lg:px-3"
+        : "px-3 lg:px-4 xl:px-6"
+      : "px-3 sm:px-5 lg:px-6";
   const sidebarWidth = SIDEBAR_WIDTH_COLLAPSED;
 
   // H5 tab bar only — never on desktop web; never on symbol (height).
   const showMobileTabBar = !isDesktop && !isSymbol;
-  // H5 symbol: the entire top chrome (logo + indices + creds prompt) is noise
-  // above the quote bar — drop the whole header. Desktop keeps its own topbar.
+  const showMobileIndices = !isDesktop && !isSymbol;
+  // Keep the full H5 symbol chrome hidden; its quote page does not need indices.
   const hideH5SymbolChrome = isSymbol && !isDesktop;
 
   return (
     <SettingsModalHost>
+      <WorkbenchGuideHost />
+      <GlobalSymbolSearchHost />
       {isSymbol ? null : <SpotlightTour forceShow={false} />}
       <div
         className={
@@ -71,6 +86,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
               ? "wb-shell flex h-dvh overflow-hidden lg:flex"
               : "wb-shell min-h-dvh lg:flex"
         }
+        data-page={isSymbol ? "symbol" : isAnalysis ? "analysis" : "app"}
         style={{ ["--sidebar-w" as string]: `${sidebarWidth}px` }}
       >
       <div
@@ -92,50 +108,44 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         {/*
           Symbol desktop: topbar lives beside 自选 in SymbolWorkbenchTopbar
           so Logo | 自选 | indices share one hairline. H5 symbol drops this
-          header entirely. Do not put overflow-x-hidden on this column —
-          it breaks position:sticky.
+          full header; other H5 pages show indices inside it after the logo.
+          Do not put overflow-x-hidden on this column — it breaks position:sticky.
         */}
         {hideH5SymbolChrome ? null : (
         <header
           className={`sticky top-0 z-40 box-border flex h-[var(--wb-topbar-h,40px)] shrink-0 items-center border-b border-[var(--border)] ${
             isSymbol
               ? "bg-[var(--symbol-shell-bg)] lg:hidden"
-              : "bg-[var(--background)]"
+              : "bg-[var(--panel)]"
           }`}
         >
           <div
-            className={
-              isSymbol
-                ? "flex h-full min-h-0 w-full min-w-0 items-center gap-2 px-1.5 sm:gap-2 sm:px-2"
-                : "flex h-full min-h-0 w-full min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-6"
-            }
+            className={`flex h-full min-h-0 w-full min-w-0 items-center gap-1.5 sm:gap-3 ${topbarGutterClass}`}
           >
-            {/* Indices — H5: full triple + logo, no clip; desktop may shrink before actions. */}
-            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3 lg:min-w-0 lg:max-w-[min(40%,26rem)] lg:shrink lg:overflow-hidden">
-              <a
-                href={homeHref}
-                className="relative z-10 flex shrink-0 items-center lg:hidden"
-                aria-label={t("markets")}
-              >
-                <SiteLogo height={24} variant="compact" />
-              </a>
-              {/* Symbol shell header is lg:hidden — H5 shows the same triple as markets. */}
-              <div className="shrink-0">
-                <TopbarIndexTicker />
-              </div>
-            </div>
-            {/* Credentials marquee — fills leftover; truncates before actions. */}
-            <div
-              className={`relative z-10 min-w-0 flex-1 overflow-hidden pl-1.5 ${
-                isSymbol
-                  ? "bg-[var(--symbol-shell-bg)]"
-                  : "bg-[var(--background)]"
-              }`}
+            <a
+              href={homeHref}
+              className="relative z-10 flex shrink-0 items-center lg:hidden"
+              aria-label={t("markets")}
             >
+              <SiteLogo height={24} variant="compact" />
+            </a>
+            {showMobileIndices ? (
+              <>
+                <div className="z-10 flex min-w-0 flex-1 items-center overflow-hidden lg:hidden">
+                  <TopbarIndexTicker dense />
+                </div>
+                <div className="z-10 ml-auto flex shrink-0 items-center gap-1.5 lg:hidden">
+                  <MobileMarketCredentialsButton />
+                  <MobileLoginStateButton />
+                </div>
+              </>
+            ) : null}
+            {/* Search and account tools are desktop-only — H5 keeps logo | index carousel | right actions. */}
+            <div className="relative z-10 hidden min-w-0 flex-1 overflow-hidden lg:block">
               <MarketCredentialsPrompt inline />
             </div>
-            {/* Desktop chrome — always visible; H5 uses 「我的」. */}
-            <div className="relative z-10 hidden shrink-0 items-center bg-[var(--background)] pl-1 lg:flex">
+            <div className="z-10 hidden min-w-0 shrink-0 items-center gap-1.5 bg-[var(--panel)] pl-1 lg:flex">
+              <GlobalSymbolSearch />
               <TopBarActions
                 showMarketStatus={false}
                 showTheme
@@ -156,11 +166,11 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
                 ? // pb-24 only under lg — matches MobileAppTabBar `lg:hidden` (CSS wins over JS).
                   // Analysis: no page scroll; rank table owns vertical scroll + load-more.
                   isAnalysis
-                    ? "flex min-h-0 flex-1 flex-col overflow-hidden py-0 pb-24 lg:pb-3 lg:pt-3"
-                    : `min-w-0 flex-1 flex-col overflow-x-clip pb-24 lg:pb-6 ${
+                    ? "flex min-h-0 flex-1 flex-col overflow-hidden py-0 pb-28 lg:pb-2 lg:pt-3"
+                    : `min-w-0 flex-1 flex-col overflow-x-clip pb-28 lg:pb-2 ${
                         isStrategies ? "py-0 lg:py-3" : "py-0 lg:py-5"
                       }`
-                : "min-w-0 flex-1 overflow-x-clip py-5 pb-24 sm:py-6 lg:pb-6"
+                : "min-w-0 flex-1 overflow-x-clip py-5 pb-28 sm:py-6 lg:pb-2"
           }
         >
           <div
@@ -174,7 +184,12 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
           </div>
         </main>
 
-        <DataSourceBadge />
+        <AppStatusFooter
+          withMobileTabOffset={showMobileTabBar}
+          hideIndicesOnMobile
+          hideOnMobile
+          deferSecondary={isSymbol}
+        />
 
         {showMobileTabBar ? <MobileAppTabBar /> : null}
       </div>

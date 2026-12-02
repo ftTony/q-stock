@@ -1,6 +1,7 @@
 "use client";
 
-import { formatToolNumber } from "@/lib/tools/catalog";
+import { formatCompactAmount } from "@/lib/format-number";
+import { useLocale } from "next-intl";
 
 type Row = { year: number; value: number; interest: number };
 
@@ -21,6 +22,7 @@ export function DepositGrowthChart({
   principalLabel: string;
   yearLabel: string;
 }) {
+  const locale = useLocale();
   const w = 560;
   const h = 200;
   const padL = 56;
@@ -81,7 +83,7 @@ export function DepositGrowthChart({
               className="fill-[var(--muted)]"
               fontSize={10}
             >
-              {compact(v)}
+              {compact(v, locale)}
             </text>
           </g>
         ))}
@@ -139,8 +141,6 @@ export function DepositGrowthChart({
   );
 }
 
-function compact(v: number) {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
-  if (v >= 10_000) return `${(v / 1000).toFixed(1)}k`;
-  return formatToolNumber(v, 0);
+function compact(v: number, locale: string) {
+  return formatCompactAmount(v, { locale, maximumFractionDigits: 1 });
 }

@@ -24,12 +24,43 @@ import type { AssetType } from "@/lib/types";
 const MARKETS: Array<Exclude<AssetType, "crypto">> = ["stock", "hk", "cn"];
 
 const ROTATE_MS = 5_000;
+const SLOTS_PER_MARKET = 3;
 
-function IndexChip({ item }: { item: IndexQuote }) {
+/** Tiny caret — color comes from parent (`currentColor` / --up/--down). */
+function IndexMoveIcon({ up }: { up: boolean }) {
+  return (
+    <svg
+      className="h-2 w-2 shrink-0"
+      viewBox="0 0 10 10"
+      fill="currentColor"
+      aria-hidden
+    >
+      {up ? (
+        <path d="M5 1.5L9 8H1L5 1.5Z" />
+      ) : (
+        <path d="M5 8.5L1 2h8L5 8.5Z" />
+      )}
+    </svg>
+  );
+}
+
+function IndexChip({
+  item,
+  dense = false,
+}: {
+  item: IndexQuote;
+  dense?: boolean;
+}) {
   const t = useTranslations("market");
   const mounted = useMounted();
   const pct = item.percentChange;
-  const up = pct != null && pct >= 0;
+  const chg = item.change;
+  const flat =
+    (pct == null || !Number.isFinite(pct) || pct === 0) &&
+    (chg == null || !Number.isFinite(chg) || chg === 0);
+  const up =
+    (chg != null && Number.isFinite(chg) && chg > 0) ||
+    (pct != null && Number.isFinite(pct) && pct > 0);
 
   let fullName = item.symbol;
   if (item.nameKey) {
@@ -48,48 +79,90 @@ function IndexChip({ item }: { item: IndexQuote }) {
     shortName = cjk?.[0] ?? item.symbol;
   }
 
+  const moveClass = flat
+    ? "text-[var(--muted)]"
+    : up
+      ? "text-[var(--up)]"
+      : "text-[var(--down)]";
+
   return (
     <Link
       href={`/symbol/${item.assetType}/${item.symbol}`}
-      className="flex shrink-0 items-center gap-0.5 px-0.5 py-1 transition hover:bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] sm:gap-1.5 sm:px-1.5"
+      className={`flex h-7 shrink-0 items-center px-0 transition hover:bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] ${
+        dense ? "gap-[2px]" : "gap-[6px]"
+      }`}
       title={fullName}
     >
-      <span className="text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:hidden">
+      <span
+        className={`leading-none tracking-[-0.08px] text-[var(--muted)] ${
+          dense ? "text-[11px] lg:hidden" : "text-[12px] sm:hidden"
+        }`}
+      >
         {shortName}
       </span>
-      <span className="hidden max-w-[7rem] truncate text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:inline">
+      <span
+        className={`hidden max-w-[7rem] truncate leading-none tracking-[-0.08px] text-[var(--muted)] ${
+          dense ? "text-[12px] lg:inline" : "text-[12px] sm:inline"
+        }`}
+      >
         {fullName}
       </span>
       {/* Seed rows are null on SSR; client may already have live prices — wait for mount. */}
       {mounted && item.price != null ? (
         <>
-          <span className="hidden text-[13px] font-semibold leading-none tabular-nums tracking-[-0.12px] text-[var(--foreground)] sm:inline">
+          <span
+            className={`hidden font-semibold leading-none tabular-nums tracking-[-0.12px] text-[var(--foreground)] ${
+              dense ? "text-[12px] lg:inline" : "text-[12px] sm:inline"
+            }`}
+          >
             {formatNumber(item.price, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}
           </span>
           <span
-            className={`text-[12px] font-medium leading-none tabular-nums ${
-              up ? "text-[var(--up)]" : "text-[var(--down)]"
-            }`}
+            className={`inline-flex items-center font-medium leading-none tabular-nums ${
+              dense ? "gap-px text-[11px]" : "gap-1 text-[12px]"
+            } ${moveClass}`}
           >
-            {pct != null ? `${up ? "+" : ""}${pct.toFixed(1)}%` : "—"}
+            {chg == null && pct == null ? (
+              "—"
+            ) : (
+              <>
+                {!flat && !dense ? <IndexMoveIcon up={up} /> : null}
+                {chg != null && Number.isFinite(chg) ? (
+                  <span className={dense ? "hidden lg:inline" : undefined}>
+                    {`${chg > 0 ? "+" : ""}${formatNumber(chg, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`}
+                  </span>
+                ) : null}
+                {pct != null && Number.isFinite(pct) ? (
+                  <span>{`${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`}</span>
+                ) : null}
+              </>
+            )}
           </span>
         </>
       ) : (
-        <span className="h-3.5 w-8 animate-pulse rounded bg-[var(--surface-2)] sm:w-14" />
+        <span
+          className={`h-3 animate-pulse rounded-sm bg-[var(--surface-2)] ${
+            dense ? "w-8 lg:w-14" : "w-8 sm:w-14"
+          }`}
+        />
       )}
     </Link>
   );
 }
 
 /** Header ticker: auto-rotate US / HK / CN index triples (WS push + HTTP fallback). */
-export function TopbarIndexTicker() {
+export function TopbarIndexTicker({ dense = false }: { dense?: boolean }) {
   const qc = useQueryClient();
   const isDesktop = useMinWidth(LG_MIN);
-  const [page, setPage] = useState(0);
+  const [tick, setTick] = useState(0);
   const [pollFast, setPollFast] = useState(true);
+  const page = tick % MARKETS.length;
 
   const onWsMessage = useCallback(
     (msg: ServerMessage) => {
@@ -186,25 +259,30 @@ export function TopbarIndexTicker() {
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setPage((p) => (p + 1) % MARKETS.length);
+      setTick((t) => (t + 1) % MARKETS.length);
     }, ROTATE_MS);
     return () => window.clearInterval(id);
   }, []);
 
   const current = bundles[page] ?? bundles[0];
-  const slots = (current?.indices.length
+  const currentSlots = current?.indices.length
     ? current.indices
-    : seedIndexQuotes(current?.assetType ?? "stock")
-  ).slice(0, 3);
+    : seedIndexQuotes(current?.assetType ?? "stock");
+  // H5 and desktop both show three indices per market; only the styling differs.
+  const slots = currentSlots.slice(0, SLOTS_PER_MARKET);
 
   return (
     <div
       key={page}
-      className="flex shrink-0 items-center gap-0.5 animate-[qtFade_0.35s_ease] sm:min-w-0 sm:gap-1 sm:overflow-hidden"
+      className={`flex shrink-0 items-center animate-[qtFade_0.35s_ease] ${
+        dense
+          ? "gap-1.5 sm:gap-2 lg:gap-8"
+          : "gap-6 sm:gap-8"
+      } sm:min-w-0 sm:overflow-hidden`}
     >
       {slots.map((item) => (
         <div key={item.id} className="shrink-0">
-          <IndexChip item={item} />
+          <IndexChip item={item} dense={dense} />
         </div>
       ))}
     </div>

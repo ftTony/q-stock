@@ -47,8 +47,14 @@ import {
 } from "@/components/symbol/chart/symbol-chart-context-menu";
 import { ChartLoadingOverlay } from "@/components/ui/panel-skeleton";
 import { TopToast } from "@/components/ui/top-toast";
-import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
+import {
+  emitSymbolShortcut,
+  subscribeSymbolShortcut,
+} from "@/lib/shortcuts/bus";
 import { useTradingOrders } from "@/hooks/query/use-trading";
+import { isMarketIndexSymbol } from "@/lib/market/indices";
+import { subscribeChartSettingsChanged } from "@/components/settings/settings-chart-form";
+import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import {
   isIntradayResolution,
   type AssetType,
@@ -119,6 +125,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const tCommon = useTranslations("common");
   const { data: session } = useSession();
   const signedIn = Boolean(session?.user);
+  const openOrderTicket = useSymbolWorkbenchStore((s) => s.openOrderTicket);
   const chartRef = useRef<CandleChartHandle>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<ChartContextMenuState>(null);
@@ -127,6 +134,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const [chartSettings, setChartSettings] = useState<ChartUiSettings>(() =>
     readChartUiSettings(),
   );
+  const canTrade = !isMarketIndexSymbol(symbol);
 
   const onChartContextMenu = useCallback((e: ReactMouseEvent) => {
     e.preventDefault();
@@ -136,6 +144,12 @@ export const SymbolChartSection = memo(function SymbolChartSection({
 
   useEffect(() => {
     setChartSettings(readChartUiSettings());
+  }, []);
+
+  useEffect(() => {
+    return subscribeChartSettingsChanged(() => {
+      setChartSettings(readChartUiSettings());
+    });
   }, []);
 
   useEffect(() => {
@@ -203,7 +217,10 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     return snapTradeMarkersToBars(raw, bars);
   }, [fillsQuery.data, locale, bars]);
 
-  const eventsQuery = useCorporateEvents(symbol, assetType);
+  const eventsQuery = useCorporateEvents(symbol, assetType, {
+    // After first bars paint — do not contend with candles + chart chunk.
+    enabled: markersArmed && chartSettings.showCorporateEvents,
+  });
   const corporateMarkers = useMemo<ChartCorporateMarker[]>(() => {
     if (!chartSettings.showCorporateEvents) return [];
     const events = eventsQuery.data ?? [];
@@ -358,13 +375,15 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         inWatchlist={inWatchlist}
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
-        onSoon={(feature) => {
-          setToastTone("neutral");
-          setSoonToast(
-            feature === "rangeStats"
-              ? t("chartCtxRangeStatsSoon")
-              : t("chartCtxOverlaySoon"),
-          );
+        onOpenTrade={canTrade ? openOrderTicket : undefined}
+        onClearDrawings={() => chartRef.current?.clearDrawings()}
+        onClearIndicators={() => {
+          (["ma", "ema", "boll", "rsi", "macd"] as const).forEach((key) => {
+            if (flags[key]) onFlagToggle(key);
+          });
+        }}
+        onOpenSettings={() => {
+          emitSymbolShortcut("openChartWorkbenchSettings");
         }}
         onWatchAdded={() => {
           setToastTone("success");
@@ -391,11 +410,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         >
           <EmptyStateBlock art="chart" label={intradayUnavailableLabel} />
         </div>
-      ) : loadingChart && bars.length === 0 ? (
-        <div className="relative min-h-0 w-full flex-1 overflow-hidden bg-[var(--panel,var(--surface))] max-lg:min-h-[240px]">
-          <ChartLoadingOverlay label={loadingLabel} placement="center" />
-        </div>
-      ) : bars.length === 0 ? (
+      ) : bars.length === 0 && !loadingChart ? (
         <div
           className="flex min-h-[280px] flex-1 items-center justify-center lg:min-h-0"
           onContextMenu={onChartContextMenu}
@@ -418,8 +433,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             indicatorsLabel={indicatorsLabel}
             showFloatingIndicators={false}
             showFloatingChrome={false}
-            // Remount only on symbol change — resolution uses setPeriod.
-            resetKey={`${assetType}:${symbol}`}
+            // Keep one chart across symbol soft-nav; setSymbol/setPeriod reload.
+            // Remount only when asset class changes (session/style defaults).
+            resetKey={assetType}
             // Price-adjust toggle changes bar values without count change.
             reloadKey={`${priceAdjust}:${reloadNonce}`}
             resolution={resolution}
@@ -439,7 +455,10 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             onFullscreenChange={setFullscreen}
           />
           {loadingChart ? (
-            <ChartLoadingOverlay label={loadingLabel} placement="corner" />
+            <ChartLoadingOverlay
+              label={loadingLabel}
+              placement={bars.length === 0 ? "center" : "corner"}
+            />
           ) : null}
         </div>
       )}

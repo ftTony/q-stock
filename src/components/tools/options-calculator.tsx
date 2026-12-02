@@ -1,9 +1,10 @@
 "use client";
 
+import { useFormatToolNumber } from "@/lib/use-number-format";
+
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { formatToolNumber } from "@/lib/tools/catalog";
 import { QtSelect } from "@/components/ui/qt-select";
 import { OptionsPayoffChart } from "@/components/tools/options-payoff-chart";
 import {
@@ -38,6 +39,7 @@ const STRATEGY_HINT: Record<OptionsStrategy, string> = {
 
 export function OptionsCalculator() {
   const t = useTranslations("tools");
+  const formatToolNumber = useFormatToolNumber();
   const [form, setForm] = useState<OptionsPayoffInput>(OPTIONS_EXAMPLE);
   const result = useMemo(() => calcOptionsPayoff(form), [form]);
 

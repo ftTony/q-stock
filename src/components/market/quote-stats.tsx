@@ -1,28 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
 import { ChangeAbs, ChangePct } from "@/components/market/price";
-import { formatNumber } from "@/lib/format-number";
+import { formatCompactAmount, formatNumber } from "@/lib/format-number";
 import type { AssetType, Quote } from "@/lib/types";
 
-function fmt(v: number | null | undefined, digits = 2): string {
+function fmt(v: number | null | undefined, digits = 2, locale?: string): string {
   if (v == null || Number.isNaN(v)) return "-";
   return formatNumber(v, {
+    locale,
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
   });
-}
-
-function fmtCompact(v: number | null | undefined): string {
-  if (v == null || Number.isNaN(v)) return "-";
-  const abs = Math.abs(v);
-  if (abs >= 1e12) return `${(v / 1e12).toFixed(2)}T`;
-  if (abs >= 1e9) return `${(v / 1e9).toFixed(2)}B`;
-  if (abs >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
-  if (abs >= 1e3) return `${(v / 1e3).toFixed(2)}K`;
-  return fmt(v, abs >= 1 ? 2 : 4);
 }
 
 function metricValue(metrics: EarningsMetric[], key: string): number | null {
@@ -62,7 +53,10 @@ export function QuoteStatsGrid({
   className?: string;
 }) {
   const t = useTranslations("symbol");
+  const locale = useLocale();
   const isCrypto = assetType === "crypto";
+  const compact = (v: number | null | undefined) =>
+    formatCompactAmount(v, { locale, empty: "-" });
 
   const amplitude =
     quote.previousClose > 0
@@ -80,10 +74,12 @@ export function QuoteStatsGrid({
     <div
       className={`grid grid-cols-4 gap-x-2 gap-y-1.5 sm:grid-cols-5 sm:gap-x-3 md:grid-cols-6 lg:grid-cols-7 ${className}`}
     >
-      <StatCell label={t("open")}>{fmt(quote.open)}</StatCell>
-      <StatCell label={t("high")}>{fmt(quote.high)}</StatCell>
-      <StatCell label={t("low")}>{fmt(quote.low)}</StatCell>
-      <StatCell label={t("prevClose")}>{fmt(quote.previousClose)}</StatCell>
+      <StatCell label={t("open")}>{fmt(quote.open, 2, locale)}</StatCell>
+      <StatCell label={t("high")}>{fmt(quote.high, 2, locale)}</StatCell>
+      <StatCell label={t("low")}>{fmt(quote.low, 2, locale)}</StatCell>
+      <StatCell label={t("prevClose")}>
+        {fmt(quote.previousClose, 2, locale)}
+      </StatCell>
       <StatCell label={t("changeAmt")}>
         <ChangeAbs value={regularSession.change} />
       </StatCell>
@@ -95,15 +91,17 @@ export function QuoteStatsGrid({
       </StatCell>
       {!isCrypto && (
         <>
-          <StatCell label={t("volume")}>{fmtCompact(quote.volume)}</StatCell>
-          <StatCell label={t("turnover")}>{fmtCompact(quote.turnover)}</StatCell>
-          <StatCell label={t("week52High")}>{fmt(weekHigh)}</StatCell>
-          <StatCell label={t("week52Low")}>{fmt(weekLow)}</StatCell>
-          <StatCell label={t("mktCap")}>
-            {mktCap != null ? fmtCompact(mktCap * 1e6) : "-"}
+          <StatCell label={t("volume")}>{compact(quote.volume)}</StatCell>
+          <StatCell label={t("turnover")}>{compact(quote.turnover)}</StatCell>
+          <StatCell label={t("week52High")}>
+            {fmt(weekHigh, 2, locale)}
           </StatCell>
-          <StatCell label={t("peTtm")}>{fmt(pe)}</StatCell>
-          <StatCell label={t("beta")}>{fmt(beta)}</StatCell>
+          <StatCell label={t("week52Low")}>{fmt(weekLow, 2, locale)}</StatCell>
+          <StatCell label={t("mktCap")}>
+            {mktCap != null ? compact(mktCap * 1e6) : "-"}
+          </StatCell>
+          <StatCell label={t("peTtm")}>{fmt(pe, 2, locale)}</StatCell>
+          <StatCell label={t("beta")}>{fmt(beta, 2, locale)}</StatCell>
         </>
       )}
     </div>

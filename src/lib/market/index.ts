@@ -23,6 +23,12 @@ import {
   mergeExtendedQuoteFields,
 } from "@/lib/market/extended-hours";
 import { getUsMarketPhase } from "@/lib/market/session";
+import {
+  isLatinOnlyName,
+  localizedNameFromQuote,
+  preferChineseNames,
+  seededDisplayName,
+} from "@/lib/market-names";
 
 export {
   getActiveProviders,
@@ -259,12 +265,77 @@ function isSyntheticBrokerHit(providerId: string, results: SearchResult[]) {
   return false;
 }
 
+/** Echo / vendor-suffix descriptions — hide from UI once we have a real name. */
+function needsSearchNameEnrichment(
+  r: SearchResult,
+  locale?: string | null,
+): boolean {
+  const d = (r.description ?? "").trim();
+  if (!d) return true;
+  const sym = r.symbol.trim().toUpperCase();
+  const compact = d.replace(/\s+/g, "").toUpperCase();
+  if (d.toUpperCase() === sym) return true;
+  if (compact === `${sym}(LONGBRIDGE)` || compact === `${sym}(FUTU)`) {
+    return true;
+  }
+  if (/\((Longbridge|Futu|HK|Binance|OKX)\)$/i.test(d)) return true;
+  // zh UI: Finnhub English names should be replaced when we can.
+  if (preferChineseNames(locale) && isLatinOnlyName(d)) return true;
+  return false;
+}
+
+async function enrichSearchResultNames(
+  results: SearchResult[],
+  locale?: string | null,
+): Promise<SearchResult[]> {
+  if (!results.length) return results;
+  const wantZh = preferChineseNames(locale);
+
+  const next = results.map((r) => {
+    const seeded = seededDisplayName(r.symbol, r.assetType, locale);
+    if (wantZh && seeded && !isLatinOnlyName(seeded)) {
+      return { ...r, description: seeded };
+    }
+    if (needsSearchNameEnrichment(r, locale) && seeded) {
+      return { ...r, description: seeded };
+    }
+    return r;
+  });
+
+  const stillNeed = next
+    .filter((r) => needsSearchNameEnrichment(r, locale))
+    .slice(0, 8);
+  if (!stillNeed.length) return next;
+
+  try {
+    const quotes = await getQuotes(
+      stillNeed.map((r) => ({ symbol: r.symbol, assetType: r.assetType })),
+    );
+    const byKey = new Map(
+      quotes.map((q) => [`${q.assetType}:${q.symbol.toUpperCase()}`, q]),
+    );
+    return next.map((r) => {
+      if (!needsSearchNameEnrichment(r, locale)) return r;
+      const q = byKey.get(`${r.assetType}:${r.symbol.toUpperCase()}`);
+      const live = localizedNameFromQuote(q, locale);
+      if (live && (!wantZh || !isLatinOnlyName(live))) {
+        return { ...r, description: live };
+      }
+      if (live) return { ...r, description: live };
+      return r;
+    });
+  } catch {
+    return next;
+  }
+}
+
 /**
  * Equity search order: Futu keyword API → Finnhub → Longbridge (exact-ticker fallback).
  */
 export async function searchSymbols(
   q: string,
   assetType: AssetType,
+  locale?: string | null,
 ): Promise<SearchResult[]> {
   const query = q.trim();
   if (!query) return [];
@@ -297,7 +368,7 @@ export async function searchSymbols(
           fallback = results;
           continue;
         }
-        return results;
+        return enrichSearchResultNames(results, locale);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         errors.push(`${attempt.id}:${attempt.source}: ${msg}`);
@@ -307,7 +378,9 @@ export async function searchSymbols(
         );
       }
     }
-    if (fallback?.length) return fallback;
+    if (fallback?.length) {
+      return enrichSearchResultNames(fallback, locale);
+    }
     if (errors.length) {
       throw new MarketDataError(
         `All providers failed for search ${query}: ${errors.join(" | ")}`,
@@ -334,7 +407,7 @@ export async function searchSymbols(
         fallback = results;
         continue;
       }
-      return results;
+      return enrichSearchResultNames(results, locale);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       errors.push(`${p.id}: ${msg}`);
@@ -342,7 +415,9 @@ export async function searchSymbols(
     }
   }
 
-  if (fallback?.length) return fallback;
+  if (fallback?.length) {
+    return enrichSearchResultNames(fallback, locale);
+  }
   if (errors.length) {
     throw new MarketDataError(
       `All providers failed for search ${query}: ${errors.join(" | ")}`,

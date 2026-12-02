@@ -137,9 +137,16 @@ type SymbolWorkbenchState = {
   planFocusKey: number;
   reviewFocusKey: number;
   highlightOrderId: string | null;
+  /**
+   * Action queued from watchlist (or similar) before navigating to another
+   * symbol. Survives `resetForIdentity` so the new page can open trade/alert.
+   */
+  pendingAfterNav: "trade" | "alert" | null;
 
   setIdentity: (identity: SymbolIdentity) => void;
   resetForIdentity: (identity: SymbolIdentity) => void;
+  queueAfterNav: (action: "trade" | "alert") => void;
+  takeAfterNav: () => "trade" | "alert" | null;
   hydrateLayout: () => void;
   setLayoutMode: (layoutMode: LayoutMode) => void;
   setLayoutModule: (key: LayoutModuleKey, value: boolean) => void;
@@ -202,6 +209,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   planFocusKey: 0,
   reviewFocusKey: 0,
   highlightOrderId: null,
+  pendingAfterNav: null,
 
   setIdentity: (identity) => set({ identity }),
   resetForIdentity: (identity) =>
@@ -221,7 +229,14 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       planFocusKey: 0,
       reviewFocusKey: 0,
       highlightOrderId: null,
+      // keep pendingAfterNav
     }),
+  queueAfterNav: (action) => set({ pendingAfterNav: action }),
+  takeAfterNav: () => {
+    const next = get().pendingAfterNav;
+    if (next) set({ pendingAfterNav: null });
+    return next;
+  },
   hydrateLayout: () => {
     const prefs = readLayoutPrefs();
     set({ ...prefs, layoutReady: true });

@@ -14,6 +14,7 @@ import {
 import { TradeTicketStrategy } from "@/components/trading/trade-ticket-strategy";
 import type { EmotionTagId } from "@/components/symbol/plan/symbol-emotion-check";
 import type { AssetType } from "@/lib/types";
+import { QtSwitch } from "@/components/ui/qt-switch";
 import { useNumberFormatter } from "@/lib/use-number-format";
 
 type Side = "buy" | "sell";
@@ -310,21 +311,7 @@ function ToggleRow({
   return (
     <label className="flex cursor-pointer items-center justify-between gap-3">
       <span className="text-[12px] text-[var(--foreground)]">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 shrink-0 rounded-none transition-colors ${
-          checked ? "bg-[var(--brand)]" : "bg-[var(--surface-2)]"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-4 w-4 bg-[var(--panel)] transition-transform ${
-            checked ? "left-[18px]" : "left-0.5"
-          }`}
-        />
-      </button>
+      <QtSwitch checked={checked} onChange={onChange} aria-label={label} />
     </label>
   );
 }

@@ -294,6 +294,8 @@ export const longbridgeProvider: MarketDataProvider = {
         : type === "cn"
           ? sym
           : `${sym}.US`;
+    // Synthetic exact-ticker echo — keep "(Longbridge)" so searchSymbols
+    // prefers real keyword hits; enrichSearchResultNames fills the name.
     return [
       {
         symbol: sym,

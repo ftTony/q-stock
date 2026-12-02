@@ -190,3 +190,83 @@ export function formatDateTime(
     (opts?.assetType ? MARKET_TIME_ZONES[opts.assetType] : "UTC");
   return dateTimeFormatter(locale, timeZone).format(d);
 }
+
+/** True for zh-CN / zh-TW (and bare `zh`) — use 万 / 亿 / 万亿 (no 千 / 百万). */
+export function prefersZhCompactUnits(locale?: string | null): boolean {
+  if (!locale) return false;
+  return locale === "zh" || locale.startsWith("zh-");
+}
+
+export type FormatCompactOpts = FormatLocaleOpts & {
+  /** Digits after the scaled value. Default 2. */
+  maximumFractionDigits?: number;
+  /** Empty / non-finite placeholder. Default "—". */
+  empty?: string;
+  /** When true, non-positive values also return `empty` (rank boards). */
+  positiveOnly?: boolean;
+};
+
+/**
+ * Locale-aware compact amount:
+ * - zh*: 万 / 亿 / 万亿 only (desk style — skip 千 / 百万)
+ * - other: K / M / B / T
+ *
+ * Use for volume, turnover, market cap — not for raw API wire dates.
+ */
+export function formatCompactAmount(
+  value: number | null | undefined,
+  opts?: FormatCompactOpts,
+): string {
+  const empty = opts?.empty ?? "—";
+  if (value == null || !Number.isFinite(value)) return empty;
+  if (opts?.positiveOnly && value <= 0) return empty;
+
+  const locale = opts?.locale ?? DEFAULT_LOCALE;
+  const digits = opts?.maximumFractionDigits ?? 2;
+  const abs = Math.abs(value);
+  const zh = prefersZhCompactUnits(locale);
+
+  const scaled = (divisor: number, suffix: string, frac = digits) =>
+    `${formatNumber(value / divisor, {
+      locale,
+      maximumFractionDigits: frac,
+      minimumFractionDigits: 0,
+    })}${suffix}`;
+
+  if (zh) {
+    // Chinese desks: 1.2万 / 3.5亿 / 1.5万亿 — never 千 or 百万.
+    if (abs >= 1e12) return scaled(1e12, "万亿");
+    if (abs >= 1e8) return scaled(1e8, "亿");
+    if (abs >= 1e4) return scaled(1e4, "万");
+    return formatNumber(value, {
+      locale,
+      maximumFractionDigits: Math.max(digits, 2),
+      minimumFractionDigits: 0,
+      useGrouping: true,
+    });
+  }
+
+  if (abs >= 1e12) return scaled(1e12, "T");
+  if (abs >= 1e9) return scaled(1e9, "B");
+  if (abs >= 1e6) return scaled(1e6, "M");
+  if (abs >= 1e3) return scaled(1e3, "K", Math.min(digits, 1));
+  return formatNumber(value, {
+    locale,
+    maximumFractionDigits: Math.max(digits, 2),
+    minimumFractionDigits: 0,
+  });
+}
+
+/**
+ * Explicit thousands-grouped number (locale decimal + grouping).
+ * Prefer this over ad-hoc `toLocaleString` in UI.
+ */
+export function formatGroupedNumber(
+  value: number,
+  opts?: Intl.NumberFormatOptions & FormatLocaleOpts,
+): string {
+  return formatNumber(value, {
+    useGrouping: true,
+    ...opts,
+  });
+}

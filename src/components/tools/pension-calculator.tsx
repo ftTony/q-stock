@@ -1,9 +1,10 @@
 "use client";
 
+import { useFormatToolNumber } from "@/lib/use-number-format";
+
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { formatToolNumber } from "@/lib/tools/catalog";
 import {
   CONTRIBUTION_INDEX_PRESETS,
   PENSION_EXAMPLE,
@@ -27,6 +28,7 @@ function pct(v: number, digits = 1) {
 
 export function PensionCalculator() {
   const t = useTranslations("tools");
+  const formatToolNumber = useFormatToolNumber();
   const [form, setForm] = useState<PensionInput>(PENSION_EXAMPLE);
   const result = useMemo(() => calcPension(form), [form]);
 

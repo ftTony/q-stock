@@ -1,8 +1,9 @@
 "use client";
 
+import { useFormatToolNumber } from "@/lib/use-number-format";
+
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { formatToolNumber } from "@/lib/tools/catalog";
 import {
   DIVIDEND_TAX_EXAMPLE,
   calcDividendTax,
@@ -21,6 +22,7 @@ const US_RATES = [30, 15, 10] as const;
 
 export function DividendTaxCalculator() {
   const t = useTranslations("tools");
+  const formatToolNumber = useFormatToolNumber();
   const [form, setForm] = useState<DividendTaxInput>(DIVIDEND_TAX_EXAMPLE);
   const result = useMemo(() => calcDividendTax(form), [form]);
 

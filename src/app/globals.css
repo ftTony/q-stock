@@ -181,6 +181,30 @@ body {
   letter-spacing: -0.012em;
 }
 
+/*
+ * Symbol desktop: one continuous hairline under Logo | 自选 | 顶栏.
+ * Avoids sibling border-b rounding that reads as a 1px step at junctions.
+ */
+@media (min-width: 1024px) {
+  .wb-shell[data-page="symbol"] {
+    position: relative;
+  }
+  .wb-shell[data-page="symbol"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--wb-topbar-h, 40px) - 1px);
+    z-index: 50;
+    height: 1px;
+    pointer-events: none;
+    background: var(--border);
+  }
+  .wb-shell[data-page="symbol"] .wb-sidebar-hairline {
+    display: none;
+  }
+}
+
 /* Symbol workbench inherits sharp controls even if nested tokens remap colors. */
 .aw {
   --radius: 0;
@@ -300,6 +324,51 @@ select.qt-input::-ms-expand {
   cursor: pointer;
 }
 
+/*
+ * Terminal switch — 36×20 / 16×16. QtSwitch also sets inline px so portal,
+ * .aw, and .settings-ui button rules cannot stretch chart / trade toggles.
+ */
+button.qt-switch,
+.aw button.qt-switch,
+.settings-ui button.qt-switch,
+.qt-portal-shell button.qt-switch {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 36px !important;
+  height: 20px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  min-height: 20px !important;
+  max-height: 20px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: var(--border);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+button.qt-switch.is-on,
+.aw button.qt-switch.is-on,
+.settings-ui button.qt-switch.is-on,
+.qt-portal-shell button.qt-switch.is-on {
+  background: var(--brand);
+}
+button.qt-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+button.qt-switch .qt-switch-thumb {
+  position: absolute;
+  box-sizing: border-box;
+  width: 16px !important;
+  height: 16px !important;
+  background: var(--panel);
+  pointer-events: none;
+  transition: left 0.12s ease;
+}
+
 /* Settings page + modal (portaled outside .wb-shell): keep terminal 直角. */
 .settings-ui {
   --radius: 0;
@@ -315,7 +384,7 @@ select.qt-input::-ms-expand {
   a.qt-btn-primary,
   button.qt-btn-ghost,
   a.qt-btn-ghost,
-  button,
+  button:not(.qt-switch),
   .qt-input,
   input.qt-input,
   textarea.qt-input,
@@ -341,7 +410,7 @@ select.qt-input::-ms-expand {
     a.qt-btn-ghost,
     .qt-btn.qt-btn-primary,
     .qt-btn.qt-btn-ghost
-  ):not(.invite-action-btn):not(.auth-modal-submit) {
+  ):not(.invite-action-btn):not(.auth-modal-submit):not(.alert-modal-submit) {
   box-sizing: border-box;
   height: 2.25rem !important;
   min-height: 2.25rem !important;
@@ -358,6 +427,18 @@ select.qt-input::-ms-expand {
   height: 2.75rem !important;
   min-height: 2.75rem !important;
   max-height: 2.75rem !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 1 !important;
+  border-radius: 0 !important;
+}
+
+/* Alert create CTA: slightly taller than field h-9 for primary weight. */
+.settings-ui .alert-modal-submit {
+  box-sizing: border-box;
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+  max-height: 2.5rem !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   line-height: 1 !important;

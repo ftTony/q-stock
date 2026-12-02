@@ -38,6 +38,7 @@ import {
   LAB_SIDEBAR_PRIMARY_BTN,
   StrategiesLabGuestRail,
 } from "@/components/strategy/strategies-lab-guest-rail";
+import { formatDate } from "@/lib/format-number";
 import {
   useStrategiesLabStore,
   type StrategiesLabTab,
@@ -65,15 +66,6 @@ function useLabCardPageSize(): number {
   const cols = wide ? 3 : sm ? 2 : 1;
   const rows = tall ? 4 : 2;
   return cols * rows;
-}
-
-function formatDate(iso?: string) {
-  if (!iso) return "";
-  try {
-    return new Date(iso).toISOString().slice(0, 10);
-  } catch {
-    return "";
-  }
 }
 
 export function StrategiesLab() {
@@ -248,7 +240,9 @@ export function StrategiesLab() {
                     </div>
                     {s.updatedAt ? (
                       <div className="mt-0.5 text-[10px] text-[var(--muted)]">
-                        {t("updatedOn", { date: formatDate(s.updatedAt) })}
+                        {t("updatedOn", {
+                          date: formatDate(s.updatedAt, { locale }),
+                        })}
                       </div>
                     ) : null}
                   </Link>

@@ -1,9 +1,10 @@
 "use client";
 
+import { useFormatToolNumber } from "@/lib/use-number-format";
+
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { formatToolNumber } from "@/lib/tools/catalog";
 import {
   DEPOSIT_EXAMPLE,
   DEPOSIT_RATE_REFERENCE,
@@ -27,6 +28,7 @@ const TERMS = [3, 6, 12, 24, 36, 60];
 
 export function DepositCalculator() {
   const t = useTranslations("tools");
+  const formatToolNumber = useFormatToolNumber();
   const [form, setForm] = useState<DepositInput>(DEPOSIT_EXAMPLE);
   const result = useMemo(() => calcDeposit(form), [form]);
 

@@ -161,8 +161,11 @@ async def corporate_events(
 async def search(
     q: str = "",
     assetType: str | None = None,
-    _user: User | None = Depends(get_optional_user),
+    locale: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> dict:
     asset_type = _parse_asset(assetType)
-    results = await search_symbols(q, asset_type)
+    store = await market_store_for_user(db, user)
+    results = await search_symbols(q, asset_type, locale=locale, store=store)
     return {"results": results}

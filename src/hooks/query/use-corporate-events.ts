@@ -10,7 +10,11 @@ import type { CorporateEvent } from "@/lib/market/corporate-events";
  * Corporate actions for chart markers. Events are static history — cache
  * aggressively and never block the chart on them.
  */
-export function useCorporateEvents(symbol: string, assetType: AssetType) {
+export function useCorporateEvents(
+  symbol: string,
+  assetType: AssetType,
+  opts?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.symbol.corporateEvents(assetType, symbol),
     queryFn: async () => {
@@ -20,7 +24,10 @@ export function useCorporateEvents(symbol: string, assetType: AssetType) {
       );
       return data.events ?? [];
     },
-    enabled: Boolean(symbol.trim()) && assetType !== "crypto",
+    enabled:
+      (opts?.enabled ?? true) &&
+      Boolean(symbol.trim()) &&
+      assetType !== "crypto",
     staleTime: 6 * 3600_000,
     gcTime: 24 * 3600_000,
     retry: 1,

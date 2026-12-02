@@ -16,6 +16,7 @@ import { SymbolNavPendingOverlay } from "@/components/symbol/page/symbol-nav-pen
 import { SymbolQuoteBar } from "@/components/symbol/quote/symbol-quote-bar";
 import { SymbolMobileQuickActions } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
 import { SymbolChartToolbarHostProvider } from "@/components/symbol/chart/symbol-chart-toolbar-host";
+import { SymbolDesktopRailSkeleton } from "@/components/symbol/rail/symbol-desktop-rail-skeleton";
 import type { SymbolLayoutPrefs, LayoutModuleKey, LayoutMode } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
 import type { useSymbolPage } from "@/components/symbol/hooks/use-symbol-page";
@@ -23,6 +24,7 @@ import type { useSymbolWorkbenchPanels } from "@/components/symbol/hooks/use-sym
 import type { useRailResize } from "@/components/symbol/hooks/use-rail-resize";
 import type { useWatchlistResize } from "@/components/symbol/hooks/use-watchlist-resize";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
+import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import type { AssetType } from "@/lib/types";
 
 type SymbolPageState = ReturnType<typeof useSymbolPage>;
@@ -103,6 +105,12 @@ export function SymbolWorkbenchBody({
   onOpenAbout,
   resizing,
 }: Props) {
+  // First paint: quote + candles own the wire. Watchlist fan-out + rail
+  // strategies wake after idle so they do not starve the chart request.
+  const secondaryReady = useDeferredReady(2200, isDesktop);
+  const railReady = useDeferredReady(2200, isDesktop && rail.open);
+  const sideIconsReady = useDeferredReady(1600, isDesktop && !isStack);
+
   const stackBelow = isStack ? (
     <SymbolStackBottomPanel
       key={stackKey}
@@ -160,15 +168,15 @@ export function SymbolWorkbenchBody({
         } as CSSProperties
       }
     >
-      {/* CSS (.aw-watchlist-pane) hides below lg — do not gate on isDesktop or
-          hydration keeps the column empty until useMinWidth flips after paint. */}
-      {watch.open ? (
+      {/* Desktop only — H5 hides the pane via CSS but still paid the chunk;
+          skip mount on mobile so quote + candles own the wire. */}
+      {isDesktop && watch.open ? (
         <>
           <SymbolWatchlistPanel
             currentSymbol={symbol}
             currentAssetType={assetType}
             onCollapse={() => setWatchOpen(false)}
-            quotesEnabled={isDesktop}
+            quotesEnabled={secondaryReady}
           />
           <button
             type="button"
@@ -192,10 +200,16 @@ export function SymbolWorkbenchBody({
       <div className="aw-workbench-main relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <SymbolNavPendingOverlay label={s.tCommon("loading")} />
         <SymbolWorkbenchTopbar
+          symbol={symbol}
+          assetType={assetType}
           layoutPrefs={layoutPrefs}
           onLayoutModeChange={onLayoutModeChange}
           onModuleChange={onModuleChange}
           onResetLayout={onResetLayout}
+          showWatchlistExpand={isDesktop && !watch.open}
+          onExpandWatchlist={
+            isDesktop ? () => setWatchOpen(true) : undefined
+          }
         />
         {/* Always mount HostProvider + single MainGrid so side↔stack does not remount CandleChart. */}
         <SymbolChartToolbarHostProvider>
@@ -209,8 +223,6 @@ export function SymbolWorkbenchBody({
             s={s}
             p={p}
             rail={rail}
-            watch={watch}
-            setWatchOpen={setWatchOpen}
             setRailOpen={setRailOpen}
             panelTab={panelTab}
             desktopQuoteTabs={desktopQuoteTabs}
@@ -227,6 +239,8 @@ export function SymbolWorkbenchBody({
             onOpenAbout={onOpenAbout}
             stackBelow={stackBelow}
             embedChartToolbar={isStack}
+            railReady={railReady}
+            sideIconsReady={sideIconsReady}
           />
         </SymbolChartToolbarHostProvider>
       </div>
@@ -244,8 +258,6 @@ type MainGridProps = {
   s: SymbolPageState;
   p: Panels;
   rail: Rail;
-  watch: Watch;
-  setWatchOpen: (next: boolean | ((v: boolean) => boolean)) => void;
   setRailOpen: (next: boolean | ((v: boolean) => boolean)) => void;
   panelTab: SymbolTab;
   desktopQuoteTabs: TabItem[];
@@ -262,6 +274,8 @@ type MainGridProps = {
   onOpenAbout: () => void;
   stackBelow: ReactNode;
   embedChartToolbar: boolean;
+  railReady: boolean;
+  sideIconsReady: boolean;
 };
 
 function SymbolWorkbenchMainGrid({
@@ -274,8 +288,6 @@ function SymbolWorkbenchMainGrid({
   s,
   p,
   rail,
-  watch,
-  setWatchOpen,
   setRailOpen,
   panelTab,
   desktopQuoteTabs,
@@ -290,6 +302,8 @@ function SymbolWorkbenchMainGrid({
   onOpenAbout,
   stackBelow,
   embedChartToolbar,
+  railReady,
+  sideIconsReady,
 }: MainGridProps) {
   const tTrading = useTranslations("trading");
   // H5 rhythm: tabs → quote stats → chart → below-chart panes (Futu-style).
@@ -326,10 +340,6 @@ function SymbolWorkbenchMainGrid({
                     s.setTab(id);
                   }
                 : undefined
-            }
-            showWatchlistExpand={isDesktop && !watch.open}
-            onExpandWatchlist={
-              isDesktop ? () => setWatchOpen(true) : undefined
             }
             aboutLabel={aboutLabel}
             onOpenAbout={onOpenAbout}
@@ -383,36 +393,40 @@ function SymbolWorkbenchMainGrid({
               Stack keeps news/trade/AI in the bottom strip; icon dock stays side-only
               so bottom tabs aren't duplicated by edge drawers. */}
           {isDesktop && rail.open ? (
-            <SymbolDesktopRail
-              symbol={symbol}
-              assetType={assetType}
-              isIndex={isIndex}
-              inWatchlist={s.inWatchlist}
-              watchBusy={s.watchBusy}
-              onToggleWatchlist={onToggleWatchlist}
-              alertCondition={s.alertCondition}
-              onAlertConditionChange={s.setAlertCondition}
-              alertPrice={s.alertPrice}
-              onAlertPriceChange={s.setAlertPrice}
-              alertFrequency={s.alertFrequency}
-              onAlertFrequencyChange={s.setAlertFrequency}
-              alertBusy={s.alertBusy}
-              alertMessage={s.alertMsg}
-              onAlertSubmit={s.createAlert as (e: FormEvent) => void}
-              metrics={s.earningsMetrics}
-              marketCap={marketCap}
-              focusPlanToken={p.planFocusKey}
-              focusReviewToken={p.reviewFocusKey}
-              highlightOrderId={p.highlightOrderId}
-              onBoundStrategyChange={p.onBoundStrategyChange}
-              onRequestOrder={isIndex ? undefined : openOrderTicket}
-              dragging={rail.dragging}
-              onResizeStart={rail.onResizeStart}
-              onResizeKeyNudge={rail.nudgeWidth}
-            />
+            railReady ? (
+              <SymbolDesktopRail
+                symbol={symbol}
+                assetType={assetType}
+                isIndex={isIndex}
+                inWatchlist={s.inWatchlist}
+                watchBusy={s.watchBusy}
+                onToggleWatchlist={onToggleWatchlist}
+                alertCondition={s.alertCondition}
+                onAlertConditionChange={s.setAlertCondition}
+                alertPrice={s.alertPrice}
+                onAlertPriceChange={s.setAlertPrice}
+                alertFrequency={s.alertFrequency}
+                onAlertFrequencyChange={s.setAlertFrequency}
+                alertBusy={s.alertBusy}
+                alertMessage={s.alertMsg}
+                onAlertSubmit={s.createAlert as (e: FormEvent) => void}
+                metrics={s.earningsMetrics}
+                marketCap={marketCap}
+                focusPlanToken={p.planFocusKey}
+                focusReviewToken={p.reviewFocusKey}
+                highlightOrderId={p.highlightOrderId}
+                onBoundStrategyChange={p.onBoundStrategyChange}
+                onRequestOrder={isIndex ? undefined : openOrderTicket}
+                dragging={rail.dragging}
+                onResizeStart={rail.onResizeStart}
+                onResizeKeyNudge={rail.nudgeWidth}
+              />
+            ) : (
+              <SymbolDesktopRailSkeleton />
+            )
           ) : null}
 
-          {isDesktop && !isStack ? (
+          {isDesktop && !isStack && sideIconsReady ? (
             <SymbolSideIconRail
               active={p.sideIcon}
               onSelect={onSideSelect}

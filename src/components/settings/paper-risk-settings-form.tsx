@@ -10,6 +10,7 @@ import {
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { QtSwitch } from "@/components/ui/qt-switch";
 import {
   SETTINGS_BTN_GHOST,
   SETTINGS_SUBMIT_PRIMARY,
@@ -107,7 +108,6 @@ export function PaperRiskSettingsForm() {
     control,
     handleSubmit,
     reset,
-    watch,
     formState: { isSubmitting },
   } = useForm<PaperRiskSettingsDto>({
     defaultValues: DEFAULT_RISK_SETTINGS,
@@ -117,7 +117,6 @@ export function PaperRiskSettingsForm() {
     if (remote?.settings) reset(remote.settings);
   }, [remote?.settings, reset]);
 
-  const softOnly = watch("softOnly");
   const ready = Boolean(remote?.settings);
   const dayPnlPct = remote?.dayPnlPct ?? null;
   const circuitBroken = Boolean(remote?.circuitBroken);
@@ -194,21 +193,11 @@ export function PaperRiskSettingsForm() {
             name="softOnly"
             control={control}
             render={({ field }) => (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={field.value}
-                onClick={() => field.onChange(!field.value)}
-                className={`relative h-6 w-11 rounded-none transition ${
-                  softOnly ? "bg-[var(--up)]" : "bg-[var(--border)]"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 bg-[var(--panel)] transition ${
-                    softOnly ? "left-[22px]" : "left-0.5"
-                  }`}
-                />
-              </button>
+              <QtSwitch
+                checked={field.value}
+                onChange={field.onChange}
+                aria-label={t("softOnly")}
+              />
             )}
           />
         </div>

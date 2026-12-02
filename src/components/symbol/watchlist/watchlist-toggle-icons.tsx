@@ -2,21 +2,49 @@
 
 const SW = 1.65;
 
-/** Expanded → collapse: square + arrow left. */
+/** Expanded → collapse: square + arrow left (white fill, edge-tight for align). */
 export function IconWatchlistCollapse({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
       <rect
-        x="4.5"
-        y="4.5"
-        width="15"
-        height="15"
-        rx="2"
+        x="3"
+        y="3"
+        width="18"
+        height="18"
+        rx="1"
+        fill="var(--panel, #fff)"
         stroke="currentColor"
         strokeWidth={SW}
       />
       <path
         d="M14 8.5l-3.5 3.5L14 15.5M10.5 12H16"
+        stroke="currentColor"
+        strokeWidth={SW}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Overflow groups chevron — same stroke weight as gear / collapse. */
+export function IconWatchlistGroupsMore({
+  className,
+  open,
+}: {
+  className?: string;
+  open?: boolean;
+}) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      style={open ? { transform: "rotate(180deg)" } : undefined}
+    >
+      <path
+        d="M7 10l5 5 5-5"
         stroke="currentColor"
         strokeWidth={SW}
         strokeLinecap="round"

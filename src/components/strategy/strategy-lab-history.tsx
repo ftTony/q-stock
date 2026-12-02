@@ -1,30 +1,30 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import type { ReplayRow } from "@/hooks/query/use-strategies";
+import { formatDate } from "@/lib/format-number";
 
 /** Fixed min width so columns stay readable; parent scrolls horizontally on narrow screens. */
 const COL =
   "grid grid-cols-[minmax(7rem,1.4fr)_4.25rem_minmax(9rem,1.2fr)_3.75rem_4.75rem_4.25rem_3.5rem_5.25rem] items-center gap-x-3 px-3";
 
-function formatDate(iso?: string | Date | null) {
+function formatLabDate(
+  iso: string | Date | null | undefined,
+  locale: string,
+): string {
   if (!iso) return "—";
-  try {
-    const d = typeof iso === "string" ? new Date(iso) : iso;
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toISOString().slice(0, 10);
-  } catch {
-    return "—";
-  }
+  const label = formatDate(iso, { locale });
+  return label || "—";
 }
 
 function formatRange(
-  from?: string | Date | null,
-  to?: string | Date | null,
+  from: string | Date | null | undefined,
+  to: string | Date | null | undefined,
+  locale: string,
 ): string {
-  const a = formatDate(from);
-  const b = formatDate(to);
+  const a = formatLabDate(from, locale);
+  const b = formatLabDate(to, locale);
   if (a === "—" && b === "—") return "—";
   return `${a} → ${b}`;
 }
@@ -66,6 +66,7 @@ export function StrategyLabHistoryHeader() {
 
 export function StrategyLabHistoryRow({ row }: { row: ReplayRow }) {
   const t = useTranslations("strategies");
+  const locale = useLocale();
   const ret = row.result?.totalReturnPct;
   const dd = row.result?.maxDrawdownPct;
   const trades = row.result?.tradeCount;
@@ -94,7 +95,7 @@ export function StrategyLabHistoryRow({ row }: { row: ReplayRow }) {
           {row.symbol}
         </span>
         <span className="truncate text-[11px] tabular-nums text-[var(--muted)]">
-          {formatRange(row.rangeFrom, row.rangeTo)}
+          {formatRange(row.rangeFrom, row.rangeTo, locale)}
         </span>
         <span>
           <span
@@ -121,7 +122,7 @@ export function StrategyLabHistoryRow({ row }: { row: ReplayRow }) {
           {typeof trades === "number" ? trades : "—"}
         </span>
         <span className="text-right text-[11px] tabular-nums text-[var(--muted)]">
-          {formatDate(row.createdAt)}
+          {formatDate(row.createdAt, { locale })}
         </span>
       </Link>
     </li>

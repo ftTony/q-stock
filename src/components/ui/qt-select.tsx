@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { useMounted } from "@/hooks/use-mounted";
@@ -15,6 +16,8 @@ import { qtPortalShellClass } from "@/components/ui/qt-portal-shell";
 export type QtSelectOption = {
   value: string;
   label: string;
+  /** Optional leading glyph (e.g. chart type icon). */
+  icon?: ReactNode;
   /** Optional short code shown in a badge (e.g. CN / EN). */
   badge?: string;
   /** Optional section header; consecutive options with the same group share one header. */
@@ -189,6 +192,11 @@ export function QtSelect({
                     }`}
                     onClick={() => pick(opt.value)}
                   >
+                    {opt.icon ? (
+                      <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-90">
+                        {opt.icon}
+                      </span>
+                    ) : null}
                     {opt.badge ? (
                       <span
                         className={`inline-flex h-5 min-w-[1.75rem] shrink-0 items-center justify-center rounded border px-1 text-[10px] font-bold ${
@@ -290,6 +298,11 @@ export function QtSelect({
                       }`}
                       onClick={() => pick(opt.value)}
                     >
+                      {opt.icon ? (
+                        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-90">
+                          {opt.icon}
+                        </span>
+                      ) : null}
                       {opt.badge ? (
                         <span
                           className={`inline-flex h-5 min-w-[1.75rem] shrink-0 items-center justify-center rounded border px-1 text-[10px] font-bold ${
@@ -344,6 +357,11 @@ export function QtSelect({
           triggerClassName ?? "h-9 px-3 text-[14px]"
         }`}
       >
+        {selected?.icon ? (
+          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center opacity-90">
+            {selected.icon}
+          </span>
+        ) : null}
         {selected?.badge ? (
           <span className="inline-flex h-5 min-w-[1.75rem] shrink-0 items-center justify-center rounded border border-[var(--border)] bg-[var(--surface-2)] px-1 text-[10px] font-bold text-[var(--brand-text)]">
             {selected.badge}

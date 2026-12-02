@@ -8,7 +8,11 @@ import type {
   LayoutModuleKey,
   SymbolLayoutPrefs,
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
+import { SettingsChartForm } from "@/components/settings/settings-chart-form";
 import { SymbolShortcutsSettings } from "@/components/symbol/page/symbol-shortcuts-settings";
+import { QtSwitch } from "@/components/ui/qt-switch";
+
+type WorkbenchSettingsTab = "layout" | "chart" | "shortcuts";
 
 type Props = {
   open: boolean;
@@ -17,8 +21,8 @@ type Props = {
   onLayoutModeChange: (mode: LayoutMode) => void;
   onModuleChange: (key: LayoutModuleKey, value: boolean) => void;
   onReset: () => void;
-  /** Open on shortcuts tab (from help → customize). */
-  initialTab?: "layout" | "shortcuts";
+  /** Open on a specific tab (chart ctx / help → customize). */
+  initialTab?: WorkbenchSettingsTab;
 };
 
 const MODULE_ROWS: { key: LayoutModuleKey; labelKey: string }[] = [
@@ -76,22 +80,7 @@ function ModuleSwitch({
   return (
     <div className="flex items-center justify-between gap-3 border-b border-[var(--aw-hairline,var(--border))] py-3 last:border-b-0">
       <span className="text-[13px] text-[var(--foreground)]">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-none transition ${
-          checked ? "bg-[var(--brand)]" : "bg-[var(--border)]"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-5 w-5 bg-[var(--panel)] transition ${
-            checked ? "left-[22px]" : "left-0.5"
-          }`}
-        />
-      </button>
+      <QtSwitch checked={checked} onChange={onChange} aria-label={label} />
     </div>
   );
 }
@@ -109,7 +98,7 @@ export function SymbolLayoutSettingsModal({
   const t = useTranslations("symbolLayout");
   const tSc = useTranslations("shortcuts");
   const [mounted, setMounted] = useState(false);
-  const [tab, setTab] = useState<"layout" | "shortcuts">(initialTab);
+  const [tab, setTab] = useState<WorkbenchSettingsTab>(initialTab);
 
   useEffect(() => setMounted(true), []);
 
@@ -172,11 +161,12 @@ export function SymbolLayoutSettingsModal({
 
         <div
           role="tablist"
-          className="grid shrink-0 grid-cols-2 border-b border-[var(--border)]"
+          className="grid shrink-0 grid-cols-3 border-b border-[var(--border)]"
         >
           {(
             [
               { id: "layout" as const, label: t("tabLayout") },
+              { id: "chart" as const, label: t("tabChart") },
               { id: "shortcuts" as const, label: tSc("tab") },
             ] as const
           ).map((item) => {
@@ -248,6 +238,8 @@ export function SymbolLayoutSettingsModal({
                 ))}
               </section>
             </>
+          ) : tab === "chart" ? (
+            <SettingsChartForm />
           ) : (
             <SymbolShortcutsSettings />
           )}

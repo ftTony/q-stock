@@ -10,9 +10,20 @@ import {
   IconWatchlistCollapse,
   IconSettingsGear,
 } from "@/components/symbol/watchlist/watchlist-toggle-icons";
+import { SymbolAlertModal } from "@/components/symbol/alerts/symbol-alert-modal";
+import {
+  customGroupId,
+  isCustomGroupKey,
+  SymbolWatchlistGroupTabs,
+} from "@/components/symbol/watchlist/symbol-watchlist-group-tabs";
+import type { GroupKey } from "@/components/symbol/watchlist/symbol-watchlist-manage-sidebar";
 import { SymbolWatchlistSettingsModal } from "@/components/symbol/watchlist/symbol-watchlist-settings-modal";
 import { SymbolWatchlistSortCols } from "@/components/symbol/watchlist/symbol-watchlist-sort-cols";
 import { SymbolWatchlistVirtualList } from "@/components/symbol/watchlist/symbol-watchlist-virtual-list";
+import {
+  SymbolWatchlistContextMenu,
+  type WatchlistContextMenuState,
+} from "@/components/symbol/watchlist/symbol-watchlist-context-menu";
 import {
   sortWatchlistRows,
   type WatchlistSortState,
@@ -20,6 +31,10 @@ import {
 import { useWatchlistWithLiveQuotes } from "@/components/symbol/watchlist/use-watchlist-live-quotes";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { SymbolWatchlistPaneSkeleton } from "@/components/symbol/watchlist/symbol-watchlist-pane-skeleton";
+import {
+  useWatchlistGroupDetail,
+  useWatchlistGroups,
+} from "@/hooks/query/use-watchlist-groups";
 import { useMounted } from "@/hooks/use-mounted";
 import { queryKeys } from "@/lib/query/keys";
 import type { AssetType } from "@/lib/types";
@@ -32,7 +47,13 @@ type Props = {
   quotesEnabled?: boolean;
 };
 
-/** Futu-style left watchlist column (ƴ / ¼ / ǵ). */
+type AlertTarget = {
+  symbol: string;
+  assetType: AssetType;
+  defaultPrice?: string;
+} | null;
+
+/** Futu-style left watchlist column (名称代码 / 最新价 / 涨跌幅). */
 export function SymbolWatchlistPanel({
   currentSymbol,
   currentAssetType,
@@ -47,17 +68,66 @@ export function SymbolWatchlistPanel({
   const { status } = useSession();
   const qc = useQueryClient();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState<WatchlistContextMenuState>(null);
+  const [alertTarget, setAlertTarget] = useState<AlertTarget>(null);
   const [sort, setSort] = useState<WatchlistSortState>(null);
+  const [group, setGroup] = useState<GroupKey>("all");
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const closeAlert = useCallback(() => setAlertTarget(null), []);
+  const onRowContextMenu = useCallback(
+    (
+      e: React.MouseEvent,
+      row: { symbol: string; assetType: AssetType },
+    ) => {
+      setCtxMenu({
+        x: e.clientX,
+        y: e.clientY,
+        symbol: row.symbol,
+        assetType: row.assetType,
+      });
+    },
+    [],
+  );
 
   const authenticated = mounted && status === "authenticated";
   const live = authenticated && quotesEnabled;
   const watchlist = useWatchlistWithLiveQuotes(live);
+  const groupsQuery = useWatchlistGroups(authenticated);
+  const customGroupKey = isCustomGroupKey(group) ? group : null;
+  const groupDetailQuery = useWatchlistGroupDetail(
+    customGroupKey ? customGroupId(customGroupKey) : null,
+    authenticated && Boolean(customGroupKey),
+  );
 
-  const rows = watchlist.data?.items ?? [];
+  const rows = useMemo(
+    () => watchlist.data?.items ?? [],
+    [watchlist.data?.items],
+  );
+  const customGroups = useMemo(
+    () =>
+      (groupsQuery.data?.groups ?? []).map((g) => ({
+        id: g.id,
+        name: g.name,
+        count: g.count ?? 0,
+      })),
+    [groupsQuery.data?.groups],
+  );
+
+  const filteredRows = useMemo(() => {
+    if (group === "all") return rows;
+    if (!isCustomGroupKey(group)) {
+      return rows.filter((r) => r.assetType === group);
+    }
+    if (groupDetailQuery.isLoading) return [];
+    const memberIds = new Set(
+      (groupDetailQuery.data?.items ?? []).map((i) => i.id),
+    );
+    return rows.filter((r) => memberIds.has(r.id));
+  }, [rows, group, groupDetailQuery.data?.items, groupDetailQuery.isLoading]);
+
   const sortedRows = useMemo(
-    () => sortWatchlistRows(rows, sort),
-    [rows, sort],
+    () => sortWatchlistRows(filteredRows, sort),
+    [filteredRows, sort],
   );
   const loading = watchlist.isLoading;
   const error =
@@ -73,10 +143,27 @@ export function SymbolWatchlistPanel({
 
   return (
     <aside className="aw-watchlist-pane flex min-h-0 flex-col overflow-hidden bg-[var(--aw-canvas)]">
-      <div className="aw-watchlist-head flex shrink-0 items-center justify-between gap-1 border-b border-[var(--aw-hairline,var(--border))] px-2.5">
-        {/* Plain dock title — not a chip/button shell. */}
-        <h2 className="aw-watchlist-title">{t("watchlistDock")}</h2>
-        <div className="flex shrink-0 items-center gap-0.5">
+      <div className="aw-watchlist-head shrink-0">
+        {/* Left: title + groups. Right: actions pinned to pane edge via CSS. */}
+        <div className="aw-watchlist-head-main">
+          <h2 className="aw-watchlist-title shrink-0">{t("watchlistDock")}</h2>
+          {authenticated ? (
+            <SymbolWatchlistGroupTabs
+              group={group}
+              onSelect={setGroup}
+              customGroups={customGroups}
+              labels={{
+                groupAll: t("watchlistGroupAll"),
+                stocks: tMarket("stocks"),
+                hk: tMarket("hk"),
+                cn: tMarket("cn"),
+                crypto: tMarket("crypto"),
+                more: t("watchlistGroupsMore"),
+              }}
+            />
+          ) : null}
+        </div>
+        <div className="aw-watchlist-head-actions">
           <button
             type="button"
             className="aw-watchlist-collapse-btn"
@@ -105,6 +192,38 @@ export function SymbolWatchlistPanel({
         onClose={closeSettings}
         onChanged={onChanged}
       />
+      {alertTarget ? (
+        <SymbolAlertModal
+          open
+          onClose={closeAlert}
+          symbol={alertTarget.symbol}
+          assetType={alertTarget.assetType}
+          defaultPrice={alertTarget.defaultPrice}
+        />
+      ) : null}
+      <SymbolWatchlistContextMenu
+        open={ctxMenu}
+        onClose={() => setCtxMenu(null)}
+        currentSymbol={currentSymbol}
+        currentAssetType={currentAssetType}
+        onManage={() => setSettingsOpen(true)}
+        onAlert={(row) => {
+          const match = rows.find(
+            (r) =>
+              r.symbol.toUpperCase() === row.symbol.toUpperCase() &&
+              r.assetType === row.assetType,
+          );
+          const px = match?.quote?.price;
+          setAlertTarget({
+            symbol: row.symbol,
+            assetType: row.assetType,
+            defaultPrice:
+              typeof px === "number" && px > 0
+                ? String(Number(px.toFixed(4)))
+                : undefined,
+          });
+        }}
+      />
 
       <SymbolWatchlistSortCols
         sort={sort}
@@ -123,6 +242,7 @@ export function SymbolWatchlistPanel({
           rows={sortedRows}
           currentSymbol={currentSymbol}
           currentAssetType={currentAssetType}
+          onRowContextMenu={onRowContextMenu}
         />
       ) : status === "unauthenticated" ? (
         <div className="flex flex-1 flex-col items-center justify-center px-3 py-6">
@@ -133,13 +253,19 @@ export function SymbolWatchlistPanel({
             hint={tWatch("loginHint")}
           />
         </div>
-      ) : !mounted || status === "loading" || loading || !quotesEnabled ? (
+      ) : !mounted ||
+        status === "loading" ||
+        loading ||
+        !quotesEnabled ||
+        (isCustomGroupKey(group) && groupDetailQuery.isLoading) ? (
         // First paint / session / desktop gate with empty cache only.
         <SymbolWatchlistPaneSkeleton label={tCommon("loading")} />
       ) : error ? (
         <p className="aw-caption flex flex-1 items-center justify-center px-3 py-8 text-center text-[var(--down)]">
           {error}
         </p>
+      ) : rows.length > 0 && filteredRows.length === 0 ? (
+        <EmptyStateBlock art="watchlist" label={t("watchlistGroupEmpty")} />
       ) : (
         <EmptyStateBlock art="watchlist" label={tMarket("watchlistEmpty")}>
           <Link

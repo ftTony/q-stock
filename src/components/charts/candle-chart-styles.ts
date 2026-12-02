@@ -89,9 +89,11 @@ export function buildChartStyles(
   // theme `--foreground` / `--muted`: in light mode those are near-black and
   // vanish on this rect (looks like empty OHLC values).
   const tipBg = "rgba(12, 18, 28, 0.94)";
-  const tipBorder = "rgba(148, 163, 184, 0.35)";
+  const tipBorder = "rgba(148, 163, 184, 0.28)";
   const tipLabel = "#94a3b8";
   const tipValue = "#f1f5f9";
+  /** Match X-axis corporate coin — accent the value only, not the whole row. */
+  const tipCorp = "#e3a008";
   const narrow =
     typeof window !== "undefined" &&
     window.matchMedia("(max-width: 767px)").matches;
@@ -115,6 +117,14 @@ export function buildChartStyles(
   const columnOnly = resolvedType === "column";
   const wickColor = columnOnly ? "rgba(0,0,0,0)" : undefined;
 
+  /** Pad CJK labels to a fixed column so value never crowds short keys. */
+  const tipTitle = (label: string) => {
+    const chars = Array.from(label);
+    const cols = 4;
+    if (chars.length >= cols) return label;
+    return `${label}${"\u3000".repeat(cols - chars.length)}`;
+  };
+
   const tipLegend = (
     title: string,
     value: string,
@@ -122,7 +132,7 @@ export function buildChartStyles(
     title: { text: string; color: string };
     value: { text: string; color: string };
   } => ({
-    title: { text: title, color: tipLabel },
+    title: { text: tipTitle(title), color: tipLabel },
     value: { text: value, color: tipValue },
   });
 
@@ -181,14 +191,14 @@ export function buildChartStyles(
         offsetBottom: 6,
         rect: {
           position: "fixed",
-          paddingLeft: 8,
-          paddingRight: 8,
-          paddingTop: 6,
-          paddingBottom: 6,
+          paddingLeft: 6,
+          paddingRight: 6,
+          paddingTop: 4,
+          paddingBottom: 4,
           offsetLeft: 0,
           offsetTop: 0,
           offsetRight: 0,
-          offsetBottom: 4,
+          offsetBottom: 0,
           borderRadius: 0,
           borderSize: 1,
           borderColor: tipBorder,
@@ -198,34 +208,38 @@ export function buildChartStyles(
           show: true,
           size: narrow ? 11 : 12,
           color: tipLabel,
-          marginLeft: 4,
-          marginTop: 2,
-          marginRight: 4,
-          marginBottom: 2,
+          marginLeft: 0,
+          marginTop: 1,
+          marginRight: 20,
+          marginBottom: 1,
         },
         legend: {
           size: narrow ? 10 : 11,
           color: tipValue,
-          marginLeft: 4,
+          marginLeft: 0,
           marginTop: 1,
-          marginRight: 4,
+          marginRight: 0,
           marginBottom: 1,
           template: (data: { current?: { timestamp?: number } }) => {
             const rows = [
-              tipLegend(`${labels.time}: `, "{time}"),
-              tipLegend(`${labels.open}: `, "{open}"),
-              tipLegend(`${labels.high}: `, "{high}"),
-              tipLegend(`${labels.low}: `, "{low}"),
-              tipLegend(`${labels.close}: `, "{close}"),
-              tipLegend(`${labels.volume}: `, "{volume}"),
+              tipLegend(`${labels.time}`, "{time}"),
+              tipLegend(`${labels.open}`, "{open}"),
+              tipLegend(`${labels.high}`, "{high}"),
+              tipLegend(`${labels.low}`, "{low}"),
+              tipLegend(`${labels.close}`, "{close}"),
+              tipLegend(`${labels.volume}`, "{volume}"),
             ];
             const ts = data?.current?.timestamp;
             const detail =
               typeof ts === "number" ? opts?.corporateDetailFor?.(ts) : null;
             if (detail) {
+              // Label stays muted like OHLC keys; only the detail uses coin gold.
               rows.push({
-                title: { text: `${labels.corporateAction}: `, color: "#fbbf24" },
-                value: { text: detail, color: "#fbbf24" },
+                title: {
+                  text: tipTitle(labels.corporateAction),
+                  color: tipLabel,
+                },
+                value: { text: detail, color: tipCorp },
               });
             }
             return rows;

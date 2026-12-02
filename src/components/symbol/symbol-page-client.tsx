@@ -34,6 +34,7 @@ import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType, OhlcvBar, Quote } from "@/lib/types";
 import type { QuoteHeaderLabels } from "@/components/charts/candle-chart";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
+import { recordRecentSymbol } from "@/lib/symbol/recent-symbols";
 import "./styles/apple-workbench.css";
 import "./styles/apple-quote-chrome.css";
 
@@ -60,6 +61,12 @@ export function SymbolPageClient({
   const tNav = useTranslations("nav");
   const tSymbol = useTranslations("symbol");
   const layout = useSymbolLayoutPrefs();
+
+  // Overlap chart chunk + klinecharts download with quote/candles (double lazy).
+  useEffect(() => {
+    void import("@/components/symbol/chart/symbol-chart-section");
+    void import("klinecharts");
+  }, []);
   const isStack = isDesktop && layout.prefs.layoutMode === "stack";
   const rail = useRailResize();
   const watch = useWatchlistResize();
@@ -101,6 +108,7 @@ export function SymbolPageClient({
       resetForIdentity(next);
     }
     identityRef.current = next;
+    recordRecentSymbol(next);
   }, [assetType, resetForIdentity, setIdentity, symbol]);
 
   useLayoutEffect(() => {
@@ -127,6 +135,24 @@ export function SymbolPageClient({
     },
     [railOpen, setRailOpenState, setLayoutModule],
   );
+
+  // Watchlist context menu may navigate then ask for trade/alert on the new page.
+  const takeAfterNav = useSymbolWorkbenchStore((state) => state.takeAfterNav);
+  const storeOpenOrderTicket = useSymbolWorkbenchStore(
+    (state) => state.openOrderTicket,
+  );
+  useEffect(() => {
+    const pending = takeAfterNav();
+    if (!pending) return;
+    if (pending === "trade") {
+      storeOpenOrderTicket();
+      return;
+    }
+    if (pending === "alert") {
+      setRailOpen(true);
+      window.setTimeout(() => emitSymbolShortcut("alert"), 0);
+    }
+  }, [symbol, assetType, takeAfterNav, storeOpenOrderTicket, setRailOpen]);
 
   const s = useSymbolPage(symbol, assetType, isIndex, initialQuote, {
     initialBars,
@@ -171,7 +197,7 @@ export function SymbolPageClient({
   } = p;
 
   useSymbolShortcuts(true, {
-    search: () => emitSymbolShortcut("search"),
+    // search (Ctrl+K) → GlobalSymbolSearchHost palette (app-wide)
     help: () => setShortcutsHelpOpen(true),
     openPlan,
     openTrade: openOrderTicket,
@@ -184,7 +210,9 @@ export function SymbolPageClient({
       }
       setAiOpen(true);
     },
-    toggleWatchlist: () => setWatchOpen((v) => !v),
+    toggleWatchlist: () => {
+      if (isDesktop) setWatchOpen((v) => !v);
+    },
     toggleRail: () => {
       if (isDesktop) setRailOpen((v) => !v);
     },
@@ -462,6 +490,7 @@ export function SymbolPageClient({
           onSeoOpenChange={p.setSeoOpen}
           seoCopy={seoCopy}
           seoPeers={seoPeers}
+          onOpenShortcutsHelp={() => setShortcutsHelpOpen(true)}
         />
       </div>
     </SymbolNavPendingProvider>

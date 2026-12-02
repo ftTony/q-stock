@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { StrategyRulesCompact } from "@/components/strategy/strategy-rules-summary";
 import type { TradeStrategyOpt } from "@/components/trading/trade-ticket-strategy";
+import { formatDate } from "@/lib/format-number";
 
 type Props = {
   strategies: TradeStrategyOpt[];
@@ -19,11 +20,8 @@ function formatUpdated(iso: string | undefined, locale: string): string | null {
   if (!iso) return null;
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return null;
-  return new Date(t).toLocaleDateString(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  const label = formatDate(t, { locale });
+  return label || null;
 }
 
 export function TradeStrategyPickModal({

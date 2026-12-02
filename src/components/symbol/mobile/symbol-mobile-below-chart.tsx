@@ -42,7 +42,8 @@ export function SymbolMobileBelowChart({
       <div className="aw-mobile-below-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain qt-scroll">
         {isChart ? (
           <>
-            <div className="shrink-0 border-b border-[var(--aw-hairline,var(--border))] px-3 py-2">
+            {/* Funds section already starts with its own top hairline; avoid doubling it. */}
+            <div className="shrink-0 px-3 py-2">
               <SymbolRailStats
                 quote={quote}
                 metrics={metrics}
@@ -51,7 +52,12 @@ export function SymbolMobileBelowChart({
                 isIndex={isIndex}
               />
             </div>
-            <SymbolRailMarket symbol={symbol} assetType={assetType} deferDepth />
+            <SymbolRailMarket
+              symbol={symbol}
+              assetType={assetType}
+              deferDepth
+              fundsFirst
+            />
           </>
         ) : (
           <div className="aw-mobile-more-body [&_>div]:!min-h-0 [&_>div]:!flex-none [&_>div]:!overflow-visible">
