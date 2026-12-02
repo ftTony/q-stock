@@ -134,19 +134,17 @@ export function useSymbolWorkbenchPanels({
     if (aiOpen) warmAi();
   }, [aiOpen, warmAi]);
 
-  // Do not eager-mount AI on desktop — it contends with chart + klinecharts.
-  // Warm only after the main thread is idle (or when the user opens AI).
+  // Desktop: idle-warm AI after chart settles. H5: no FAB — only warm on open
+  // so the AI chunk does not contend with quote + candles.
   useEffect(() => {
-    if (aiReady || aiOpen) return;
+    if (!isDesktop || aiReady || aiOpen) return;
     let idleId: number | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const warm = () => warmAi();
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, {
-        timeout: isDesktop ? 6000 : 4000,
-      });
+      idleId = window.requestIdleCallback(warm, { timeout: 6000 });
     } else {
-      timeoutId = setTimeout(warm, isDesktop ? 3500 : 2500);
+      timeoutId = setTimeout(warm, 3500);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {

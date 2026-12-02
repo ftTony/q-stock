@@ -16,6 +16,7 @@ import { MobileMarketCredentialsButton } from "@/components/layout/mobile-market
 import { MobileLoginStateButton } from "@/components/layout/mobile-login-state-button";
 import { MarketCredentialsPrompt } from "@/components/settings/market-credentials-prompt";
 import { SettingsModalHost } from "@/components/settings/settings-modal-host";
+import { WorkbenchGuideHost } from "@/components/guide/workbench-guide-host";
 import { SiteLogo } from "@/components/brand/site-logo";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
@@ -73,6 +74,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SettingsModalHost>
+      <WorkbenchGuideHost />
       {isSymbol ? null : <SpotlightTour forceShow={false} />}
       <div
         className={

@@ -167,15 +167,15 @@ export function SymbolWorkbenchBody({
         } as CSSProperties
       }
     >
-      {/* CSS (.aw-watchlist-pane) hides below lg — do not gate on isDesktop or
-          hydration keeps the column empty until useMinWidth flips after paint. */}
-      {watch.open ? (
+      {/* Desktop only — H5 hides the pane via CSS but still paid the chunk;
+          skip mount on mobile so quote + candles own the wire. */}
+      {isDesktop && watch.open ? (
         <>
           <SymbolWatchlistPanel
             currentSymbol={symbol}
             currentAssetType={assetType}
             onCollapse={() => setWatchOpen(false)}
-            quotesEnabled={isDesktop && secondaryReady}
+            quotesEnabled={secondaryReady}
           />
           <button
             type="button"

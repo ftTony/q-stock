@@ -75,6 +75,10 @@ vi.mock("@/components/settings/settings-modal-host", () => ({
   SettingsModalHost: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+vi.mock("@/components/guide/workbench-guide-host", () => ({
+  WorkbenchGuideHost: () => null,
+}));
+
 vi.mock("@/components/brand/site-logo", () => ({
   SiteLogo: () => null,
 }));

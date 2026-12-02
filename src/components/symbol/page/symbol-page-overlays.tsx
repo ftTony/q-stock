@@ -79,6 +79,7 @@ type Props = {
   onSeoOpenChange: (open: boolean) => void;
   seoCopy: SymbolSeoCopy;
   seoPeers: string[];
+  onOpenShortcutsHelp?: () => void;
 };
 
 /** Dock / plan drawer / AI — kept out of page-client for file-size. */
@@ -184,6 +185,8 @@ export function SymbolPageOverlays(p: Props) {
         peers={p.seoPeers}
         edgeOffsetPx={edge}
         topOffsetPx={topOffset}
+        showShortcuts={p.isDesktop}
+        onOpenShortcutsHelp={p.onOpenShortcutsHelp}
       />
     </>
   );

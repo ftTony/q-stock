@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { SymbolRelatedLinksClient } from "@/components/symbol/quote/symbol-related-links-client";
 import { SymbolSeoAboutBody } from "@/components/symbol/quote/symbol-seo-about-body";
+import { SymbolSeoAboutShortcuts } from "@/components/symbol/quote/symbol-seo-about-shortcuts";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType } from "@/lib/types";
@@ -16,6 +17,9 @@ type Props = {
   peers: string[];
   edgeOffsetPx?: number;
   topOffsetPx?: number;
+  /** Desktop only — H5 has no keyboard shortcuts teaser. */
+  showShortcuts?: boolean;
+  onOpenShortcutsHelp?: () => void;
 };
 
 /** User-facing about sheet — same copy as SSR crawl, no bottom chrome. */
@@ -28,6 +32,8 @@ export function SymbolSeoAboutDrawer({
   peers,
   edgeOffsetPx = 0,
   topOffsetPx = 0,
+  showShortcuts = false,
+  onOpenShortcutsHelp,
 }: Props) {
   const t = useTranslations("seo");
   const title =
@@ -42,6 +48,7 @@ export function SymbolSeoAboutDrawer({
       edgeOffsetPx={edgeOffsetPx}
       topOffsetPx={topOffsetPx}
       widthClassName="max-w-[22rem]"
+      className="aw aw-drawer-rail-edge"
     >
       <div className="space-y-4 p-4">
         <SymbolSeoAboutBody copy={copy} />
@@ -56,6 +63,14 @@ export function SymbolSeoAboutDrawer({
               peers={peers}
             />
           </div>
+        ) : null}
+        {showShortcuts && onOpenShortcutsHelp ? (
+          <SymbolSeoAboutShortcuts
+            onOpenFullHelp={() => {
+              onClose();
+              onOpenShortcutsHelp();
+            }}
+          />
         ) : null}
       </div>
     </SideDrawer>

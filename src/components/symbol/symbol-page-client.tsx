@@ -202,7 +202,9 @@ export function SymbolPageClient({
       }
       setAiOpen(true);
     },
-    toggleWatchlist: () => setWatchOpen((v) => !v),
+    toggleWatchlist: () => {
+      if (isDesktop) setWatchOpen((v) => !v);
+    },
     toggleRail: () => {
       if (isDesktop) setRailOpen((v) => !v);
     },
@@ -480,6 +482,7 @@ export function SymbolPageClient({
           onSeoOpenChange={p.setSeoOpen}
           seoCopy={seoCopy}
           seoPeers={seoPeers}
+          onOpenShortcutsHelp={() => setShortcutsHelpOpen(true)}
         />
       </div>
     </SymbolNavPendingProvider>

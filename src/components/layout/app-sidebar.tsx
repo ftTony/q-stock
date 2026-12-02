@@ -7,6 +7,7 @@ import { SiteLogo } from "@/components/brand/site-logo";
 import { IconSettingsGear } from "@/components/symbol/watchlist/watchlist-toggle-icons";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
+import { useWorkbenchGuideStore } from "@/stores/workbench-guide-store";
 
 /** Icon-rail width (product chrome — always compact). */
 export const SIDEBAR_WIDTH_EXPANDED = 56;
@@ -65,6 +66,33 @@ function IconLab({ className = "h-[18px] w-[18px]" }: { className?: string }) {
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M9 3v7.2L4.8 18.5A1.8 1.8 0 0 0 6.4 21h11.2a1.8 1.8 0 0 0 1.6-2.5L15 10.2V3" />
       <path d="M8.5 3h7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Workbench intro — circle info. */
+function IconIntro({ className = "h-[18px] w-[18px]" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="12" cy="12" r="8.25" />
+      <path d="M12 11v5.5" strokeLinecap="round" />
+      <circle cx="12" cy="8" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Feature suggestion — lightbulb. */
+function IconSuggest({ className = "h-[18px] w-[18px]" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path
+        d="M9.5 18.5h5M10.25 21h3.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M8.2 14.2A5.75 5.75 0 1 1 15.8 14.2c-.55.7-1.05 1.35-1.2 2.3H9.4c-.15-.95-.65-1.6-1.2-2.3z"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -171,6 +199,8 @@ export function AppSidebar({ onNavigate }: Props) {
   const isReview = pathname.startsWith("/review");
   const isStrategies = pathname.startsWith("/strategies");
   const settingsModal = useSettingsModalOptional();
+  const guideOpen = useWorkbenchGuideStore((s) => s.open);
+  const openGuide = useWorkbenchGuideStore((s) => s.openGuide);
 
   return (
     <aside className="flex h-full w-full flex-col border-r border-[var(--border)] bg-[var(--sidebar)]">
@@ -235,9 +265,26 @@ export function AppSidebar({ onNavigate }: Props) {
         />
       </nav>
 
-      <div className="flex shrink-0 items-center justify-center border-t border-[var(--border)] px-1.5 py-1">
+      <div className="flex shrink-0 flex-col items-center gap-2 border-t border-[var(--border)] px-1.5 py-2">
         <RailItem
-          active={settingsModal?.open}
+          active={guideOpen}
+          icon={<IconIntro />}
+          label={t("workbenchIntro")}
+          onNavigate={onNavigate}
+          onClick={() => openGuide()}
+        />
+        <RailItem
+          active={settingsModal?.open && settingsModal.section === "feedback"}
+          icon={<IconSuggest />}
+          label={t("featureSuggest")}
+          onNavigate={onNavigate}
+          onClick={() => settingsModal?.openSettings({ section: "feedback" })}
+        />
+        <RailItem
+          active={
+            Boolean(settingsModal?.open) &&
+            settingsModal.section !== "feedback"
+          }
           icon={<IconSettingsGear className="h-3.5 w-3.5" />}
           label={t("settings")}
           onNavigate={onNavigate}
