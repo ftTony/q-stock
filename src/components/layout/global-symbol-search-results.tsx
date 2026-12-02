@@ -4,7 +4,7 @@ import type { Ref } from "react";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
 import { IconHeart } from "@/components/ui/icon-heart";
 import {
-  marketTag,
+  MarketBadge,
   SearchResultSkeleton,
   SearchSpinner,
   type SearchHit,
@@ -53,8 +53,10 @@ export function GlobalSymbolSearchResults({
   listRef,
   className = "",
 }: Props) {
-  const rowPad = dense ? "py-1.5 pl-3 pr-9 text-[12px]" : "py-3 pl-4 pr-11 text-[14px]";
-  const heartBox = dense ? "h-6 w-6 right-1" : "h-8 w-8 right-2";
+  const rowPad = dense
+    ? "gap-2 py-[6px] pl-3 pr-8"
+    : "gap-2.5 py-2 pl-4 pr-10";
+  const heartBox = dense ? "h-6 w-6 right-0.5" : "h-7 w-7 right-1.5";
 
   return (
     <div
@@ -106,22 +108,30 @@ export function GlobalSymbolSearchResults({
                   <button
                     type="button"
                     data-active={i === active}
-                    className={`flex w-full items-center gap-2 text-left hover:bg-[var(--surface-2)] data-[active=true]:bg-[var(--brand-soft)] ${rowPad}`}
-                    onMouseEnter={() => onActiveChange(i)}
+                    className={`flex w-full items-center text-left transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))] data-[active=true]:bg-[var(--brand-soft)] ${rowPad}`}
+                    onMouseMove={() => onActiveChange(i)}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => onSelect(r)}
                   >
-                    <span className="shrink-0 rounded-none border border-[var(--border)] px-1 py-px text-[10px] font-medium uppercase leading-none tracking-wide text-[var(--muted)]">
-                      {marketTag(r.assetType)}
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums text-[var(--foreground)]">
-                      {r.symbol}
-                    </span>
-                    {r.description ? (
-                      <span className="min-w-0 truncate text-[var(--muted)]">
-                        {r.description}
+                    <MarketBadge assetType={r.assetType} />
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={`block truncate font-semibold tabular-nums leading-tight text-[var(--foreground)] ${
+                          dense ? "text-[12px]" : "text-[13px]"
+                        }`}
+                      >
+                        {r.symbol}
                       </span>
-                    ) : null}
+                      {r.description ? (
+                        <span
+                          className={`mt-px block truncate leading-snug text-[var(--muted)] ${
+                            dense ? "text-[10px]" : "text-[11px]"
+                          }`}
+                        >
+                          {r.description}
+                        </span>
+                      ) : null}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -144,7 +154,7 @@ export function GlobalSymbolSearchResults({
                     ) : (
                       <IconHeart
                         filled={inWatchlist}
-                        className={dense ? "h-3.5 w-3.5" : "h-4 w-4"}
+                        className={dense ? "h-3 w-3" : "h-3.5 w-3.5"}
                       />
                     )}
                   </button>

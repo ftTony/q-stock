@@ -1266,7 +1266,20 @@
     "globalSearchSearching": "正在搜尋…",
     "globalSearchUpdating": "正在更新結果…",
     "watchlistAdd": "加自選",
-    "watchlistIn": "已在自選"
+    "watchlistIn": "已在自選",
+    "globalSearchMarketAll": "全部",
+    "globalSearchMarketUs": "美股",
+    "globalSearchMarketHk": "港股",
+    "globalSearchMarketCn": "A股",
+    "globalSearchMarketCrypto": "加密",
+    "globalSearchPaletteHint": "輸入代碼或名稱，跨市場搜尋標的。",
+    "globalSearchPreviewEmpty": "選中結果後在此預覽",
+    "globalSearchOpenSymbol": "開啟行情",
+    "globalSearchHintNav": "移動",
+    "globalSearchHintOpen": "開啟",
+    "globalSearchHintMarket": "切換市場",
+    "globalSearchHintClose": "關閉",
+    "globalSearchHotTitle": "熱門標的"
   },
   "about": {
     "title": "關於我",

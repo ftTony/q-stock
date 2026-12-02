@@ -79,6 +79,10 @@ vi.mock("@/components/guide/workbench-guide-host", () => ({
   WorkbenchGuideHost: () => null,
 }));
 
+vi.mock("@/components/layout/global-symbol-search-host", () => ({
+  GlobalSymbolSearchHost: () => null,
+}));
+
 vi.mock("@/components/brand/site-logo", () => ({
   SiteLogo: () => null,
 }));

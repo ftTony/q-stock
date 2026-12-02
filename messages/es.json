@@ -1262,7 +1262,20 @@
     "globalSearchSearching": "Searching…",
     "globalSearchUpdating": "Updating results…",
     "watchlistAdd": "Add to watchlist",
-    "watchlistIn": "In watchlist"
+    "watchlistIn": "In watchlist",
+    "globalSearchMarketAll": "All",
+    "globalSearchMarketUs": "US",
+    "globalSearchMarketHk": "HK",
+    "globalSearchMarketCn": "China",
+    "globalSearchMarketCrypto": "Crypto",
+    "globalSearchPaletteHint": "Type a symbol or name to search across markets.",
+    "globalSearchPreviewEmpty": "Select a result to preview",
+    "globalSearchOpenSymbol": "Open chart",
+    "globalSearchHintNav": "Navigate",
+    "globalSearchHintOpen": "Open",
+    "globalSearchHintMarket": "Market",
+    "globalSearchHintClose": "Close",
+    "globalSearchHotTitle": "Popular"
   },
   "about": {
     "title": "Sobre el autor",

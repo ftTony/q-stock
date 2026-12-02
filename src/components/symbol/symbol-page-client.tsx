@@ -189,7 +189,7 @@ export function SymbolPageClient({
   } = p;
 
   useSymbolShortcuts(true, {
-    search: () => emitSymbolShortcut("search"),
+    // search (Ctrl+K) → GlobalSymbolSearchHost palette (app-wide)
     help: () => setShortcutsHelpOpen(true),
     openPlan,
     openTrade: openOrderTicket,

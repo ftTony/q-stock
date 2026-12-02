@@ -13,10 +13,34 @@ export type SearchHit = {
 
 /** Stable short market tags after the name — matches prior quote-bar habit. */
 export function marketTag(id: AssetType): string {
-  if (id === "stock") return "us";
-  if (id === "hk") return "hk";
-  if (id === "cn") return "cn";
-  return "crypto";
+  if (id === "stock") return "US";
+  if (id === "hk") return "HK";
+  if (id === "cn") return "CN";
+  return "CRYPTO";
+}
+
+/** Sharp market chip — color-coded like quote search UIs, project 直角. */
+export function marketBadgeClass(id: AssetType): string {
+  const base =
+    "inline-flex h-4 shrink-0 items-center justify-center px-1 text-[9px] font-semibold uppercase leading-none tracking-wide text-white";
+  if (id === "stock") return `${base} min-w-[1.5rem] bg-[var(--brand)]`;
+  if (id === "hk") return `${base} min-w-[1.5rem] bg-[#0f766e]`;
+  if (id === "cn") return `${base} min-w-[1.5rem] bg-[#b91c1c]`;
+  return `${base} min-w-[2.4rem] bg-[#b45309]`;
+}
+
+export function MarketBadge({
+  assetType,
+  className = "",
+}: {
+  assetType: AssetType;
+  className?: string;
+}) {
+  return (
+    <span className={`${marketBadgeClass(assetType)} ${className}`}>
+      {marketTag(assetType)}
+    </span>
+  );
 }
 
 export function SearchSpinner({
@@ -53,14 +77,16 @@ export function SearchResultSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <ul className="space-y-0 py-1" aria-hidden>
       {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="flex items-center gap-2 px-3 py-2">
-          <Skel className="h-3 w-6 shrink-0" />
-          <Skel className="h-3 w-12 shrink-0" />
-          <Skel
-            className="h-3 flex-1"
-            style={{ maxWidth: i % 2 === 0 ? "70%" : "48%" }}
-          />
-          <Skel className="h-3 w-3 shrink-0" />
+        <li key={i} className="flex items-center gap-2 px-3 py-[6px]">
+          <Skel className="h-4 w-6 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <Skel className="h-2.5 w-12" />
+            <Skel
+              className="h-2"
+              style={{ maxWidth: i % 2 === 0 ? "70%" : "48%" }}
+            />
+          </div>
+          <Skel className="h-2.5 w-2.5 shrink-0" />
         </li>
       ))}
     </ul>
