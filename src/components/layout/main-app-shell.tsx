@@ -188,6 +188,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
           withMobileTabOffset={showMobileTabBar}
           hideIndicesOnMobile
           hideOnMobile
+          deferSecondary={isSymbol}
         />
 
         {showMobileTabBar ? <MobileAppTabBar /> : null}

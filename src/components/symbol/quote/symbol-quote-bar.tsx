@@ -4,7 +4,7 @@ import { memo, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { GlobalSymbolSearch } from "@/components/layout/global-symbol-search";
-import { ChangePct, PriceText } from "@/components/market/price";
+import { ChangeAbs, ChangePct, PriceText } from "@/components/market/price";
 import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
 import {
   SymbolFeedStatus,
@@ -13,7 +13,6 @@ import {
 import { SymbolShareMenu } from "@/components/symbol/quote/symbol-share-menu";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-panel";
 import { SymbolChartToolbarHostSlot } from "@/components/symbol/chart/symbol-chart-toolbar-host";
-import { IconWatchlistExpand } from "@/components/symbol/watchlist/watchlist-toggle-icons";
 import { primaryQuoteDisplay } from "@/lib/market/extended-hours";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
 import { useSymbolQuoteFeedStore } from "@/stores/symbol-quote-feed-store";
@@ -36,9 +35,6 @@ type Props = {
   tabs?: TabItem[];
   tab?: SymbolTab;
   onTabChange?: (id: SymbolTab) => void;
-  /** Show list+heart control when left watchlist is collapsed. */
-  showWatchlistExpand?: boolean;
-  onExpandWatchlist?: () => void;
   /** Open SSR about / SEO copy (drawer) — keeps crawl text out of bottom chrome. */
   aboutLabel?: string;
   onOpenAbout?: () => void;
@@ -72,8 +68,6 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   tabs,
   tab,
   onTabChange,
-  showWatchlistExpand = false,
-  onExpandWatchlist,
   aboutLabel,
   onOpenAbout,
   feedStatus: feedStatusProp,
@@ -157,23 +151,6 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
       */}
       <div className="flex h-full min-h-0 w-full min-w-0 max-w-full items-stretch px-1.5 sm:px-3 lg:flex-1 lg:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden sm:gap-1.5">
-          {showWatchlistExpand && onExpandWatchlist ? (
-            <>
-              <button
-                type="button"
-                className="aw-watchlist-expand-btn hidden lg:inline-flex"
-                aria-label={t("watchlistExpand")}
-                title={t("watchlistExpand")}
-                onClick={onExpandWatchlist}
-              >
-                <IconWatchlistExpand className="h-4 w-4" />
-              </button>
-              <span
-                aria-hidden
-                className="hidden h-5 w-px shrink-0 bg-[var(--aw-hairline,var(--border))] lg:block"
-              />
-            </>
-          ) : null}
           <Link
             href="/markets"
             className="relative -left-1 inline-flex h-9 w-8 shrink-0 items-center justify-center text-[var(--muted)] lg:hidden"
@@ -214,7 +191,8 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
                     change={primaryQuote!.change}
                   />
                 </div>
-                <div className="shrink-0 text-[12px] tabular-nums leading-none tracking-[-0.12px] sm:text-[13px]">
+                <div className="inline-flex shrink-0 items-center gap-1.5 text-[12px] tabular-nums leading-none tracking-[-0.12px] sm:text-[13px]">
+                  <ChangeAbs value={primaryQuote!.change} />
                   <ChangePct value={primaryQuote!.percentChange} />
                 </div>
                 {primaryQuote!.session !== "regular" ? (

@@ -54,8 +54,13 @@ function IndexChip({
   const t = useTranslations("market");
   const mounted = useMounted();
   const pct = item.percentChange;
-  const flat = pct == null || !Number.isFinite(pct) || pct === 0;
-  const up = pct != null && pct > 0;
+  const chg = item.change;
+  const flat =
+    (pct == null || !Number.isFinite(pct) || pct === 0) &&
+    (chg == null || !Number.isFinite(chg) || chg === 0);
+  const up =
+    (chg != null && Number.isFinite(chg) && chg > 0) ||
+    (pct != null && Number.isFinite(pct) && pct > 0);
 
   let fullName = item.symbol;
   if (item.nameKey) {
@@ -117,15 +122,25 @@ function IndexChip({
           </span>
           <span
             className={`inline-flex items-center font-medium leading-none tabular-nums ${
-              dense ? "gap-px text-[11px]" : "gap-0.5 text-[12px]"
+              dense ? "gap-px text-[11px]" : "gap-1 text-[12px]"
             } ${moveClass}`}
           >
-            {pct == null ? (
+            {chg == null && pct == null ? (
               "—"
             ) : (
               <>
                 {!flat && !dense ? <IndexMoveIcon up={up} /> : null}
-                {`${up ? "+" : ""}${pct.toFixed(1)}%`}
+                {chg != null && Number.isFinite(chg) ? (
+                  <span className={dense ? "hidden lg:inline" : undefined}>
+                    {`${chg > 0 ? "+" : ""}${formatNumber(chg, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`}
+                  </span>
+                ) : null}
+                {pct != null && Number.isFinite(pct) ? (
+                  <span>{`${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`}</span>
+                ) : null}
               </>
             )}
           </span>

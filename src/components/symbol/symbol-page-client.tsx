@@ -34,6 +34,7 @@ import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType, OhlcvBar, Quote } from "@/lib/types";
 import type { QuoteHeaderLabels } from "@/components/charts/candle-chart";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
+import { recordRecentSymbol } from "@/lib/symbol/recent-symbols";
 import "./styles/apple-workbench.css";
 import "./styles/apple-quote-chrome.css";
 
@@ -60,6 +61,12 @@ export function SymbolPageClient({
   const tNav = useTranslations("nav");
   const tSymbol = useTranslations("symbol");
   const layout = useSymbolLayoutPrefs();
+
+  // Overlap chart chunk + klinecharts download with quote/candles (double lazy).
+  useEffect(() => {
+    void import("@/components/symbol/chart/symbol-chart-section");
+    void import("klinecharts");
+  }, []);
   const isStack = isDesktop && layout.prefs.layoutMode === "stack";
   const rail = useRailResize();
   const watch = useWatchlistResize();
@@ -101,6 +108,7 @@ export function SymbolPageClient({
       resetForIdentity(next);
     }
     identityRef.current = next;
+    recordRecentSymbol(next);
   }, [assetType, resetForIdentity, setIdentity, symbol]);
 
   useLayoutEffect(() => {

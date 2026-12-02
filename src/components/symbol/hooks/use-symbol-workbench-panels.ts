@@ -118,9 +118,9 @@ export function useSymbolWorkbenchPanels({
     const warm = () => warmDock();
     // After chart/candles — dock chunk must not race first paint I/O.
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, { timeout: 4500 });
+      idleId = window.requestIdleCallback(warm, { timeout: 8000 });
     } else {
-      timeoutId = setTimeout(warm, 2800);
+      timeoutId = setTimeout(warm, 5000);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {
@@ -142,9 +142,9 @@ export function useSymbolWorkbenchPanels({
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const warm = () => warmAi();
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      idleId = window.requestIdleCallback(warm, { timeout: 6000 });
+      idleId = window.requestIdleCallback(warm, { timeout: 10_000 });
     } else {
-      timeoutId = setTimeout(warm, 3500);
+      timeoutId = setTimeout(warm, 6500);
     }
     return () => {
       if (idleId != null && "cancelIdleCallback" in window) {

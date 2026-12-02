@@ -410,11 +410,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         >
           <EmptyStateBlock art="chart" label={intradayUnavailableLabel} />
         </div>
-      ) : loadingChart && bars.length === 0 ? (
-        <div className="relative min-h-0 w-full flex-1 overflow-hidden bg-[var(--panel,var(--surface))] max-lg:min-h-[240px]">
-          <ChartLoadingOverlay label={loadingLabel} placement="center" />
-        </div>
-      ) : bars.length === 0 ? (
+      ) : bars.length === 0 && !loadingChart ? (
         <div
           className="flex min-h-[280px] flex-1 items-center justify-center lg:min-h-0"
           onContextMenu={onChartContextMenu}
@@ -437,8 +433,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             indicatorsLabel={indicatorsLabel}
             showFloatingIndicators={false}
             showFloatingChrome={false}
-            // Remount only on symbol change — resolution uses setPeriod.
-            resetKey={`${assetType}:${symbol}`}
+            // Keep one chart across symbol soft-nav; setSymbol/setPeriod reload.
+            // Remount only when asset class changes (session/style defaults).
+            resetKey={assetType}
             // Price-adjust toggle changes bar values without count change.
             reloadKey={`${priceAdjust}:${reloadNonce}`}
             resolution={resolution}
@@ -458,7 +455,10 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             onFullscreenChange={setFullscreen}
           />
           {loadingChart ? (
-            <ChartLoadingOverlay label={loadingLabel} placement="corner" />
+            <ChartLoadingOverlay
+              label={loadingLabel}
+              placement={bars.length === 0 ? "center" : "corner"}
+            />
           ) : null}
         </div>
       )}

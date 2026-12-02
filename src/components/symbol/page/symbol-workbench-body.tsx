@@ -108,7 +108,8 @@ export function SymbolWorkbenchBody({
   // First paint: quote + candles own the wire. Watchlist fan-out + rail
   // strategies wake after idle so they do not starve the chart request.
   const secondaryReady = useDeferredReady(2200, isDesktop);
-  const railReady = useDeferredReady(1400, isDesktop && rail.open);
+  const railReady = useDeferredReady(2200, isDesktop && rail.open);
+  const sideIconsReady = useDeferredReady(1600, isDesktop && !isStack);
 
   const stackBelow = isStack ? (
     <SymbolStackBottomPanel
@@ -199,10 +200,16 @@ export function SymbolWorkbenchBody({
       <div className="aw-workbench-main relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <SymbolNavPendingOverlay label={s.tCommon("loading")} />
         <SymbolWorkbenchTopbar
+          symbol={symbol}
+          assetType={assetType}
           layoutPrefs={layoutPrefs}
           onLayoutModeChange={onLayoutModeChange}
           onModuleChange={onModuleChange}
           onResetLayout={onResetLayout}
+          showWatchlistExpand={isDesktop && !watch.open}
+          onExpandWatchlist={
+            isDesktop ? () => setWatchOpen(true) : undefined
+          }
         />
         {/* Always mount HostProvider + single MainGrid so side↔stack does not remount CandleChart. */}
         <SymbolChartToolbarHostProvider>
@@ -216,8 +223,6 @@ export function SymbolWorkbenchBody({
             s={s}
             p={p}
             rail={rail}
-            watch={watch}
-            setWatchOpen={setWatchOpen}
             setRailOpen={setRailOpen}
             panelTab={panelTab}
             desktopQuoteTabs={desktopQuoteTabs}
@@ -235,6 +240,7 @@ export function SymbolWorkbenchBody({
             stackBelow={stackBelow}
             embedChartToolbar={isStack}
             railReady={railReady}
+            sideIconsReady={sideIconsReady}
           />
         </SymbolChartToolbarHostProvider>
       </div>
@@ -252,8 +258,6 @@ type MainGridProps = {
   s: SymbolPageState;
   p: Panels;
   rail: Rail;
-  watch: Watch;
-  setWatchOpen: (next: boolean | ((v: boolean) => boolean)) => void;
   setRailOpen: (next: boolean | ((v: boolean) => boolean)) => void;
   panelTab: SymbolTab;
   desktopQuoteTabs: TabItem[];
@@ -271,6 +275,7 @@ type MainGridProps = {
   stackBelow: ReactNode;
   embedChartToolbar: boolean;
   railReady: boolean;
+  sideIconsReady: boolean;
 };
 
 function SymbolWorkbenchMainGrid({
@@ -283,8 +288,6 @@ function SymbolWorkbenchMainGrid({
   s,
   p,
   rail,
-  watch,
-  setWatchOpen,
   setRailOpen,
   panelTab,
   desktopQuoteTabs,
@@ -300,6 +303,7 @@ function SymbolWorkbenchMainGrid({
   stackBelow,
   embedChartToolbar,
   railReady,
+  sideIconsReady,
 }: MainGridProps) {
   const tTrading = useTranslations("trading");
   // H5 rhythm: tabs → quote stats → chart → below-chart panes (Futu-style).
@@ -336,10 +340,6 @@ function SymbolWorkbenchMainGrid({
                     s.setTab(id);
                   }
                 : undefined
-            }
-            showWatchlistExpand={isDesktop && !watch.open}
-            onExpandWatchlist={
-              isDesktop ? () => setWatchOpen(true) : undefined
             }
             aboutLabel={aboutLabel}
             onOpenAbout={onOpenAbout}
@@ -426,7 +426,7 @@ function SymbolWorkbenchMainGrid({
             )
           ) : null}
 
-          {isDesktop && !isStack ? (
+          {isDesktop && !isStack && sideIconsReady ? (
             <SymbolSideIconRail
               active={p.sideIcon}
               onSelect={onSideSelect}

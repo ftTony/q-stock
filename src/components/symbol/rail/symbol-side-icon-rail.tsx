@@ -6,7 +6,6 @@ import {
   IconRailExpand,
 } from "@/components/symbol/watchlist/watchlist-toggle-icons";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
-import "../styles/apple-workbench.css";
 
 export type SideIconId = "ai" | "trade" | "news" | "comments";
 

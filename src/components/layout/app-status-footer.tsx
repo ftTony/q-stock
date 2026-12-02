@@ -4,8 +4,10 @@ import { useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { MarketSessionStatus } from "@/components/layout/market-session-status";
+import { StatusFooterClock } from "@/components/layout/status-footer-clock";
 import { TopbarIndexTicker } from "@/components/layout/topbar-index-ticker";
 import { useHealth } from "@/hooks/query/use-health";
+import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
 
 type ProviderId =
@@ -30,6 +32,11 @@ type Props = {
   hideIndicesOnMobile?: boolean;
   /** H5 drops the whole status strip; desktop footer is untouched. */
   hideOnMobile?: boolean;
+  /**
+   * Symbol workbench: defer indices WS/HTTP + health so quote/candles
+   * keep first-paint bandwidth on the 1GB host.
+   */
+  deferSecondary?: boolean;
 };
 
 /** Status foot: session + optional indices + data source. */
@@ -37,10 +44,14 @@ export function AppStatusFooter({
   withMobileTabOffset = false,
   hideIndicesOnMobile = false,
   hideOnMobile = false,
+  deferSecondary = false,
 }: Props) {
   const t = useTranslations("common");
   const { status: sessionStatus } = useSession();
-  const health = useHealth(sessionStatus !== "loading");
+  const secondaryReady = useDeferredReady(2800, deferSecondary);
+  const health = useHealth(
+    sessionStatus !== "loading" && (!deferSecondary || secondaryReady),
+  );
   const isDesktop = useMinWidth(LG_MIN);
 
   const chain = useMemo(() => {
@@ -82,12 +93,12 @@ export function AppStatusFooter({
       />
       {showIndices ? (
         <div className="min-w-0 flex-1 overflow-hidden">
-          <TopbarIndexTicker />
+          {secondaryReady ? <TopbarIndexTicker /> : null}
         </div>
       ) : null}
       {labels.length > 0 ? (
         <p
-          className="hidden max-w-[40%] shrink-0 truncate text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:block"
+          className="hidden max-w-[36%] shrink-0 truncate text-[12px] leading-none tracking-[-0.08px] text-[var(--muted)] sm:block"
           title={title}
         >
           <span className="opacity-80">{t("dataSource")}</span>
@@ -99,6 +110,9 @@ export function AppStatusFooter({
             <span className="opacity-70"> · {labels.slice(1).join(" · ")}</span>
           ) : null}
         </p>
+      ) : null}
+      {secondaryReady ? (
+        <StatusFooterClock className="hidden sm:inline-flex" />
       ) : null}
     </footer>
   );

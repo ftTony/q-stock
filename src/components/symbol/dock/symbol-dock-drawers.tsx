@@ -19,7 +19,6 @@ import {
 } from "@/components/symbol/dock/symbol-dock-news-panel";
 import { SymbolDockTradeBody } from "@/components/symbol/dock/symbol-dock-trade-body";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
-import "../styles/apple-workbench.css";
 
 type TradeDockView = "desk" | "ticket";
 

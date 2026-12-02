@@ -291,15 +291,55 @@ html.aw-rail-resizing {
 }
 
 .aw-workbench-topbar {
-  border-bottom: 1px solid var(--aw-hairline, var(--border));
+  /* Hairline via background so full-height active tabs cover it (no -mb clip). */
+  border-bottom: none;
+  background-image: linear-gradient(
+    var(--aw-hairline, var(--border)),
+    var(--aw-hairline, var(--border))
+  );
+  background-size: 100% 1px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
 }
 
 /* Desktop: shell ::after paints the shared hairline (see globals.css). */
 @media (min-width: 1024px) {
-  .wb-shell[data-page="symbol"] .aw-watchlist-head,
-  .wb-shell[data-page="symbol"] .aw-workbench-topbar {
+  .wb-shell[data-page="symbol"] .aw-watchlist-head {
     border-bottom-color: transparent;
   }
+  /*
+   * Topbar above shell ::after; own bottom gradient is the visible hairline
+   * so active recent-tab bg can mask it. Watchlist still uses ::after.
+   */
+  .wb-shell[data-page="symbol"] .aw-workbench-topbar {
+    position: relative;
+    z-index: 51;
+  }
+}
+
+/*
+ * Recent symbol tabs — stretch to topbar height; active/hover bg sits on the
+ * hairline gradient (parent background paints behind children).
+ */
+.aw-recent-tabs {
+  align-self: stretch;
+}
+
+.aw-recent-tab {
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+.aw-recent-tab:hover:not([data-active="true"]) {
+  background: color-mix(
+    in srgb,
+    var(--aw-parchment, var(--surface-2)) 72%,
+    transparent
+  );
+}
+
+.aw-recent-tab[data-active="true"] {
+  background: var(--aw-parchment, var(--surface-2));
 }
 
 .aw-watchlist-head-main {
@@ -419,9 +459,9 @@ html.aw-rail-resizing {
   }
 
   /* Beat globals `button:not(:disabled) { cursor: pointer }` (0,2,1).
-   * z-index above .aw-chart-toolbar (z-20) AND sticky table headers (z-30 in
-   * the index-constituents panel): negative margins overlap the main column,
-   * and an opaque header bg would otherwise punch a gap in the hairline. */
+   * z-index above .aw-chart-toolbar (z-20), sticky table headers (z-30),
+   * and .aw-workbench-topbar (z-51) so the vertical hairline is not covered
+   * where the resizer meets the recent-tabs strip. */
   button.aw-watchlist-resizer:not(:disabled) {
     display: block;
     flex: 0 0 8px;
@@ -429,7 +469,7 @@ html.aw-rail-resizing {
     margin-left: -4px;
     margin-right: -4px;
     position: relative;
-    z-index: 40;
+    z-index: 52;
     cursor: ew-resize;
     touch-action: none;
     background: transparent;

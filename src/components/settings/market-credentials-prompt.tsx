@@ -1,14 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
-import { Link, usePathname } from "@/i18n/routing";
-import {
-  CREDS_DISMISS_KEY,
-  fetchMarketCredsStatus,
-  hasAnyBrokerCreds,
-} from "@/lib/market/creds-status-client";
+import { Link } from "@/i18n/routing";
+import { useMarketCredsPromptVisible } from "@/hooks/use-market-creds-prompt-visible";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 
 /**
@@ -25,61 +20,10 @@ export function MarketCredentialsPrompt({
 }) {
   const t = useTranslations("settings");
   const { status: sessionStatus } = useSession();
-  const pathname = usePathname();
   const settingsModal = useSettingsModalOptional();
-  const [show, setShow] = useState(false);
+  const { visible, dismiss } = useMarketCredsPromptVisible();
 
-  useEffect(() => {
-    if (sessionStatus === "loading") return;
-
-    if (
-      pathname.startsWith("/settings") ||
-      pathname.startsWith("/login") ||
-      pathname.startsWith("/register") ||
-      pathname.startsWith("/forgot-password") ||
-      pathname.startsWith("/reset-password") ||
-      pathname.startsWith("/auth/") ||
-      pathname.startsWith("/about")
-    ) {
-      setShow(false);
-      return;
-    }
-
-    let cancelled = false;
-    (async () => {
-      try {
-        if (sessionStorage.getItem(CREDS_DISMISS_KEY) === "1") {
-          if (!cancelled) setShow(false);
-          return;
-        }
-      } catch {
-        /* ignore */
-      }
-
-      if (sessionStatus !== "authenticated") {
-        if (!cancelled) setShow(true);
-        return;
-      }
-
-      const status = await fetchMarketCredsStatus();
-      if (!cancelled) setShow(!hasAnyBrokerCreds(status));
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionStatus, pathname]);
-
-  if (!show) return null;
-
-  function dismiss() {
-    try {
-      sessionStorage.setItem(CREDS_DISMISS_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-    setShow(false);
-  }
+  if (!visible) return null;
 
   const title = t("credsPromptTitle");
   const body = t("credsPromptBody");
