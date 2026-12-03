@@ -13,6 +13,7 @@ from app.api.v1 import (
     research_cards,
     review,
     strategies,
+    trade_notifies,
     trade_password,
     trading,
     user,
@@ -34,6 +35,7 @@ api_router.include_router(strategies.router, tags=["strategies"])
 api_router.include_router(user.router, tags=["user"])
 api_router.include_router(user_credentials.router, tags=["user"])
 api_router.include_router(alerts.router, tags=["alerts"])
+api_router.include_router(trade_notifies.router, tags=["trade-notifies"])
 api_router.include_router(comments.router, tags=["comments"])
 api_router.include_router(research_cards.router, tags=["research-cards"])
 api_router.include_router(review.router, tags=["review"])

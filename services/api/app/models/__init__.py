@@ -4,7 +4,13 @@ from app.models.alerts import (
     WatchlistClosePushLog,
     WatchlistDigestLog,
 )
-from app.models.paper import PaperAccount, PaperOrder, PaperPosition, PaperRiskSettings
+from app.models.paper import (
+    PaperAccount,
+    PaperOrder,
+    PaperPosition,
+    PaperRiskSettings,
+    TradeNotify,
+)
 from app.models.social import (
     Comment,
     EntitlementGrant,
@@ -34,6 +40,7 @@ __all__ = [
     "PaperOrder",
     "PaperPosition",
     "PaperRiskSettings",
+    "TradeNotify",
     "Strategy",
     "StrategyReplay",
     "Comment",

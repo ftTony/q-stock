@@ -18,7 +18,14 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.models.enums import AccountType, AssetType, OrderSide, OrderStatus, OrderType
+from app.models.enums import (
+    AccountType,
+    AssetType,
+    OrderSide,
+    OrderStatus,
+    OrderType,
+    TradeNotifyKind,
+)
 
 
 class PaperAccount(Base):
@@ -127,3 +134,24 @@ class PaperOrder(Base):
     updatedAt: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class TradeNotify(Base):
+    """In-app bell events for paper place / fill / reject (no email in v1)."""
+
+    __tablename__ = "TradeNotify"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    userId: Mapped[str] = mapped_column(String, ForeignKey("User.id", ondelete="CASCADE"))
+    orderId: Mapped[str] = mapped_column(String, nullable=False)
+    kind: Mapped[str] = mapped_column(TradeNotifyKind, nullable=False)
+    symbol: Mapped[str] = mapped_column(String, nullable=False)
+    assetType: Mapped[str] = mapped_column(AssetType, nullable=False)
+    side: Mapped[str] = mapped_column(OrderSide, nullable=False)
+    qty: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(18, 8))
+    rejectReason: Mapped[str | None] = mapped_column(String)
+    createdAt: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    readAt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

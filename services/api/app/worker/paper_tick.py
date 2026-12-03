@@ -12,6 +12,7 @@ from app.core.errors import AppError
 from app.models.paper import PaperOrder
 from app.services.market.facade import get_quote
 from app.services.market_creds import load_user_market_creds
+from app.services.trade_notify import record_trade_notify
 from app.services.trading import fill_pending_order
 from app.worker.paper_rules import should_trigger_pending
 
@@ -92,6 +93,17 @@ async def tick_paper_orders() -> None:
                 except AppError as exc:
                     order.status = "rejected"
                     order.rejectReason = exc.message
+                    await record_trade_notify(
+                        db,
+                        user_id=order.userId,
+                        order_id=order.id,
+                        kind="rejected",
+                        symbol=order.symbol,
+                        asset_type=order.assetType,
+                        side=order.side,
+                        qty=order.qty,
+                        reject_reason=exc.message,
+                    )
                     await db.commit()
                     log.warning("[trading] rejected %s: %s", order.id, exc.message)
                 except Exception as exc:  # noqa: BLE001

@@ -11,6 +11,7 @@ from app.core.ids import new_id
 from app.models.paper import PaperAccount, PaperOrder, PaperPosition, PaperRiskSettings
 from app.services.market.facade import get_quote
 from app.services.market.symbols import normalize_symbol
+from app.services.trade_notify import record_trade_notify
 
 INITIAL_CASH = Decimal("100000")
 # Margin accounts may hold up to 2× equity in gross exposure.
@@ -324,6 +325,17 @@ async def _apply_fill(
     order.status = "filled"
     order.filledPrice = fill_price
     order.filledAt = datetime.now(timezone.utc)
+    await record_trade_notify(
+        db,
+        user_id=user_id,
+        order_id=order.id,
+        kind="filled",
+        symbol=symbol,
+        asset_type=asset_type,
+        side=side,
+        qty=qty,
+        price=fill_price,
+    )
     await db.commit()
     await db.refresh(order)
     return order
@@ -415,6 +427,17 @@ async def place_order(
         fill_price = _dec(quote["price"]) or Decimal("0")
         if fill_price <= 0:
             raise AppError("Invalid market price", code="NO_QUOTE", status_code=400)
+        await record_trade_notify(
+            db,
+            user_id=user_id,
+            order_id=order.id,
+            kind="placed",
+            symbol=sym,
+            asset_type=asset_type,
+            side=side,
+            qty=q,
+            price=fill_price,
+        )
         return await _apply_fill(
             db,
             user_id=user_id,
@@ -465,6 +488,18 @@ async def place_order(
                 status_code=400,
             )
 
+    placed_price = _dec(limit_price if order_type == "limit" else stop_price)
+    await record_trade_notify(
+        db,
+        user_id=user_id,
+        order_id=order.id,
+        kind="placed",
+        symbol=sym,
+        asset_type=asset_type,
+        side=side,
+        qty=q,
+        price=placed_price,
+    )
     await db.commit()
     await db.refresh(order)
     return order
