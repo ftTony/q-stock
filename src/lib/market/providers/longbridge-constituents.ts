@@ -1,12 +1,9 @@
 import { cachedFetch } from "@/lib/cache";
-import { fingerprintLongbridge } from "@/lib/market/creds-types";
 import { INDEX_LONGBRIDGE, isMarketIndexSymbol } from "@/lib/market/indices";
 import {
+  getMarketCtx,
   hasLongbridgeCreds,
-  loadLb,
-  makeLongbridgeConfig,
 } from "@/lib/market/providers/longbridge-client";
-import { resolveLongbridgeCreds } from "@/lib/market/resolve-market-creds";
 import { normalizeSymbol } from "@/lib/market/symbols";
 import type { AssetType } from "@/lib/types";
 
@@ -55,28 +52,6 @@ export type IndexConstituentsPage = {
   /** True when serving stale cache or enrich failed soft-empty. */
   degraded?: boolean;
 };
-
-type LbModule = typeof import("longbridge");
-type MarketCtx = InstanceType<LbModule["MarketContext"]>;
-
-const contextCache = new Map<string, MarketCtx>();
-
-async function getMarketCtx(): Promise<MarketCtx> {
-  const creds = resolveLongbridgeCreds();
-  if (!creds) throw new Error("Longbridge credentials not configured");
-  const key = fingerprintLongbridge(creds);
-  const hit = contextCache.get(key);
-  if (hit) return hit;
-  const lb = await loadLb();
-  const config = await makeLongbridgeConfig(lb, creds);
-  const ctx = lb.MarketContext.new(config);
-  contextCache.set(key, ctx);
-  if (contextCache.size > 4) {
-    const first = contextCache.keys().next().value;
-    if (first !== undefined) contextCache.delete(first);
-  }
-  return ctx;
-}
 
 function num(v: string | number | null | undefined): number {
   if (v == null || v === "") return 0;
@@ -129,16 +104,26 @@ export async function getIndexConstituents(
   if (!wireSymbol) return [];
 
   return cachedFetch(`lb:constituents:v1:${wireSymbol}`, 60_000, async () => {
-    const ctx = await getMarketCtx();
-    const resp = await ctx.constituent(wireSymbol);
-    const rows = (resp?.stocks ?? [])
-      .map((row) => mapConstituent(row, assetType))
-      .filter((row): row is IndexConstituent => row != null);
-    rows.sort(
-      (a, b) => b.percentChange - a.percentChange || b.turnover - a.turnover,
-    );
-    // Some indices (e.g. A-share benchmarks) are not covered by this endpoint.
-    // Return an empty list so the tab shows its empty state, not an error.
-    return rows;
+    try {
+      const ctx = await getMarketCtx();
+      const resp = await ctx.constituent(wireSymbol);
+      const rows = (resp?.stocks ?? [])
+        .map((row) => mapConstituent(row, assetType))
+        .filter((row): row is IndexConstituent => row != null);
+      rows.sort(
+        (a, b) => b.percentChange - a.percentChange || b.turnover - a.turnover,
+      );
+      // Some indices (e.g. A-share benchmarks) are not covered by this endpoint.
+      // Return an empty list so the tab shows its empty state, not an error.
+      return rows;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      // Port leak / concurrent .new() — soft empty so Futu path or UI empty wins.
+      if (/address already in use|failed to bind callback server|callback port busy/i.test(msg)) {
+        console.warn("[lb-constituents] MarketContext bind busy:", msg);
+        return [];
+      }
+      throw err;
+    }
   });
 }

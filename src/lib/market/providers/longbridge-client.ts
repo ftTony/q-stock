@@ -32,6 +32,7 @@ export type LbLanguageId = 0 | 1 | 2 | "default";
 type QuoteCtx = InstanceType<LbModule["QuoteContext"]>;
 type ContentCtx = InstanceType<LbModule["ContentContext"]>;
 type FundamentalCtx = InstanceType<LbModule["FundamentalContext"]>;
+type MarketCtx = InstanceType<LbModule["MarketContext"]>;
 
 /**
  * Persist context maps on globalThis so Next.js HMR does not orphan
@@ -42,6 +43,7 @@ type LbGlobal = {
   quote: Map<string, QuoteCtx>;
   content: Map<string, ContentCtx>;
   fundamental: Map<string, FundamentalCtx>;
+  market: Map<string, MarketCtx>;
   /** In-flight create locks — avoid concurrent .new() for the same key. */
   locks: Map<string, Promise<unknown>>;
 };
@@ -54,8 +56,12 @@ const G = (() => {
       quote: new Map(),
       content: new Map(),
       fundamental: new Map(),
+      market: new Map(),
       locks: new Map(),
     };
+  } else if (!g.__qstockLb.market) {
+    // Hot-upgrade older global shape without dropping live quote sockets.
+    g.__qstockLb.market = new Map();
   }
   return g.__qstockLb;
 })();
@@ -253,6 +259,12 @@ function mapConnError(err: unknown): never {
       "longbridge",
     );
   }
+  if (/address already in use|failed to bind callback server/i.test(msg)) {
+    throw new MarketDataError(
+      "Longbridge local callback port busy (reuse Market/Quote context; restart web once if stuck).",
+      "longbridge",
+    );
+  }
   throw err instanceof Error ? err : new Error(msg);
 }
 
@@ -366,6 +378,28 @@ export async function getFundamentalCtx(_language: LbLanguageId = "default") {
       );
       G.fundamental.set(key, ctx);
       trimFpMap(G.fundamental, MAX_FP);
+      return ctx;
+    } catch (err) {
+      mapConnError(err);
+    }
+  });
+}
+
+/** Index constituents / market APIs — one MarketContext per fingerprint. */
+export async function getMarketCtx(): Promise<MarketCtx> {
+  const creds = requireLongbridgeCreds();
+  const key = ctxCacheKey(creds);
+  const hit = G.market.get(key);
+  if (hit) return hit;
+
+  return withCreateLock(`m:${key}`, async () => {
+    const again = G.market.get(key);
+    if (again) return again;
+    try {
+      const lb = await loadLb();
+      const ctx = lb.MarketContext.new(await makeLongbridgeConfig(lb, creds));
+      G.market.set(key, ctx);
+      trimFpMap(G.market, MAX_FP);
       return ctx;
     } catch (err) {
       mapConnError(err);

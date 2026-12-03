@@ -467,8 +467,23 @@ export async function getFutuConstituentsPage(
     );
     // Deep pages have no LB cursor; first page can still show a short list.
     if (cursor) throw err;
-    const lb = await longbridgeConstituentsPage(symbol, assetType);
-    if (lb.constituents.length > 0) return { ...lb, degraded: true };
-    throw err;
+    try {
+      const lb = await longbridgeConstituentsPage(symbol, assetType);
+      if (lb.constituents.length > 0) return { ...lb, degraded: true };
+    } catch (lbErr) {
+      console.warn(
+        "[futu-constituents] Longbridge fallback failed:",
+        lbErr instanceof Error ? lbErr.message : lbErr,
+      );
+    }
+    // Soft empty: keep Futu message for logs/UI degraded banner, no hard 502.
+    return {
+      constituents: [],
+      nextKey: null,
+      hasMore: false,
+      total: 0,
+      source: "longbridge",
+      degraded: true,
+    };
   }
 }
