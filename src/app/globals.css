@@ -115,9 +115,19 @@ html {
   scrollbar-color: color-mix(in srgb, var(--muted) 38%, transparent) transparent;
 }
 
-/* Symbol workbench is h-dvh + overflow hidden — stable gutter reads as a dead right strip. */
+/*
+ * Viewport-locked app shell: no document scrollbar / gutter.
+ * Stable gutter + page scroll was leaving a dead strip past header/footer.
+ */
+html:has(.wb-shell[data-viewport-lock="true"]),
 html:has(.aw-symbol-shell) {
   scrollbar-gutter: auto;
+  overflow: hidden;
+}
+
+html:has(.wb-shell[data-viewport-lock="true"]) body,
+html:has(.aw-symbol-shell) body {
+  overflow: hidden;
 }
 
 html::-webkit-scrollbar {
@@ -186,10 +196,12 @@ body {
  * Avoids sibling border-b rounding that reads as a 1px step at junctions.
  */
 @media (min-width: 1024px) {
-  .wb-shell[data-page="symbol"] {
+  .wb-shell[data-page="symbol"],
+  .wb-shell[data-page="desk"] {
     position: relative;
   }
-  .wb-shell[data-page="symbol"]::after {
+  .wb-shell[data-page="symbol"]::after,
+  .wb-shell[data-page="desk"]::after {
     content: "";
     position: absolute;
     left: 0;
@@ -200,7 +212,8 @@ body {
     pointer-events: none;
     background: var(--border);
   }
-  .wb-shell[data-page="symbol"] .wb-sidebar-hairline {
+  .wb-shell[data-page="symbol"] .wb-sidebar-hairline,
+  .wb-shell[data-page="desk"] .wb-sidebar-hairline {
     display: none;
   }
 }

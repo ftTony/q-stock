@@ -70,6 +70,17 @@ function IconLab({ className = "h-[18px] w-[18px]" }: { className?: string }) {
   );
 }
 
+/** Desk workspace — tiled panels. */
+function IconDesk({ className = "h-[18px] w-[18px]" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <rect x="3.5" y="4.5" width="10" height="7" rx="1" />
+      <rect x="15" y="4.5" width="5.5" height="7" rx="1" />
+      <rect x="3.5" y="13.5" width="17" height="6" rx="1" />
+    </svg>
+  );
+}
+
 /** Workbench intro — circle info. */
 function IconIntro({ className = "h-[18px] w-[18px]" }: { className?: string }) {
   return (
@@ -195,6 +206,7 @@ export function AppSidebar({ onNavigate }: Props) {
     pathname.startsWith("/analysis") ||
     pathname.startsWith("/symbol") ||
     pathname.startsWith("/multi-chart");
+  const isDesk = pathname.startsWith("/desk");
   const isPortfolio = pathname.startsWith("/portfolio");
   const isReview = pathname.startsWith("/review");
   const isStrategies = pathname.startsWith("/strategies");
@@ -238,6 +250,13 @@ export function AppSidebar({ onNavigate }: Props) {
           active={isAnalysis}
           icon={<IconChart />}
           label={t("analysis")}
+          onNavigate={onNavigate}
+        />
+        <RailItem
+          href="/desk"
+          active={isDesk}
+          icon={<IconDesk />}
+          label={t("desk")}
           onNavigate={onNavigate}
         />
         <RailItem

@@ -38,7 +38,15 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   const isSymbol = pathname.startsWith("/symbol");
   const isStrategies = pathname.startsWith("/strategies");
   const isAnalysis = pathname.startsWith("/analysis");
-  /** Fluid pages: H5 full-bleed; desktop keeps prior side gutters. */
+  const isDesk = pathname.startsWith("/desk");
+  /**
+   * No document scroll: shell fills the viewport; only the middle scrolls.
+   * - Desktop: all app routes
+   * - H5: symbol + analysis only (desk is tip; other pages keep page scroll)
+   */
+  const isViewportLock =
+    isDesktop || isSymbol || isAnalysis;
+  /** Pages whose main rail owns flex height (inner scroll or fill). */
   const isFluidMain =
     isMarkets ||
     pathname.startsWith("/watchlist") ||
@@ -46,12 +54,14 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/portfolio") ||
     isStrategies ||
     isAnalysis ||
+    isDesk ||
     pathname.startsWith("/symbol") ||
     pathname.startsWith("/multi-chart") ||
     pathname.startsWith("/alerts") ||
-    pathname.startsWith("/mine");
+    pathname.startsWith("/mine") ||
+    pathname.startsWith("/settings");
   const mainRailClass = isFluidMain
-    ? isSymbol
+    ? isSymbol || isDesk
       ? "w-full px-0"
       : isStrategies
         ? "w-full px-0 lg:px-3"
@@ -72,6 +82,50 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
   const showMobileIndices = !isDesktop && !isSymbol;
   // Keep the full H5 symbol chrome hidden; its quote page does not need indices.
   const hideH5SymbolChrome = isSymbol && !isDesktop;
+  /**
+   * Desk owns a dense tab+tools strip (like symbol workbench topbar).
+   * Hiding the sparse shell header on desktop avoids a second empty row.
+   */
+  const hideDeskDesktopChrome = isDesk && isDesktop;
+
+  /** Inner surfaces that own scroll (do not also scroll <main>). */
+  const mainOwnsNoScroll =
+    isSymbol || isDesk || isAnalysis || isStrategies;
+
+  const shellClass = isViewportLock
+    ? isSymbol
+      ? "wb-shell flex h-dvh max-h-dvh w-full overflow-hidden bg-[var(--symbol-shell-bg)] lg:flex"
+      : "wb-shell flex h-dvh max-h-dvh w-full overflow-hidden lg:flex"
+    : "wb-shell min-h-dvh w-full lg:flex";
+
+  const columnClass = isViewportLock
+    ? isSymbol
+      ? "flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--symbol-shell-bg)]"
+      : "flex h-dvh min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden bg-[var(--background)]"
+    : "flex min-h-dvh min-w-0 flex-1 flex-col bg-[var(--background)]";
+
+  let mainClass: string;
+  if (isSymbol) {
+    mainClass = isDesktop
+      ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+      : "flex min-h-0 flex-1 flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]";
+  } else if (isViewportLock && mainOwnsNoScroll) {
+    // Desk / analysis / strategies: child fills and scrolls inside.
+    mainClass = isDesk
+      ? "flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden py-0"
+      : "flex min-h-0 flex-1 flex-col overflow-hidden py-0 pb-28 lg:pb-2 lg:pt-3";
+  } else if (isViewportLock) {
+    // Desktop markets / watchlist / … — only <main> scrolls; header/footer fixed full-bleed.
+    mainClass =
+      "qt-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain py-0 pb-28 lg:py-5 lg:pb-2";
+  } else if (isFluidMain) {
+    // H5 page scroll
+    mainClass = `min-w-0 flex-1 flex-col overflow-x-clip pb-28 lg:pb-2 ${
+      isStrategies ? "py-0 lg:py-3" : "py-0 lg:py-5"
+    }`;
+  } else {
+    mainClass = "min-w-0 flex-1 overflow-x-clip py-5 pb-28 sm:py-6 lg:pb-2";
+  }
 
   return (
     <SettingsModalHost>
@@ -79,120 +133,90 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
       <GlobalSymbolSearchHost />
       {isSymbol ? null : <SpotlightTour forceShow={false} />}
       <div
-        className={
-          isSymbol
-            ? "wb-shell flex h-dvh overflow-hidden bg-[var(--symbol-shell-bg)] lg:flex"
-            : isAnalysis
-              ? "wb-shell flex h-dvh overflow-hidden lg:flex"
-              : "wb-shell min-h-dvh lg:flex"
+        className={shellClass}
+        data-page={
+          isSymbol ? "symbol" : isDesk ? "desk" : isAnalysis ? "analysis" : "app"
         }
-        data-page={isSymbol ? "symbol" : isAnalysis ? "analysis" : "app"}
+        data-viewport-lock={isViewportLock ? "true" : undefined}
         style={{ ["--sidebar-w" as string]: `${sidebarWidth}px` }}
       >
-      <div
-        className="hidden shrink-0 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:self-start"
-        style={{ width: sidebarWidth }}
-      >
-        <AppSidebar />
-      </div>
-
-      <div
-        className={
-          isSymbol
-            ? "flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--symbol-shell-bg)]"
-            : isAnalysis
-              ? "flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--background)]"
-              : "flex min-h-dvh min-w-0 flex-1 flex-col bg-[var(--background)]"
-        }
-      >
-        {/*
-          Symbol desktop: topbar lives beside 自选 in SymbolWorkbenchTopbar
-          so Logo | 自选 | indices share one hairline. H5 symbol drops this
-          full header; other H5 pages show indices inside it after the logo.
-          Do not put overflow-x-hidden on this column — it breaks position:sticky.
-        */}
-        {hideH5SymbolChrome ? null : (
-        <header
-          className={`sticky top-0 z-40 box-border flex h-[var(--wb-topbar-h,40px)] shrink-0 items-center border-b border-[var(--border)] ${
-            isSymbol
-              ? "bg-[var(--symbol-shell-bg)] lg:hidden"
-              : "bg-[var(--panel)]"
-          }`}
+        <div
+          className="hidden shrink-0 lg:flex lg:h-dvh lg:self-stretch"
+          style={{ width: sidebarWidth }}
         >
-          <div
-            className={`flex h-full min-h-0 w-full min-w-0 items-center gap-1.5 sm:gap-3 ${topbarGutterClass}`}
-          >
-            <a
-              href={homeHref}
-              className="relative z-10 flex shrink-0 items-center lg:hidden"
-              aria-label={t("markets")}
+          <AppSidebar />
+        </div>
+
+        <div className={columnClass}>
+          {/*
+            Symbol desktop: topbar lives beside 自选 in SymbolWorkbenchTopbar.
+            H5 symbol drops this full header. Desk desktop uses DeskTabBar.
+          */}
+          {hideH5SymbolChrome || hideDeskDesktopChrome ? null : (
+            <header
+              className={`z-40 box-border flex h-[var(--wb-topbar-h,40px)] w-full shrink-0 items-center border-b border-[var(--border)] ${
+                isSymbol
+                  ? "bg-[var(--symbol-shell-bg)] lg:hidden"
+                  : "bg-[var(--panel)]"
+              } ${isViewportLock ? "" : "sticky top-0"}`}
             >
-              <SiteLogo height={24} variant="compact" />
-            </a>
-            {showMobileIndices ? (
-              <>
-                <div className="z-10 flex min-w-0 flex-1 items-center overflow-hidden lg:hidden">
-                  <TopbarIndexTicker dense />
+              <div
+                className={`flex h-full min-h-0 w-full min-w-0 items-center gap-1.5 sm:gap-3 ${topbarGutterClass}`}
+              >
+                <a
+                  href={homeHref}
+                  className="relative z-10 flex shrink-0 items-center lg:hidden"
+                  aria-label={t("markets")}
+                >
+                  <SiteLogo height={24} variant="compact" />
+                </a>
+                {showMobileIndices ? (
+                  <>
+                    <div className="z-10 flex min-w-0 flex-1 items-center overflow-hidden lg:hidden">
+                      <TopbarIndexTicker dense />
+                    </div>
+                    <div className="z-10 ml-auto flex shrink-0 items-center gap-1.5 lg:hidden">
+                      <MobileMarketCredentialsButton />
+                      <MobileLoginStateButton />
+                    </div>
+                  </>
+                ) : null}
+                <div className="relative z-10 hidden min-w-0 flex-1 overflow-hidden lg:block">
+                  <MarketCredentialsPrompt inline />
                 </div>
-                <div className="z-10 ml-auto flex shrink-0 items-center gap-1.5 lg:hidden">
-                  <MobileMarketCredentialsButton />
-                  <MobileLoginStateButton />
+                <div className="z-10 hidden min-w-0 shrink-0 items-center gap-1.5 bg-[var(--panel)] pl-1 lg:flex">
+                  <GlobalSymbolSearch />
+                  <TopBarActions
+                    showMarketStatus={false}
+                    showTheme
+                    showLanguage
+                  />
                 </div>
-              </>
-            ) : null}
-            {/* Search and account tools are desktop-only — H5 keeps logo | index carousel | right actions. */}
-            <div className="relative z-10 hidden min-w-0 flex-1 overflow-hidden lg:block">
-              <MarketCredentialsPrompt inline />
+              </div>
+            </header>
+          )}
+
+          <main className={mainClass}>
+            <div
+              className={
+                isSymbol || isFluidMain
+                  ? `${mainRailClass} flex min-h-0 min-w-0 flex-1 flex-col`
+                  : `${mainRailClass} min-w-0`
+              }
+            >
+              {children}
             </div>
-            <div className="z-10 hidden min-w-0 shrink-0 items-center gap-1.5 bg-[var(--panel)] pl-1 lg:flex">
-              <GlobalSymbolSearch />
-              <TopBarActions
-                showMarketStatus={false}
-                showTheme
-                showLanguage
-              />
-            </div>
-          </div>
-        </header>
-        )}
+          </main>
 
-        <main
-          className={
-            isSymbol
-              ? isDesktop
-                ? "flex min-h-0 flex-1 flex-col overflow-hidden"
-                : "flex min-h-0 flex-1 flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]"
-              : isFluidMain
-                ? // pb-24 only under lg — matches MobileAppTabBar `lg:hidden` (CSS wins over JS).
-                  // Analysis: no page scroll; rank table owns vertical scroll + load-more.
-                  isAnalysis
-                    ? "flex min-h-0 flex-1 flex-col overflow-hidden py-0 pb-28 lg:pb-2 lg:pt-3"
-                    : `min-w-0 flex-1 flex-col overflow-x-clip pb-28 lg:pb-2 ${
-                        isStrategies ? "py-0 lg:py-3" : "py-0 lg:py-5"
-                      }`
-                : "min-w-0 flex-1 overflow-x-clip py-5 pb-28 sm:py-6 lg:pb-2"
-          }
-        >
-          <div
-            className={
-              isSymbol || isFluidMain
-                ? `${mainRailClass} flex min-h-0 min-w-0 flex-1 flex-col`
-                : `${mainRailClass} min-w-0`
-            }
-          >
-            {children}
-          </div>
-        </main>
+          <AppStatusFooter
+            withMobileTabOffset={showMobileTabBar}
+            hideIndicesOnMobile
+            hideOnMobile
+            deferSecondary={isSymbol}
+          />
 
-        <AppStatusFooter
-          withMobileTabOffset={showMobileTabBar}
-          hideIndicesOnMobile
-          hideOnMobile
-          deferSecondary={isSymbol}
-        />
-
-        {showMobileTabBar ? <MobileAppTabBar /> : null}
-      </div>
+          {showMobileTabBar ? <MobileAppTabBar /> : null}
+        </div>
       </div>
     </SettingsModalHost>
   );

@@ -45,6 +45,8 @@ type Props = {
   onCollapse?: () => void;
   /** False on H5 (pane is CSS-hidden) so we skip quote polling on small hosts. */
   quotesEnabled?: boolean;
+  /** Desk / nested chrome already shows title — hide the dock h2. */
+  embedded?: boolean;
 };
 
 type AlertTarget = {
@@ -59,6 +61,7 @@ export function SymbolWatchlistPanel({
   currentAssetType,
   onCollapse,
   quotesEnabled = true,
+  embedded = false,
 }: Props) {
   const t = useTranslations("symbol");
   const tMarket = useTranslations("market");
@@ -146,7 +149,9 @@ export function SymbolWatchlistPanel({
       <div className="aw-watchlist-head shrink-0">
         {/* Left: title + groups. Right: actions pinned to pane edge via CSS. */}
         <div className="aw-watchlist-head-main">
-          <h2 className="aw-watchlist-title shrink-0">{t("watchlistDock")}</h2>
+          {embedded ? null : (
+            <h2 className="aw-watchlist-title shrink-0">{t("watchlistDock")}</h2>
+          )}
           {authenticated ? (
             <SymbolWatchlistGroupTabs
               group={group}

@@ -68,6 +68,7 @@ function isAppPath(pathname: string) {
     "/analysis",
     "/symbol",
     "/multi-chart",
+    "/desk",
     "/strategies",
     "/settings",
     "/mine",
