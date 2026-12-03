@@ -1,5 +1,22 @@
-import { WorkbenchGuideFigure } from "@/components/guide/workbench-guide-figures";
+"use client";
+
+import dynamic from "next/dynamic";
 import type { GuideBlock, GuideSection } from "@/components/guide/workbench-guide-types";
+
+const WorkbenchGuideFigure = dynamic(
+  () =>
+    import("@/components/guide/workbench-guide-figures").then((m) => ({
+      default: m.WorkbenchGuideFigure,
+    })),
+  {
+    loading: () => (
+      <div
+        className="h-28 animate-pulse border border-[var(--aw-hairline,var(--border))] bg-[var(--aw-parchment,var(--surface-2))]/50"
+        aria-hidden
+      />
+    ),
+  },
+);
 
 function BlockView({ block }: { block: GuideBlock }) {
   if (block.type === "h3") {

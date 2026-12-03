@@ -7,6 +7,7 @@ import {
   planBuyWalletDelta,
   planSellWalletDelta,
 } from "@/lib/trading/execute-wallet-plan";
+import { recordTradeNotify } from "@/lib/trading/trade-notify";
 import {
   adjustWalletInTx,
   ensureWalletsForAccount,
@@ -151,7 +152,7 @@ export async function applyFillInTx(
     }
   }
 
-  return tx.paperOrder.update({
+  const filled = await tx.paperOrder.update({
     where: { id: orderId },
     data: {
       status: "filled",
@@ -159,6 +160,19 @@ export async function applyFillInTx(
       filledAt: new Date(),
     },
   });
+
+  await recordTradeNotify(tx, {
+    userId,
+    orderId,
+    kind: "filled",
+    symbol,
+    assetType,
+    side,
+    qty,
+    price: fillPrice,
+  });
+
+  return filled;
 }
 
 export async function fillPendingOrder(orderId: string, fillPrice: number) {

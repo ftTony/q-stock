@@ -1088,10 +1088,17 @@ html.aw-rail-resizing {
 /*
  * Right-dock panel edge next to the icon rail: hairline only, no shadow-2xl
  * blob (matches AI desk). Use alone when body should keep default scroll.
+ * Force canvas: full `.aw` sets parchment `--background` and would tint the panel.
  */
 .aw-drawer-rail-edge {
   box-shadow: none !important;
   border-left-color: var(--aw-hairline) !important;
+  background: var(--aw-canvas) !important;
+}
+
+.aw-drawer-rail-edge .aw-drawer-header,
+.aw-drawer-rail-edge > .aw-drawer-body {
+  background: var(--aw-canvas);
 }
 
 /* Dock drawers: one canvas surface, body does not scroll — panels own scroll. */

@@ -7,7 +7,7 @@ export default function StrategiesPage() {
   const t = useTranslations("strategies");
 
   return (
-    <div className="flex animate-[qtFade_0.45s_ease] flex-col lg:h-[calc(100dvh-5.5rem)] lg:overflow-hidden">
+    <div className="flex min-h-0 flex-1 animate-[qtFade_0.45s_ease] flex-col overflow-hidden max-lg:min-h-[70dvh]">
       <div className="mb-3 shrink-0 px-3 pt-3 lg:px-0 lg:pt-0">
         <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
           {t("title")}
@@ -16,7 +16,7 @@ export default function StrategiesPage() {
           {t("subtitle")}
         </p>
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1 overflow-hidden">
         <StrategiesLab />
       </div>
     </div>

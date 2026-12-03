@@ -1,3 +1,4 @@
+import { WORKBENCH_GUIDE_ZH_DESK } from "@/components/guide/workbench-guide-content-zh-desk";
 import { WORKBENCH_GUIDE_ZH_SYMBOL } from "@/components/guide/workbench-guide-content-zh-symbol";
 import type { WorkbenchGuideCopy } from "@/components/guide/workbench-guide-types";
 
@@ -34,6 +35,7 @@ export const WORKBENCH_GUIDE_ZH: WorkbenchGuideCopy = {
             "需要练手时到「资产」用模拟盘下一笔；用「提醒」盯关键价。",
             "到「复盘」对照成交与计划，只问「有没有守纪律」。",
             "想把想法写成可检查规则时，再用「规则实验室」。",
+            "需要多面板同屏对照时，用桌面「工作区」拖组件建布局（详见本手册「工作区」章）。",
           ],
         },
         {
@@ -61,6 +63,7 @@ export const WORKBENCH_GUIDE_ZH: WorkbenchGuideCopy = {
           items: [
             "首页：营销与产品入口。",
             "行情：市场总览、榜单与扫描。",
+            "工作区：桌面可拖拽多布局看盘画布（/desk）；手机仅提示。",
             "分析：标的工作区；点进具体标的后进入个股工作台。",
             "资产：持仓概览、自选与提醒、模拟相关入口。",
             "复盘：按过程整理成交与笔记。",
@@ -76,6 +79,7 @@ export const WORKBENCH_GUIDE_ZH: WorkbenchGuideCopy = {
           type: "ul",
           items: [
             "全局搜索：代码/名称找标的；桌面下拉，手机全屏搜索页。",
+            "消息铃铛：价格提醒与模拟盘下单/成交/拒单分段查看（站内；价格触及仍可走邮件）。",
             "指数条：主要指数涨跌，判断市场温度。",
             "账户与行情授权提示：缺凭证时引导去设置配置。",
             "底栏：港股/美股等开闭市摘要。H5 用底部 Tab 切模块；个股页沉浸式会收起 Tab。",
@@ -111,6 +115,7 @@ export const WORKBENCH_GUIDE_ZH: WorkbenchGuideCopy = {
         },
       ],
     },
+    WORKBENCH_GUIDE_ZH_DESK,
     {
       id: "analysis",
       nav: "分析",

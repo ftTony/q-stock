@@ -8,7 +8,6 @@ import {
   localeCode,
   type AppLocale,
 } from "@/i18n/config";
-import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 
 export type TopbarAlertItem = {
   id: string;
@@ -75,72 +74,6 @@ export function LanguageMenuPanel({
         );
       })}
     </div>
-  );
-}
-
-export function AlertsMenuPanel({
-  title,
-  manageLabel,
-  emptyLabel,
-  statusLabel,
-  gteLabel,
-  lteLabel,
-  recent,
-  onClose,
-}: {
-  title: string;
-  manageLabel: string;
-  emptyLabel: string;
-  statusLabel: (status: "active" | "triggered" | "disabled") => string;
-  gteLabel: string;
-  lteLabel: string;
-  recent: TopbarAlertItem[];
-  onClose: () => void;
-}) {
-  return (
-    <>
-      <div className="flex items-center justify-between border-b border-[var(--aw-hairline,var(--border))] px-3 py-2">
-        <span className="text-sm font-semibold">{title}</span>
-        <Link
-          href="/alerts"
-          className="text-xs text-[var(--brand-text)]"
-          onClick={onClose}
-        >
-          {manageLabel}
-        </Link>
-      </div>
-      {recent.length === 0 ? (
-        <EmptyStateBlock art="history" label={emptyLabel} compact />
-      ) : (
-        <ul className="max-h-72 overflow-auto">
-          {recent.map((a) => (
-            <li key={a.id} className="border-b border-[var(--border)] last:border-0">
-              <Link
-                href={`/alerts?symbol=${a.symbol}&assetType=${a.assetType}`}
-                className="block px-3 py-2.5 hover:bg-[var(--sidebar-hover)]"
-                onClick={onClose}
-              >
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="font-semibold">{a.symbol}</span>
-                  <span
-                    className={`text-[10px] uppercase ${
-                      a.status === "triggered"
-                        ? "text-[var(--down)]"
-                        : "text-[var(--up)]"
-                    }`}
-                  >
-                    {statusLabel(a.status)}
-                  </span>
-                </div>
-                <div className="mt-0.5 text-xs text-[var(--muted)]">
-                  {a.condition === "gte" ? gteLabel : lteLabel} {a.triggerPrice}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
   );
 }
 

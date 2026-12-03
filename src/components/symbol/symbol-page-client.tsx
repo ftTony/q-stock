@@ -22,7 +22,7 @@ import {
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import { clearStackBottomHeight } from "@/components/symbol/hooks/use-stack-bottom-resize";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
-import { SymbolShortcutsHelp } from "@/components/symbol/page/symbol-shortcuts-help";
+import { SymbolShortcutsHelp } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolQuoteFeedHost } from "@/components/symbol/quote/symbol-quote-feed-host";
 import { SymbolQuoteRefSync } from "@/components/symbol/quote/symbol-quote-ref-sync";
 import { TopToast } from "@/components/ui/top-toast";
@@ -62,10 +62,34 @@ export function SymbolPageClient({
   const tSymbol = useTranslations("symbol");
   const layout = useSymbolLayoutPrefs();
 
-  // Overlap chart chunk + klinecharts download with quote/candles (double lazy).
+  // Warm chart after first paint / idle — avoid racing quote + page JS on 弱网.
   useEffect(() => {
-    void import("@/components/symbol/chart/symbol-chart-section");
-    void import("klinecharts");
+    let idleId = 0;
+    let timer = 0;
+    const warm = () => {
+      void import("@/components/symbol/chart/symbol-chart-section");
+      void import("klinecharts");
+    };
+    const ric = (
+      window as Window & {
+        requestIdleCallback?: (
+          cb: () => void,
+          opts?: { timeout: number },
+        ) => number;
+        cancelIdleCallback?: (id: number) => void;
+      }
+    ).requestIdleCallback;
+    if (typeof ric === "function") {
+      idleId = ric(warm, { timeout: 2200 });
+    } else {
+      timer = window.setTimeout(warm, 900);
+    }
+    return () => {
+      if (idleId && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timer) window.clearTimeout(timer);
+    };
   }, []);
   const isStack = isDesktop && layout.prefs.layoutMode === "stack";
   const rail = useRailResize();
@@ -376,10 +400,12 @@ export function SymbolPageClient({
           tone={s.toastTone}
           onDismiss={s.clearToast}
         />
-        <SymbolShortcutsHelp
-          open={shortcutsHelpOpen}
-          onClose={() => setShortcutsHelpOpen(false)}
-        />
+        {shortcutsHelpOpen ? (
+          <SymbolShortcutsHelp
+            open={shortcutsHelpOpen}
+            onClose={() => setShortcutsHelpOpen(false)}
+          />
+        ) : null}
         <SymbolWorkbenchBody
           symbol={symbol}
           assetType={assetType}

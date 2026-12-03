@@ -16,6 +16,7 @@ import { assertPaperRisk } from "@/lib/trading/assert-paper-risk";
 import { quoteCurrencyFor } from "@/lib/trading/currencies";
 import { accountMetrics } from "@/lib/trading/margin";
 import { TradingError, applyFillInTx, fillPendingOrder, shouldTriggerPending } from "@/lib/trading/execute";
+import { recordTradeNotify } from "@/lib/trading/trade-notify";
 import { getWalletBalance } from "@/lib/trading/wallets";
 
 export type PlaceOrderInput = {
@@ -239,6 +240,17 @@ async function placeOrderInner(input: PlaceOrderInput) {
         },
       });
 
+      await recordTradeNotify(tx, {
+        userId: input.userId,
+        orderId: order.id,
+        kind: "placed",
+        symbol,
+        assetType: input.assetType,
+        side: input.side,
+        qty,
+        price: fillPrice,
+      });
+
       return applyFillInTx(tx, {
         orderId: order.id,
         userId: input.userId,
@@ -311,6 +323,20 @@ async function placeOrderInner(input: PlaceOrderInput) {
     });
   });
 
+  await recordTradeNotify(prisma, {
+    userId: input.userId,
+    orderId: order.id,
+    kind: "placed",
+    symbol,
+    assetType: input.assetType,
+    side: input.side,
+    qty,
+    price:
+      input.type === "limit"
+        ? (input.limitPrice ?? null)
+        : (input.stopPrice ?? null),
+  });
+
   try {
     const quote = await getQuote(symbol, input.assetType);
     const price = quote.price;
@@ -332,6 +358,16 @@ async function placeOrderInner(input: PlaceOrderInput) {
       await prisma.paperOrder.update({
         where: { id: order.id },
         data: { status: "rejected", rejectReason: err.message },
+      });
+      await recordTradeNotify(prisma, {
+        userId: input.userId,
+        orderId: order.id,
+        kind: "rejected",
+        symbol,
+        assetType: input.assetType,
+        side: input.side,
+        qty,
+        rejectReason: err.message,
       });
       throw err;
     }

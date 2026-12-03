@@ -22,6 +22,10 @@ export const queryKeys = {
     all: ["alerts"] as const,
     list: ["alerts", "list"] as const,
   },
+  tradeNotifies: {
+    all: ["trade-notifies"] as const,
+    list: ["trade-notifies", "list"] as const,
+  },
   trading: {
     all: ["trading"] as const,
     account: ["trading", "account"] as const,

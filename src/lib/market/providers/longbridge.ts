@@ -308,12 +308,53 @@ export const longbridgeProvider: MarketDataProvider = {
   },
 };
 
+/** How far back to look for a stable 后复权 anchor (listing-proximal). */
+const BACKWARD_ANCHOR_DAYS = 15 * 365;
+const LB_PAGE_DAYS = 300;
+const LB_DAY = 86400;
+
+/** Page LB history — single by-date calls are often capped (~400 daily bars). */
+async function pageLbHistoryBars(
+  symbol: string,
+  assetType: AssetType,
+  from: number,
+  to: number,
+  period: number,
+  session: "intraday" | "all",
+  adjust: "none" | "forward",
+): Promise<OhlcvBar[]> {
+  const byTime = new Map<number, OhlcvBar>();
+  let cursorTo = to;
+  for (let i = 0; i < 24 && cursorTo > from; i++) {
+    const cursorFrom = Math.max(from, cursorTo - LB_PAGE_DAYS * LB_DAY);
+    const bars = await fetchLbHistoryBars(
+      symbol,
+      assetType,
+      cursorFrom,
+      cursorTo,
+      period,
+      session,
+      adjust,
+    );
+    if (!bars.length) break;
+    let earliest = Number.POSITIVE_INFINITY;
+    for (const b of bars) {
+      byTime.set(b.time, b);
+      if (b.time < earliest) earliest = b.time;
+    }
+    if (!(earliest < cursorTo)) break;
+    cursorTo = earliest - LB_DAY;
+    if (earliest <= from) break;
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time);
+}
+
 /**
  * Longbridge SDK has no backward (后复权) adjust type — derive it from the
- * none/forward pair. r(t) = none/fwd is the cumulative adjustment factor
- * between bar t and now, so bk(t) = fwd(t) × r(tFirst) anchors the window's
- * first bar at its raw price and rescales the rest. Shape matches Futu
- * autype=2; absolute level is anchored to this window (not listing date).
+ * none/forward pair. r(t) = none/fwd is the cumulative factor from t → now.
+ * bk(t) = fwd(t) × r(tAnchor) where tAnchor is the earliest bar we can load
+ * (paged deep history), so short and long chart windows share one scale —
+ * matching Futu autype=2 absolute level instead of drifting with `from`.
  */
 async function deriveLbBackwardBars(
   symbol: string,
@@ -323,23 +364,34 @@ async function deriveLbBackwardBars(
   period: number,
   session: "intraday" | "all",
 ): Promise<OhlcvBar[]> {
-  const [rawBars, fwdBars] = await Promise.all([
-    fetchLbHistoryBars(symbol, assetType, from, to, period, session, "none"),
-    fetchLbHistoryBars(symbol, assetType, from, to, period, session, "forward"),
+  const anchorFrom = Math.max(1, to - BACKWARD_ANCHOR_DAYS * LB_DAY);
+  const deepFrom = Math.min(from, anchorFrom);
+
+  const [rawDeep, fwdDeep] = await Promise.all([
+    pageLbHistoryBars(symbol, assetType, deepFrom, to, period, session, "none"),
+    pageLbHistoryBars(symbol, assetType, deepFrom, to, period, session, "forward"),
   ]);
-  if (!rawBars.length || !fwdBars.length) return fwdBars;
-  const fwdByTime = new Map(fwdBars.map((b) => [b.time, b.close]));
-  let rFirst: number | null = null;
-  for (const b of rawBars) {
+  if (!fwdDeep.length) {
+    return fetchLbHistoryBars(symbol, assetType, from, to, period, session, "forward");
+  }
+
+  const fwdByTime = new Map(fwdDeep.map((b) => [b.time, b.close]));
+  let rAnchor: number | null = null;
+  for (const b of rawDeep) {
     const c = fwdByTime.get(b.time);
     if (c && c > 0 && b.close > 0) {
-      rFirst = b.close / c;
+      rAnchor = b.close / c;
       break;
     }
   }
-  if (!rFirst || !Number.isFinite(rFirst) || rFirst <= 0) return fwdBars;
-  const factor = rFirst;
-  return fwdBars.map((b) => ({
+  if (!rAnchor || !Number.isFinite(rAnchor) || rAnchor <= 0) {
+    return fwdDeep.filter((b) => b.time >= from && b.time <= to);
+  }
+
+  const factor = rAnchor;
+  const window = fwdDeep.filter((b) => b.time >= from && b.time <= to);
+  const src = window.length ? window : fwdDeep;
+  return src.map((b) => ({
     ...b,
     open: b.open * factor,
     high: b.high * factor,

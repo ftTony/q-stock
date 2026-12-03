@@ -1,0 +1,73 @@
+/* Match .aw-workbench-topbar hairline (symbol page). */
+.desk-topbar {
+  border-bottom: none;
+  background-image: linear-gradient(var(--border), var(--border));
+  background-size: 100% 1px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+}
+
+.desk-canvas {
+  --desk-grid: color-mix(in srgb, var(--border) 55%, transparent);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background-color: var(--background);
+  background-image:
+    linear-gradient(to right, var(--desk-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--desk-grid) 1px, transparent 1px);
+  background-size: calc(100% / 12) 36px;
+}
+
+.desk-canvas .react-grid-layout {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.desk-canvas .react-grid-item.react-grid-placeholder {
+  background: color-mix(in srgb, var(--brand-focus, #3b82f6) 25%, transparent);
+  opacity: 1;
+  border: 1px dashed var(--brand-focus, #3b82f6);
+  border-radius: 0;
+}
+
+.desk-canvas .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--muted);
+}
+
+.desk-widget-frame {
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.desk-widget-frame > .aw {
+  background: var(--panel);
+}
+
+.desk-widget-frame[data-dragging="true"] {
+  opacity: 0.92;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+/* Embedded watchlist: keep 3-col sort row readable inside small tiles. */
+.desk-widget-frame .aw-watchlist-pane {
+  height: 100%;
+  background: var(--panel);
+}
+
+.desk-widget-frame .aw-watchlist-cols {
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+}
+
+.desk-widget-frame .aw-watchlist-head {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+}
+
+.desk-widget-frame .aw-watchlist-cols button {
+  white-space: nowrap;
+}

@@ -24,6 +24,7 @@ import {
   shouldTriggerPending,
   TradingError,
 } from "../lib/trading/execute";
+import { recordTradeNotify } from "../lib/trading/trade-notify";
 import { startQuoteWsServer } from "./quote-ws";
 
 const prisma = new PrismaClient();
@@ -209,6 +210,16 @@ async function tickPaperOrders() {
               status: "rejected",
               rejectReason: err.message,
             },
+          });
+          await recordTradeNotify(prisma, {
+            userId: order.userId,
+            orderId: order.id,
+            kind: "rejected",
+            symbol: order.symbol,
+            assetType: order.assetType,
+            side: order.side,
+            qty: Number(order.qty),
+            rejectReason: err.message,
           });
           console.warn(`[trading] rejected ${order.id}: ${err.message}`);
         } else {

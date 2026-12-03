@@ -2,6 +2,7 @@ export type WorkbenchGuideSectionId =
   | "overview"
   | "shell"
   | "markets"
+  | "desk"
   | "analysis"
   | "symbol"
   | "portfolio"
@@ -48,6 +49,7 @@ export const WORKBENCH_GUIDE_SECTION_IDS: WorkbenchGuideSectionId[] = [
   "overview",
   "shell",
   "markets",
+  "desk",
   "analysis",
   "symbol",
   "portfolio",

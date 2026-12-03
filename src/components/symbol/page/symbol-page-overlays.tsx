@@ -4,6 +4,7 @@ import {
   SymbolAiFab,
   SymbolDockDrawers,
   SymbolMobilePlanDrawer,
+  SymbolSeoAboutDrawer,
 } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolMobileTradeBar } from "@/components/symbol/mobile/symbol-mobile-trade-bar";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
@@ -13,7 +14,6 @@ import type {
   PressRow,
 } from "@/components/symbol/tabs/symbol-tabs-panel";
 import type { NewsFeedTab } from "@/components/symbol/dock/symbol-dock-news-panel";
-import { SymbolSeoAboutDrawer } from "@/components/symbol/quote/symbol-seo-about-drawer";
 import { useElementTop } from "@/hooks/use-element-top";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType } from "@/lib/types";
@@ -176,18 +176,20 @@ export function SymbolPageOverlays(p: Props) {
         />
       ) : null}
 
-      <SymbolSeoAboutDrawer
-        open={p.seoOpen}
-        onClose={() => p.onSeoOpenChange(false)}
-        symbol={p.symbol}
-        assetType={p.assetType}
-        copy={p.seoCopy}
-        peers={p.seoPeers}
-        edgeOffsetPx={edge}
-        topOffsetPx={topOffset}
-        showShortcuts={p.isDesktop}
-        onOpenShortcutsHelp={p.onOpenShortcutsHelp}
-      />
+      {p.seoOpen ? (
+        <SymbolSeoAboutDrawer
+          open={p.seoOpen}
+          onClose={() => p.onSeoOpenChange(false)}
+          symbol={p.symbol}
+          assetType={p.assetType}
+          copy={p.seoCopy}
+          peers={p.seoPeers}
+          edgeOffsetPx={edge}
+          topOffsetPx={topOffset}
+          showShortcuts={p.isDesktop}
+          onOpenShortcutsHelp={p.onOpenShortcutsHelp}
+        />
+      ) : null}
     </>
   );
 }

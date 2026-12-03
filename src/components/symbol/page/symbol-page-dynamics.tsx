@@ -122,6 +122,24 @@ export const SymbolMobilePlanDrawer = dynamic(
   { ssr: false, loading: () => null },
 );
 
+/** Quote-bar「说明」— only after user opens; keep SEO crawl SSR elsewhere. */
+export const SymbolSeoAboutDrawer = dynamic(
+  () =>
+    import("@/components/symbol/quote/symbol-seo-about-drawer").then((m) => ({
+      default: m.SymbolSeoAboutDrawer,
+    })),
+  { ssr: false, loading: () => null },
+);
+
+/** Shortcuts modal — Shift+/ only; not on first paint. */
+export const SymbolShortcutsHelp = dynamic(
+  () =>
+    import("@/components/symbol/page/symbol-shortcuts-help").then((m) => ({
+      default: m.SymbolShortcutsHelp,
+    })),
+  { ssr: false, loading: () => null },
+);
+
 // --- Shared tab / stack / dock panels ---------------------------------------
 // Previously declared in up to three files each (duplicated chunks and
 // divergent skeletons). One wrapper => one chunk, one placeholder.
