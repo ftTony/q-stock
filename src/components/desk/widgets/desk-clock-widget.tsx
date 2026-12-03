@@ -35,7 +35,7 @@ function formatHms(now: Date, timeZone: string): string {
   return `${get("hour")}:${get("minute")}:${get("second")}`;
 }
 
-/** 时钟 — venue wall clocks + session open/closed (no holiday calendar). */
+/** 时钟 — venue wall clocks + session open/closed (hairline list, no nested card). */
 export function DeskClockWidget({ widget }: Props) {
   const t = useTranslations("desk");
   const ready = useMounted();
@@ -73,35 +73,37 @@ export function DeskClockWidget({ widget }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <DeskMarketScope value={primary} onChange={onMarket} />
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-3 py-3">
-        <div className="text-center">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 border-b border-[var(--border)] px-3 py-4 text-center">
           <div className="text-[11px] font-medium text-[var(--muted)]">
             {venueLabel(primary)} · {marketTimeZoneLabel(primary)}
           </div>
-          <div className="mt-1 font-mono text-[28px] font-semibold leading-none tracking-tight tabular-nums text-[var(--foreground)]">
+          <div className="mt-1.5 text-[26px] font-semibold leading-none tracking-tight tabular-nums text-[var(--foreground)]">
             {primaryStamp}
           </div>
           <div
             className={`mt-1.5 text-[11px] font-medium ${
-              openFor(primary) ? "text-[var(--brand-text)]" : "text-[var(--muted)]"
+              openFor(primary)
+                ? "text-[var(--brand-text)]"
+                : "text-[var(--muted)]"
             }`}
           >
             {openFor(primary) ? t("clockSessionOpen") : t("clockSessionClosed")}
           </div>
         </div>
-        <ul className="w-full max-w-[16rem] divide-y divide-[var(--border)] border border-[var(--border)]">
+        <ul className="qt-scroll min-h-0 flex-1 divide-y divide-[var(--border)] overflow-auto">
           {VENUES.map((m) => {
             const open = openFor(m);
-            const stamp = ready ? formatHms(now, MARKET_TIME_ZONES[m]) : "--:--:--";
+            const stamp = ready
+              ? formatHms(now, MARKET_TIME_ZONES[m])
+              : "--:--:--";
             return (
               <li key={m}>
                 <button
                   type="button"
                   onClick={() => onMarket(m)}
-                  className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition hover:bg-black/[0.03] ${
-                    m === primary
-                      ? "bg-[color-mix(in_srgb,var(--brand-focus)_10%,transparent)]"
-                      : ""
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-black/[0.02] ${
+                    m === primary ? "bg-black/[0.02]" : ""
                   }`}
                 >
                   <span
@@ -113,7 +115,7 @@ export function DeskClockWidget({ widget }: Props) {
                   <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--muted)]">
                     {venueLabel(m)}
                   </span>
-                  <span className="font-mono text-[12px] tabular-nums text-[var(--foreground)]">
+                  <span className="text-[12px] tabular-nums text-[var(--foreground)]">
                     {stamp}
                   </span>
                 </button>

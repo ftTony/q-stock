@@ -62,7 +62,7 @@ export function DeskHotSectorsWidget({ widget }: Props) {
             const up = row.percentChange >= 0;
             const width = `${Math.min(100, (Math.abs(row.percentChange) / maxAbs) * 100)}%`;
             return (
-              <li key={row.id} className="px-1 py-1.5">
+              <li key={row.id} className="px-1 py-1.5 hover:bg-black/[0.02]">
                 <div className="mb-0.5 flex items-center justify-between gap-2 text-[11px]">
                   <span className="min-w-0 truncate font-medium text-[var(--foreground)]">
                     {row.name}

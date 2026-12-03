@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { AuthLoginGate } from "@/components/auth/auth-login-gate";
+import { DeskTextAction } from "@/components/desk/desk-chrome";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   isTradePinCancelled,
@@ -177,9 +178,6 @@ export function DeskTableOrderWidget() {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <p className="shrink-0 border-b border-[var(--border)] px-3 py-1.5 text-[10px] text-[var(--muted)]">
-        {t("tableOrderHint", { cap: DESK_TABLE_ORDER_ROW_CAP })}
-      </p>
       <div className="qt-scroll min-h-0 flex-1 overflow-auto">
         <table className="w-full min-w-[36rem] text-[12px]">
           <thead className="sticky top-0 bg-[var(--panel)]">
@@ -310,23 +308,25 @@ export function DeskTableOrderWidget() {
           </tbody>
         </table>
       </div>
-      <div className="flex shrink-0 items-center gap-2 border-t border-[var(--border)] px-2 py-1.5">
-        <button
-          type="button"
+      <div className="flex shrink-0 items-center gap-1 border-t border-[var(--border)] px-2 py-1">
+        <DeskTextAction
           onClick={addRow}
           disabled={busy || rows.length >= DESK_TABLE_ORDER_ROW_CAP}
-          className="qt-btn qt-btn-ghost h-8 !rounded-none px-2 text-[11px] disabled:opacity-40"
         >
           {t("tableOrderAddRow")}
-        </button>
-        <span className="min-w-0 flex-1 truncate text-[10px] text-[var(--muted)]">
+        </DeskTextAction>
+        <span
+          className="min-w-0 flex-1 truncate text-[10px] text-[var(--muted)]"
+          title={t("tableOrderHint", { cap: DESK_TABLE_ORDER_ROW_CAP })}
+        >
           {banner ?? t("tableOrderReady", { n: valid.length })}
         </span>
         <button
           type="button"
           onClick={requestSubmit}
           disabled={busy}
-          className="qt-btn qt-btn-primary h-8 !rounded-none px-3 text-[12px] font-semibold disabled:opacity-55"
+          title={t("tableOrderHint", { cap: DESK_TABLE_ORDER_ROW_CAP })}
+          className="inline-flex h-7 items-center px-2 text-[12px] font-semibold text-[var(--brand-text)] transition hover:bg-[color-mix(in_srgb,var(--brand-focus)_10%,transparent)] disabled:opacity-40"
         >
           {busy ? t("tableOrderSubmitting") : t("tableOrderSubmit")}
         </button>

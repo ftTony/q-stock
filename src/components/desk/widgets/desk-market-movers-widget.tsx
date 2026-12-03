@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { RankBoardPanel } from "@/components/market/rank-board-panel";
+import { DeskWidgetStatus } from "@/components/desk/desk-chrome";
 import {
   DeskMarketScope,
   resolveDeskMarket,
@@ -38,13 +39,9 @@ export function DeskMarketMoversWidget({ widget }: Props) {
       <DeskMarketScope value={market} onChange={onMarket} />
       <div className="qt-scroll min-h-0 flex-1 overflow-auto">
         {loading ? (
-          <p className="px-3 py-6 text-center text-[12px] text-[var(--muted)]">
-            {t("loading")}
-          </p>
+          <DeskWidgetStatus>{t("loading")}</DeskWidgetStatus>
         ) : gainers.length === 0 && losers.length === 0 ? (
-          <p className="px-3 py-6 text-center text-[12px] text-[var(--muted)]">
-            {t("marketEmpty")}
-          </p>
+          <DeskWidgetStatus>{t("marketEmpty")}</DeskWidgetStatus>
         ) : (
           <>
             <RankBoardPanel
@@ -55,6 +52,7 @@ export function DeskMarketMoversWidget({ widget }: Props) {
               onToggleWatch={() => {}}
               t={tMarket}
               framed={false}
+              variant="desk"
             />
             <RankBoardPanel
               title={tMarket("losers")}
@@ -64,6 +62,7 @@ export function DeskMarketMoversWidget({ widget }: Props) {
               onToggleWatch={() => {}}
               t={tMarket}
               framed={false}
+              variant="desk"
             />
           </>
         )}

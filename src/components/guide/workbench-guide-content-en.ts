@@ -1,3 +1,4 @@
+import { WORKBENCH_GUIDE_EN_DESK } from "@/components/guide/workbench-guide-content-en-desk";
 import { WORKBENCH_GUIDE_EN_SYMBOL } from "@/components/guide/workbench-guide-content-en-symbol";
 import type { WorkbenchGuideCopy } from "@/components/guide/workbench-guide-types";
 
@@ -30,6 +31,7 @@ export const WORKBENCH_GUIDE_EN: WorkbenchGuideCopy = {
             "Portfolio: paper a fill; set alerts for key prices.",
             "Review: compare fills to the plan—discipline only.",
             "Rule lab: turn ideas into checkable templates when ready.",
+            "Need multi-panel comparison? Use desktop Desk to drag widgets into a layout (see the Desk chapter).",
           ],
         },
         {
@@ -51,7 +53,7 @@ export const WORKBENCH_GUIDE_EN: WorkbenchGuideCopy = {
         {
           type: "ul",
           items: [
-            "Left: Home, Markets, Analysis, Portfolio, Review, Rule lab; footer = handbook / suggestions / settings.",
+            "Left: Home, Markets, Desk (desktop drag canvas `/desk`; phones tip only), Analysis, Portfolio, Review, Rule lab; footer = handbook / suggestions / settings.",
             "Top: global search, index ticker, account & credential prompts.",
             "Footer: session summary. Mobile tab bar hides on the immersive symbol page.",
           ],
@@ -78,6 +80,7 @@ export const WORKBENCH_GUIDE_EN: WorkbenchGuideCopy = {
         },
       ],
     },
+    WORKBENCH_GUIDE_EN_DESK,
     {
       id: "analysis",
       nav: "Analysis",

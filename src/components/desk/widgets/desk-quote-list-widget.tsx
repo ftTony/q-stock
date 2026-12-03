@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { RankBoardPanel } from "@/components/market/rank-board-panel";
+import { DeskWidgetStatus } from "@/components/desk/desk-chrome";
 import {
   DeskMarketScope,
   resolveDeskMarket,
@@ -20,9 +21,7 @@ export function DeskQuoteListWidget({ widget }: Props) {
   const tMarket = useTranslations("market");
   const updateWidget = useDeskWorkspaceStore((s) => s.updateWidget);
   const market = resolveDeskMarket(widget.assetType);
-  const boards = useMarketBoards(market, {
-    refetchInterval: 60_000,
-  });
+  const boards = useMarketBoards(market, { refetchInterval: 60_000 });
   const items = (boards.data?.boards.hot ?? []).slice(0, 20);
   const loading = boards.isLoading && items.length === 0;
 
@@ -45,11 +44,10 @@ export function DeskQuoteListWidget({ widget }: Props) {
           onToggleWatch={() => {}}
           t={tMarket}
           framed={false}
+          variant="desk"
         />
         {!loading && items.length === 0 ? (
-          <p className="px-3 py-6 text-center text-[12px] text-[var(--muted)]">
-            {t("marketEmpty")}
-          </p>
+          <DeskWidgetStatus>{t("marketEmpty")}</DeskWidgetStatus>
         ) : null}
       </div>
     </div>

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { DeskGhostChip } from "@/components/desk/desk-chrome";
 import { ChangePct, PriceText } from "@/components/market/price";
 import {
   DeskMarketScope,
@@ -94,29 +95,20 @@ export function DeskScreenerWidget({ widget }: Props) {
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <DeskMarketScope value={market} onChange={onMarket} />
-      <div className="flex shrink-0 flex-wrap gap-0.5 border-b border-[var(--border)] px-2 py-1">
-        {presets.map((p) => {
-          const active = p.id === preset;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPreset(p.id)}
-              className={`h-6 px-2 text-[11px] font-medium leading-none transition ${
-                active
-                  ? "bg-[color-mix(in_srgb,var(--brand-focus)_14%,transparent)] text-[var(--foreground)]"
-                  : "text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--foreground)]"
-              }`}
-            >
-              {p.label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="shrink-0 border-b border-[var(--border)] px-3 py-1 text-[10px] text-[var(--muted)]">
-        {t("screenerHint")}
-      </p>
+      <DeskMarketScope
+        value={market}
+        onChange={onMarket}
+        trailing={presets.map((p) => (
+          <DeskGhostChip
+            key={p.id}
+            active={p.id === preset}
+            title={t("screenerHint")}
+            onClick={() => setPreset(p.id)}
+          >
+            {p.label}
+          </DeskGhostChip>
+        ))}
+      />
       <div className="qt-scroll min-h-0 flex-1 overflow-auto">
         <table className="w-full text-[12px]">
           <thead className="sticky top-0 bg-[var(--panel)]">
@@ -157,14 +149,14 @@ export function DeskScreenerWidget({ widget }: Props) {
               return (
                 <tr
                   key={row.symbol}
-                  className="border-b border-[var(--border)]/70 last:border-0"
+                  className="border-b border-[var(--border)]/70 last:border-0 hover:bg-black/[0.02]"
                 >
                   <td className="px-3 py-1.5">
                     <Link
                       href={href}
                       className="block min-w-0 no-underline hover:underline"
                     >
-                      <span className="block truncate font-semibold text-[var(--foreground)]">
+                      <span className="block truncate text-[12px] font-semibold text-[var(--foreground)]">
                         {row.symbol}
                       </span>
                       <span className="block truncate text-[10px] text-[var(--muted)]">

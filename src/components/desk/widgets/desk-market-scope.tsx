@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { DeskGhostChip, DeskToolbar } from "@/components/desk/desk-chrome";
 import type { AssetType } from "@/lib/types";
 
 const MARKETS: Exclude<AssetType, "crypto">[] = ["stock", "hk", "cn"];
@@ -8,34 +10,37 @@ const MARKETS: Exclude<AssetType, "crypto">[] = ["stock", "hk", "cn"];
 type Props = {
   value: Exclude<AssetType, "crypto">;
   onChange: (next: Exclude<AssetType, "crypto">) => void;
+  /** Extra chips on the same strip (e.g. screener presets). */
+  trailing?: ReactNode;
 };
 
-/** Compact US / HK / CN scope for market desk widgets (no crypto plates). */
-export function DeskMarketScope({ value, onChange }: Props) {
+/** Compact US / HK / CN scope — same chip language as chart resolution. */
+export function DeskMarketScope({ value, onChange, trailing }: Props) {
   const t = useTranslations("market");
   const label = (m: Exclude<AssetType, "crypto">) =>
     m === "stock" ? t("stocks") : m === "hk" ? t("hk") : t("cn");
 
   return (
-    <div className="flex shrink-0 items-center gap-0.5 border-b border-[var(--border)] px-2 py-1">
-      {MARKETS.map((m) => {
-        const active = m === value;
-        return (
-          <button
-            key={m}
-            type="button"
-            onClick={() => onChange(m)}
-            className={`h-6 px-2 text-[11px] font-medium leading-none tracking-[-0.12px] transition ${
-              active
-                ? "bg-[color-mix(in_srgb,var(--brand-focus)_14%,transparent)] text-[var(--foreground)]"
-                : "text-[var(--muted)] hover:bg-black/[0.04] hover:text-[var(--foreground)]"
-            }`}
-          >
-            {label(m)}
-          </button>
-        );
-      })}
-    </div>
+    <DeskToolbar>
+      {MARKETS.map((m) => (
+        <DeskGhostChip
+          key={m}
+          active={m === value}
+          onClick={() => onChange(m)}
+        >
+          {label(m)}
+        </DeskGhostChip>
+      ))}
+      {trailing ? (
+        <>
+          <span
+            className="mx-0.5 h-3 w-px shrink-0 bg-[var(--border)]"
+            aria-hidden
+          />
+          {trailing}
+        </>
+      ) : null}
+    </DeskToolbar>
   );
 }
 

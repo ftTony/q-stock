@@ -81,7 +81,7 @@ export function DeskSectorListWidget({ widget }: Props) {
             {rows.map((row) => (
               <tr
                 key={row.id}
-                className="border-b border-[var(--border)]/70 last:border-0"
+                className="border-b border-[var(--border)]/70 last:border-0 hover:bg-black/[0.02]"
               >
                 <td className="max-w-[10rem] truncate px-3 py-1.5 font-medium text-[var(--foreground)]">
                   {row.name}

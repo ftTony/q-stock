@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { DeskWidgetStatus } from "@/components/desk/desk-chrome";
 import {
   DeskMarketScope,
   resolveDeskMarket,
@@ -48,25 +49,21 @@ export function DeskMarketBreadthWidget({ widget }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <DeskMarketScope value={market} onChange={onMarket} />
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-4 px-3 py-3">
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-3 px-3 py-4">
         {ranks.isLoading && industries.length === 0 ? (
-          <p className="text-center text-[12px] text-[var(--muted)]">
-            {t("loading")}
-          </p>
+          <DeskWidgetStatus>{t("loading")}</DeskWidgetStatus>
         ) : industries.length === 0 ? (
-          <p className="text-center text-[12px] text-[var(--muted)]">
-            {t("marketEmpty")}
-          </p>
+          <DeskWidgetStatus>{t("marketEmpty")}</DeskWidgetStatus>
         ) : (
           <>
-            <div className="flex h-3 w-full overflow-hidden border border-[var(--border)]">
+            <div className="flex h-2.5 w-full overflow-hidden bg-[color-mix(in_srgb,var(--border)_55%,transparent)]">
               <div
                 className="h-full bg-[var(--up)]"
                 style={{ width: `${(stats.up / stats.total) * 100}%` }}
                 title={t("breadthUp", { count: stats.up })}
               />
               <div
-                className="h-full bg-[color-mix(in_srgb,var(--muted)_35%,transparent)]"
+                className="h-full bg-[color-mix(in_srgb,var(--muted)_40%,transparent)]"
                 style={{ width: `${(stats.flat / stats.total) * 100}%` }}
                 title={t("breadthFlat", { count: stats.flat })}
               />
@@ -96,7 +93,7 @@ export function DeskMarketBreadthWidget({ widget }: Props) {
                 </dd>
               </div>
             </dl>
-            <p className="text-center text-[11px] text-[var(--muted)]">
+            <p className="text-center text-[10px] text-[var(--muted)]">
               {t("breadthHint", { total: industries.length })}
             </p>
           </>
