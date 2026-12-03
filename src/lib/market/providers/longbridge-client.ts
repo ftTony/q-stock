@@ -4,7 +4,10 @@ import {
   getMarketCreds,
   invalidateUserMarketCredsCache,
 } from "@/lib/market/creds-context";
-import { resolveLongbridgeCreds } from "@/lib/market/resolve-market-creds";
+import {
+  envLongbridgeCreds,
+  resolveLongbridgeCreds,
+} from "@/lib/market/resolve-market-creds";
 import {
   fingerprintLongbridge,
   isLongbridgeBearer,
@@ -44,12 +47,14 @@ type LbGlobal = {
   content: Map<string, ContentCtx>;
   fundamental: Map<string, FundamentalCtx>;
   market: Map<string, MarketCtx>;
-  /** In-flight create locks — avoid concurrent .new() for the same key. */
-  locks: Map<string, Promise<unknown>>;
 };
 
 const G = (() => {
-  const g = globalThis as typeof globalThis & { __qstockLb?: LbGlobal };
+  const g = globalThis as typeof globalThis & { __qstockLb?: Partial<LbGlobal> & {
+    quote: Map<string, QuoteCtx>;
+    content: Map<string, ContentCtx>;
+    fundamental: Map<string, FundamentalCtx>;
+  } };
   if (!g.__qstockLb) {
     g.__qstockLb = {
       lbPromise: null,
@@ -57,17 +62,37 @@ const G = (() => {
       content: new Map(),
       fundamental: new Map(),
       market: new Map(),
-      locks: new Map(),
     };
   } else if (!g.__qstockLb.market) {
     // Hot-upgrade older global shape without dropping live quote sockets.
     g.__qstockLb.market = new Map();
   }
-  return g.__qstockLb;
+  return g.__qstockLb as LbGlobal;
 })();
 
-/** Keep ≤2 fingerprints (platform + one BYOK). Hard account cap ≈ 10. */
+/** Content/fundamental only — quote/market are process singletons (callback port). */
 const MAX_FP = 2;
+
+/**
+ * Native SDK binds one local callback server (e.g. :60355) per process.
+ * Creating QuoteContext per BYOK user races that port → EADDRINUSE in prod.
+ * Prefer platform env for the singleton; fall back to the requesting creds.
+ */
+function quoteSingletonCreds(): LongbridgeCreds {
+  return envLongbridgeCreds() ?? requireLongbridgeCreds();
+}
+
+/** Serialize ALL Context.new() calls process-wide (quote/market/content/…). */
+let ctxCreateGate: Promise<unknown> = Promise.resolve();
+
+function withGlobalCtxCreate<T>(fn: () => Promise<T>): Promise<T> {
+  const run = ctxCreateGate.then(fn, fn);
+  ctxCreateGate = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
 
 function requireLongbridgeCreds(): LongbridgeCreds {
   const c = resolveLongbridgeCreds();
@@ -268,37 +293,49 @@ function mapConnError(err: unknown): never {
   throw err instanceof Error ? err : new Error(msg);
 }
 
-async function withCreateLock<T>(key: string, create: () => Promise<T>): Promise<T> {
-  const existing = G.locks.get(key);
-  if (existing) return existing as Promise<T>;
-  const p = create().finally(() => {
-    if (G.locks.get(key) === p) G.locks.delete(key);
-  });
-  G.locks.set(key, p);
-  return p;
-}
-
 /** Cred fingerprint + HTTP region so flipping .com↔.cn does not reuse sockets. */
 function ctxCacheKey(creds: LongbridgeCreds): string {
   return `${fingerprintLongbridge(creds)}@${getLongbridgeHttpUrl()}`;
 }
 
 export async function getQuoteCtx(): Promise<QuoteCtx> {
-  const creds = requireLongbridgeCreds();
+  // Process-wide singleton — do not key by per-user BYOK fingerprint.
+  const creds = quoteSingletonCreds();
   const key = ctxCacheKey(creds);
   const hit = G.quote.get(key);
   if (hit) return hit;
+  if (G.quote.size > 0) {
+    return G.quote.values().next().value as QuoteCtx;
+  }
 
-  return withCreateLock(`q:${key}`, async () => {
+  return withGlobalCtxCreate(async () => {
     const again = G.quote.get(key);
     if (again) return again;
+    if (G.quote.size > 0) {
+      return G.quote.values().next().value as QuoteCtx;
+    }
     try {
       const lb = await loadLb();
       const ctx = lb.QuoteContext.new(await makeLongbridgeConfig(lb, creds));
       G.quote.set(key, ctx);
-      trimFpMap(G.quote, MAX_FP);
       return ctx;
     } catch (err) {
+      // Orphaned port from a prior crash — brief wait then one retry.
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/address already in use|failed to bind callback server/i.test(msg)) {
+        await new Promise((r) => setTimeout(r, 1500));
+        if (G.quote.size > 0) {
+          return G.quote.values().next().value as QuoteCtx;
+        }
+        try {
+          const lb = await loadLb();
+          const ctx = lb.QuoteContext.new(await makeLongbridgeConfig(lb, creds));
+          G.quote.set(key, ctx);
+          return ctx;
+        } catch (err2) {
+          mapConnError(err2);
+        }
+      }
       mapConnError(err);
     }
   });
@@ -339,12 +376,12 @@ export function lbLanguage(locale?: string): LbLanguageId {
  * Language is fixed at first create to avoid blowing the connection quota.
  */
 export async function getContentCtx(_language: LbLanguageId = "default") {
-  const creds = requireLongbridgeCreds();
+  const creds = quoteSingletonCreds();
   const key = ctxCacheKey(creds);
   const hit = G.content.get(key);
   if (hit) return hit;
 
-  return withCreateLock(`c:${key}`, async () => {
+  return withGlobalCtxCreate(async () => {
     const again = G.content.get(key);
     if (again) return again;
     try {
@@ -363,12 +400,12 @@ export async function getContentCtx(_language: LbLanguageId = "default") {
 }
 
 export async function getFundamentalCtx(_language: LbLanguageId = "default") {
-  const creds = requireLongbridgeCreds();
+  const creds = quoteSingletonCreds();
   const key = ctxCacheKey(creds);
   const hit = G.fundamental.get(key);
   if (hit) return hit;
 
-  return withCreateLock(`f:${key}`, async () => {
+  return withGlobalCtxCreate(async () => {
     const again = G.fundamental.get(key);
     if (again) return again;
     try {
@@ -385,21 +422,26 @@ export async function getFundamentalCtx(_language: LbLanguageId = "default") {
   });
 }
 
-/** Index constituents / market APIs — one MarketContext per fingerprint. */
+/** Index constituents — at most one MarketContext (same callback-port constraint). */
 export async function getMarketCtx(): Promise<MarketCtx> {
-  const creds = requireLongbridgeCreds();
+  const creds = quoteSingletonCreds();
   const key = ctxCacheKey(creds);
   const hit = G.market.get(key);
   if (hit) return hit;
+  if (G.market.size > 0) {
+    return G.market.values().next().value as MarketCtx;
+  }
 
-  return withCreateLock(`m:${key}`, async () => {
+  return withGlobalCtxCreate(async () => {
     const again = G.market.get(key);
     if (again) return again;
+    if (G.market.size > 0) {
+      return G.market.values().next().value as MarketCtx;
+    }
     try {
       const lb = await loadLb();
       const ctx = lb.MarketContext.new(await makeLongbridgeConfig(lb, creds));
       G.market.set(key, ctx);
-      trimFpMap(G.market, MAX_FP);
       return ctx;
     } catch (err) {
       mapConnError(err);
