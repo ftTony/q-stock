@@ -67,6 +67,12 @@ enum OrderStatus {
   rejected
 }
 
+enum TradeNotifyKind {
+  placed
+  filled
+  rejected
+}
+
 enum EquityMarketVendor {
   longbridge
   futu
@@ -125,6 +131,7 @@ model User {
   paperEquitySnapshots PaperEquitySnapshot[]
   paperPositions     PaperPosition[]
   paperOrders        PaperOrder[]
+  tradeNotifies      TradeNotify[]
   reviewNotes        ReviewNote[]
   paperRiskSettings  PaperRiskSettings?
   strategies         Strategy[]
@@ -577,6 +584,27 @@ model PaperOrder {
   @@index([userId, accountType, status])
   @@index([symbol, assetType, status])
   @@index([strategyId])
+}
+
+/** In-app bell events for paper place / fill / reject (no email in v1). */
+model TradeNotify {
+  id           String          @id @default(cuid())
+  userId       String
+  orderId      String
+  kind         TradeNotifyKind
+  symbol       String
+  assetType    AssetType
+  side         OrderSide
+  qty          Decimal         @db.Decimal(18, 8)
+  price        Decimal?        @db.Decimal(18, 8)
+  rejectReason String?
+  createdAt    DateTime        @default(now())
+  readAt       DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 /** Rule lab strategy (template or user-owned). */

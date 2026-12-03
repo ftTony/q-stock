@@ -106,7 +106,10 @@ export function usePlaceOrder() {
         body: JSON.stringify(body),
       }),
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: queryKeys.trading.all });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.trading.all }),
+        qc.invalidateQueries({ queryKey: queryKeys.tradeNotifies.all }),
+      ]);
     },
   });
 }

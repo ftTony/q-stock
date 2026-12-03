@@ -54,7 +54,7 @@ export const WORKBENCH_GUIDE_EN: WorkbenchGuideCopy = {
           type: "ul",
           items: [
             "Left: Home, Markets, Desk (desktop drag canvas `/desk`; phones tip only), Analysis, Portfolio, Review, Rule lab; footer = handbook / suggestions / settings.",
-            "Top: global search, index ticker, account & credential prompts.",
+            "Top: global search, message bell (price alerts | paper place/fill/reject), index ticker, account & credential prompts.",
             "Footer: session summary. Mobile tab bar hides on the immersive symbol page.",
           ],
         },

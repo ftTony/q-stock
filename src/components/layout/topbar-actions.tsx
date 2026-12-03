@@ -8,12 +8,19 @@ import { Link } from "@/i18n/routing";
 import { localeCode } from "@/i18n/config";
 import { useMounted } from "@/hooks/use-mounted";
 import { useAlerts } from "@/hooks/query/use-alerts";
+import {
+  useMarkTradeNotifiesRead,
+  useTradeNotifies,
+} from "@/hooks/query/use-trade-notifies";
 import { getEquitySession } from "@/lib/market/session";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
 import { TopbarPortalMenu } from "@/components/layout/topbar-portal-menu";
 import {
-  AlertsMenuPanel,
+  NotificationsMenuPanel,
+  type NotifySeg,
+} from "@/components/layout/notifications-menu-panel";
+import {
   LanguageMenuPanel,
   UserMenuPanel,
   type TopbarAlertItem,
@@ -154,14 +161,22 @@ export function TopBarActions({
   const settingsModal = useSettingsModalOptional();
   const loginModal = useLoginModalOptional();
 
-  const alertsQuery = useAlerts({
-    enabled: Boolean(showNotifications && session?.user),
+  const notifyEnabled = Boolean(showNotifications && session?.user);
+  const [notifySeg, setNotifySeg] = useState<NotifySeg>("price");
+  const alertsQuery = useAlerts({ enabled: notifyEnabled });
+  const tradeQuery = useTradeNotifies({
+    enabled: notifyEnabled,
+    refetchInterval: notifOpen ? 30_000 : false,
   });
+  const markTradeRead = useMarkTradeNotifiesRead();
   const alerts = (alertsQuery.data?.alerts ?? []) as TopbarAlertItem[];
-  const alertCount = alerts.filter((a) => a.status === "active").length;
+  const activePriceCount = alerts.filter((a) => a.status === "active").length;
+  const unreadTrade = tradeQuery.data?.unreadCount ?? 0;
+  const badgeCount = activePriceCount + unreadTrade;
   const recent = [...alerts]
     .filter((a) => a.status === "triggered" || a.status === "active")
     .slice(0, 6);
+  const tradeItems = tradeQuery.data?.items ?? [];
 
   useEffect(() => {
     function outside(
@@ -256,7 +271,7 @@ export function TopBarActions({
           <button
             type="button"
             className="qt-btn qt-btn-ghost relative h-7 w-7"
-            aria-label={t("alerts")}
+            aria-label={tAlerts("notifyTitle")}
             data-tour="nav-alerts"
             onClick={() => {
               setNotifOpen((v) => !v);
@@ -268,9 +283,9 @@ export function TopBarActions({
               <path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 7H3s3 0 3-7" />
               <path d="M10 19a2 2 0 0 0 4 0" />
             </svg>
-            {alertCount > 0 ? (
+            {badgeCount > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--down)] px-1 text-[10px] font-bold text-white">
-                {alertCount > 9 ? "9+" : alertCount}
+                {badgeCount > 9 ? "9+" : badgeCount}
               </span>
             ) : null}
           </button>
@@ -282,14 +297,35 @@ export function TopBarActions({
             width={288}
             popClass={pop}
           >
-            <AlertsMenuPanel
-              title={t("alerts")}
-              manageLabel={tAlerts("title")}
-              emptyLabel={tAlerts("empty")}
+            <NotificationsMenuPanel
+              title={tAlerts("notifyTitle")}
+              seg={notifySeg}
+              onSegChange={(s) => {
+                setNotifySeg(s);
+                if (s === "trade" && unreadTrade > 0) {
+                  markTradeRead.mutate({ all: true });
+                }
+              }}
+              priceSegLabel={tAlerts("segPrice")}
+              tradeSegLabel={tAlerts("segTrade")}
+              viewAllLabel={tAlerts("notifyViewAll")}
+              priceEmptyLabel={tAlerts("priceEmpty")}
+              tradeEmptyLabel={tAlerts("tradeEmpty")}
               statusLabel={(status) => tAlerts(status)}
               gteLabel={tAlerts("gte")}
               lteLabel={tAlerts("lte")}
-              recent={recent}
+              kindLabel={(kind) =>
+                kind === "placed"
+                  ? tAlerts("kind_placed")
+                  : kind === "filled"
+                    ? tAlerts("kind_filled")
+                    : tAlerts("kind_rejected")
+              }
+              sideLabel={(side) =>
+                side === "buy" ? tAlerts("side_buy") : tAlerts("side_sell")
+              }
+              recentPrice={recent}
+              tradeItems={tradeItems}
               onClose={() => setNotifOpen(false)}
             />
           </ActionMenu>
