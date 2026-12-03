@@ -171,13 +171,13 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
             </svg>
           </Link>
 
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-1.5 lg:w-[20rem] lg:flex-none lg:shrink-0 lg:items-baseline lg:gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-1.5 lg:w-[26rem] lg:flex-none lg:shrink-0 lg:items-baseline lg:gap-2">
             <span className="aw-ticker shrink-0" title={symbol}>
               {symbol}
             </span>
             {showCompanyName ? (
               <span
-                className="aw-caption hidden max-w-[6.5rem] truncate md:inline lg:max-w-[9rem]"
+                className="aw-caption hidden max-w-[8rem] shrink-0 truncate md:inline lg:max-w-[12rem]"
                 title={companyName}
               >
                 {companyName}

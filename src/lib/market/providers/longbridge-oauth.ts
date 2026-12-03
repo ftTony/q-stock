@@ -221,6 +221,20 @@ export function shouldRefreshAccessToken(expiresAt?: number): boolean {
 }
 
 /**
+ * Prefer LONGBRIDGE_DATA_DIR (Docker sets /app/.longbridge). Fall back to
+ * ~/.longbridge, but never /nonexistent (Debian system-user HOME).
+ */
+export function longbridgeDataRoot(): string {
+  const override = process.env.LONGBRIDGE_DATA_DIR?.trim();
+  if (override) return override;
+  const home = os.homedir();
+  if (!home || home === "/" || home === "/nonexistent") {
+    return path.join(process.cwd(), ".longbridge");
+  }
+  return path.join(home, ".longbridge");
+}
+
+/**
  * Node SDK only builds OAuth Config via disk cache at
  * `~/.longbridge/openapi/tokens/<client_id>`. Write the user token there
  * before `OAuth.build` (single-file; caller must serialize).
@@ -229,7 +243,7 @@ export async function writeLongbridgeSdkTokenFile(
   clientId: string,
   creds: LongbridgeBearerCreds,
 ): Promise<void> {
-  const dir = path.join(os.homedir(), ".longbridge", "openapi", "tokens");
+  const dir = path.join(longbridgeDataRoot(), "openapi", "tokens");
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, clientId);
   const body: Record<string, string | number | undefined> = {

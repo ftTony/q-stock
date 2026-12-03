@@ -75,28 +75,29 @@ export async function GET(req: Request) {
             });
           }
         }
-        return NextResponse.json(
-          {
-            constituents: [],
-            total: 0,
-            nextKey: null,
-            hasMore: false,
-            source: null,
-            degraded: true,
-            error: err instanceof Error ? err.message : "Constituents failed",
-          },
-          { status: 502 },
-        );
+        // Soft empty (200): keep UI on empty/degraded state; avoid Cloudflare
+        // opaque 502 when origin auth to Futu fails and LB has no rows.
+        return NextResponse.json({
+          constituents: [],
+          total: 0,
+          nextKey: null,
+          hasMore: false,
+          source: null,
+          degraded: true,
+          error: err instanceof Error ? err.message : "Constituents failed",
+        });
       }
     });
   } catch (err) {
     console.error("indices/constituents", err);
-    return NextResponse.json(
-      {
-        error: err instanceof Error ? err.message : "Constituents failed",
-        constituents: [],
-      },
-      { status: 502 },
-    );
+    return NextResponse.json({
+      error: err instanceof Error ? err.message : "Constituents failed",
+      constituents: [],
+      total: 0,
+      nextKey: null,
+      hasMore: false,
+      source: null,
+      degraded: true,
+    });
   }
 }

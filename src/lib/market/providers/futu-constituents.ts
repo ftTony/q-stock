@@ -373,6 +373,21 @@ function mapRow(
   };
 }
 
+async function longbridgeConstituentsPage(
+  symbol: string,
+  assetType: AssetType,
+): Promise<IndexConstituentsPage> {
+  const rows = await getIndexConstituents(symbol, assetType);
+  return {
+    constituents: rows,
+    nextKey: null,
+    hasMore: false,
+    total: rows.length,
+    source: "longbridge",
+    ...(rows.length === 0 ? { degraded: true } : {}),
+  };
+}
+
 /** Cache only the first page; deep cursor pages are requested on scroll. */
 export async function getFutuConstituentsPage(
   symbol: string,
@@ -384,14 +399,7 @@ export async function getFutuConstituentsPage(
     return { constituents: [], nextKey: null, hasMore: false, total: 0, source: "futu" };
   }
   if (!isFutuConfigured()) {
-    const rows = await getIndexConstituents(symbol, assetType);
-    return {
-      constituents: rows,
-      nextKey: null,
-      hasMore: false,
-      total: rows.length,
-      source: "longbridge",
-    };
+    return longbridgeConstituentsPage(symbol, assetType);
   }
 
   const cursor = nextKey?.trim() || "";
@@ -429,21 +437,38 @@ export async function getFutuConstituentsPage(
     };
   };
 
-  if (cursor) return load();
+  try {
+    if (cursor) return await load();
 
-  const cached = await peekCachedConstituentsPage(upper, assetType);
-  if (cached) return cached;
+    const cached = await peekCachedConstituentsPage(upper, assetType);
+    if (cached) return cached;
 
-  const fresh = await load();
-  if (fresh.constituents.length > 0) {
-    await setCached(cacheKey, fresh, FIRST_PAGE_TTL_MS);
+    const fresh = await load();
+    if (fresh.constituents.length > 0) {
+      await setCached(cacheKey, fresh, FIRST_PAGE_TTL_MS);
+      return fresh;
+    }
+
+    // Names present but every row failed quote enrich — never cache empty.
+    const stale = await peekCachedConstituentsPage(upper, assetType);
+    if (stale) {
+      return { ...stale, degraded: true };
+    }
+    // Futu returned members with no quotes, or empty plate — try LB.
+    if (fresh.constituents.length === 0) {
+      const lb = await longbridgeConstituentsPage(symbol, assetType);
+      if (lb.constituents.length > 0) return lb;
+    }
     return fresh;
+  } catch (err) {
+    console.warn(
+      "[futu-constituents] Futu page failed, falling back to Longbridge:",
+      err instanceof Error ? err.message : err,
+    );
+    // Deep pages have no LB cursor; first page can still show a short list.
+    if (cursor) throw err;
+    const lb = await longbridgeConstituentsPage(symbol, assetType);
+    if (lb.constituents.length > 0) return { ...lb, degraded: true };
+    throw err;
   }
-
-  // Names present but every row failed quote enrich — never cache empty.
-  const stale = await peekCachedConstituentsPage(upper, assetType);
-  if (stale) {
-    return { ...stale, degraded: true };
-  }
-  return fresh;
 }
