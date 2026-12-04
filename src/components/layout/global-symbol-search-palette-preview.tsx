@@ -94,6 +94,7 @@ export function GlobalSymbolSearchPalettePreview({
                   key={logoUrl}
                   src={logoUrl}
                   alt=""
+                  referrerPolicy="no-referrer"
                   className="h-full w-full object-contain p-0.5"
                   onError={() => setLogoFailed(true)}
                 />

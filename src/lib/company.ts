@@ -95,6 +95,7 @@ function mapFutuProfile(p: FutuCompanyProfile): CompanyProfile {
     name: p.name,
     companyName: p.companyName,
     ticker: p.ticker,
+    logo: p.logo,
     website: p.website,
     industry: p.industry,
     country: p.country,
@@ -149,9 +150,33 @@ function isPresent(c: CompanyProfile | null, officers: CompanyOfficer[]): boolea
   return officers.length > 0;
 }
 
+const EQUITY_TYPES: AssetType[] = ["stock", "hk", "cn"];
+
+/** US Finnhub logo only — never overwrite name/brief from the primary broker. */
+async function fillLogoFromFinnhub(
+  profile: CompanyProfile | null,
+  symbol: string,
+  assetType: AssetType,
+): Promise<CompanyProfile | null> {
+  if (!profile || profile.logo?.trim()) return profile;
+  if (assetType !== "stock" || !isProviderEnabled("finnhub")) return profile;
+  try {
+    const fh = await getFinnhubProfile(symbol);
+    const logo = fh?.logo?.trim();
+    if (logo) return { ...profile, logo };
+  } catch (err) {
+    console.warn(
+      "[company] finnhub logo fill failed:",
+      err instanceof Error ? err.message : err,
+    );
+  }
+  return profile;
+}
+
 /**
  * Company profile + executives.
  * Priority: Longbridge → Futu → Finnhub (respect MARKET_DATA_PROVIDERS).
+ * Missing logo on broker hit is backfilled from Finnhub for US equities.
  */
 export async function getCompanyData(
   symbol: string,
@@ -168,7 +193,7 @@ export async function getCompanyData(
 
   if (assetType === "crypto") return { ...empty };
 
-  if (assetType === "stock" || assetType === "hk") {
+  if (EQUITY_TYPES.includes(assetType)) {
     if (isProviderEnabled("longbridge")) {
       try {
         const [profileRes, officersRes] = await Promise.allSettled([
@@ -180,8 +205,9 @@ export async function getCompanyData(
         const officers =
           officersRes.status === "fulfilled" ? officersRes.value : [];
         if (isPresent(profile, officers)) {
+          const mapped = profile ? mapLbProfile(profile) : null;
           return {
-            profile: profile ? mapLbProfile(profile) : null,
+            profile: await fillLogoFromFinnhub(mapped, sym, assetType),
             officers: mapLbOfficers(officers),
             source: "longbridge",
             degraded: false,
@@ -206,8 +232,9 @@ export async function getCompanyData(
         const officers =
           officersRes.status === "fulfilled" ? officersRes.value : [];
         if (isPresent(profile, officers)) {
+          const mapped = profile ? mapFutuProfile(profile) : null;
           return {
-            profile: profile ? mapFutuProfile(profile) : null,
+            profile: await fillLogoFromFinnhub(mapped, sym, assetType),
             officers: mapFutuOfficers(officers),
             source: "futu",
             degraded: false,

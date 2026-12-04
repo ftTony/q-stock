@@ -26,6 +26,10 @@ type Props = {
   onToggleWatchlist: () => void | Promise<void>;
   /** Open paper-trade ticket (hidden for indices). */
   onOpenTrade?: () => void;
+  /** Toggle the left drawing strip (settings gate). */
+  onToggleDrawing?: () => void;
+  /** Current strip visibility — drives menu label. */
+  drawingToolsOpen?: boolean;
   onClearDrawings?: () => void;
   onClearIndicators?: () => void;
   /** Open platform settings (chart section). */
@@ -85,6 +89,8 @@ export function SymbolChartContextMenu({
   watchBusy,
   onToggleWatchlist,
   onOpenTrade,
+  onToggleDrawing,
+  drawingToolsOpen = false,
   onClearDrawings,
   onClearIndicators,
   onOpenSettings,
@@ -239,6 +245,19 @@ export function SymbolChartContextMenu({
 
       <MenuSep />
 
+      {onToggleDrawing ? (
+        <MenuItem
+          label={
+            drawingToolsOpen
+              ? t("chartCtxHideDrawing")
+              : t("chartCtxEnableDrawing")
+          }
+          onClick={() => {
+            onToggleDrawing();
+            onClose();
+          }}
+        />
+      ) : null}
       {onClearDrawings ? (
         <MenuItem
           label={t("chartCtxClearDrawings")}

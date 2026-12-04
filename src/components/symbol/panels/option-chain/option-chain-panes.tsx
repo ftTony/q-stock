@@ -23,6 +23,9 @@ import {
   type MoneyFilter,
   type StrikeRow,
 } from "./option-chain-utils";
+import { useOptionChainKeyboard } from "./use-option-chain-keyboard";
+
+type SeedPick = { kind: "call" | "put"; strike: number };
 
 const SCROLL_EPS = 1;
 
@@ -56,6 +59,7 @@ export const OptionChainPanes = memo(function OptionChainPanes({
   symbol,
   seed,
   onPickSeed,
+  onSelectSeed,
   t,
 }: {
   rows: StrikeRow[];
@@ -70,11 +74,14 @@ export const OptionChainPanes = memo(function OptionChainPanes({
   money?: MoneyFilter;
   cols: OptionChainColKey[];
   symbol?: string;
-  seed?: { kind: "call" | "put"; strike: number } | null;
-  onPickSeed?: (s: { kind: "call" | "put"; strike: number }) => void;
+  seed?: SeedPick | null;
+  onPickSeed?: (s: SeedPick) => void;
+  /** Arrow keys: move highlight without opening the strategy drawer. */
+  onSelectSeed?: (s: SeedPick) => void;
   t: (k: string) => string;
 }) {
   const colCount = Math.max(cols.length, 1);
+  const boardRef = useRef<HTMLDivElement>(null);
   const callBodyRef = useRef<HTMLDivElement>(null);
   const putBodyRef = useRef<HTMLDivElement>(null);
   const callHeadRef = useRef<HTMLDivElement>(null);
@@ -208,204 +215,174 @@ export const OptionChainPanes = memo(function OptionChainPanes({
   const putVisible = (strike: number) =>
     spotN == null || sideMatchesMoney("put", strike, spotN, money);
 
+  const { onBoardKeyDown } = useOptionChainKeyboard({
+    boardRef,
+    rows,
+    spotN,
+    money,
+    showCall,
+    showPut,
+    seed,
+    onPickSeed,
+    onSelectSeed,
+  });
+
   return (
-    <div className="oc-board flex min-h-0 min-w-0 flex-1 flex-col">
+    <div
+      ref={boardRef}
+      className="oc-board flex min-h-0 min-w-0 flex-1 flex-col outline-none"
+      tabIndex={0}
+      role="grid"
+      aria-label={t("derivativesTitle")}
+      onKeyDown={onBoardKeyDown}
+      onMouseDown={() => {
+        boardRef.current?.focus({ preventScroll: true });
+      }}
+    >
       <div className="oc-board-y flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* Sticky headers — outside H panes so pin works against board-y. */}
-      <div className="oc-head-sticky sticky top-0 z-[3] flex w-full shrink-0 bg-[var(--panel)]">
-        {showCall ? (
-          <div ref={callHeadRef} className="oc-h-head min-w-0 flex-1">
-            <table className="w-full border-collapse text-[12px] whitespace-nowrap">
-              <thead>
-                <tr>
-                  <SideHeader t={t} isCall cols={cols} />
-                </tr>
-              </thead>
-            </table>
+        {/* Sticky headers — outside H panes so pin works against board-y. */}
+        <div className="oc-head-sticky sticky top-0 z-[3] flex w-full shrink-0 bg-[var(--panel)]">
+          {showCall ? (
+            <div ref={callHeadRef} className="oc-h-head min-w-0 flex-1">
+              <table className="w-full border-collapse text-[12px] whitespace-nowrap">
+                <thead>
+                  <tr>
+                    <SideHeader t={t} isCall cols={cols} />
+                  </tr>
+                </thead>
+              </table>
+            </div>
+          ) : null}
+          <div className="flex w-[5rem] shrink-0 items-stretch bg-[var(--pearl)]">
+            <div className="flex w-full items-center justify-center px-2 py-2 text-center text-[12px] font-semibold whitespace-nowrap text-[var(--foreground)]">
+              {t("optCol.strike")}
+            </div>
           </div>
-        ) : null}
-        <div className="flex w-[5rem] shrink-0 items-stretch bg-[var(--pearl)]">
-          <div className="flex w-full items-center justify-center px-2 py-2 text-center text-[12px] font-semibold whitespace-nowrap text-[var(--foreground)]">
-            {t("optCol.strike")}
-          </div>
+          {showPut ? (
+            <div ref={putHeadRef} className="oc-h-head min-w-0 flex-1">
+              <table className="w-full border-collapse text-[12px] whitespace-nowrap">
+                <thead>
+                  <tr>
+                    <SideHeader t={t} isCall={false} cols={cols} />
+                  </tr>
+                </thead>
+              </table>
+            </div>
+          ) : null}
         </div>
-        {showPut ? (
-          <div ref={putHeadRef} className="oc-h-head min-w-0 flex-1">
-            <table className="w-full border-collapse text-[12px] whitespace-nowrap">
-              <thead>
-                <tr>
-                  <SideHeader t={t} isCall={false} cols={cols} />
-                </tr>
-              </thead>
-            </table>
-          </div>
-        ) : null}
-      </div>
 
-      <div className="flex w-full min-w-0">
-        {showCall ? (
-          <div
-            ref={callBodyRef}
-            onScroll={onCallBodyScroll}
-            className="oc-h-pane min-w-0 flex-1"
-          >
-            <table className="w-full border-collapse text-[12px] whitespace-nowrap">
-              {/* Invisible thead keeps body column widths aligned with sticky head. */}
-              <thead className="oc-thead-spacer" aria-hidden>
-                <tr>
-                  <SideHeader t={t} isCall cols={cols} />
-                </tr>
-              </thead>
-              <tbody>
-                {showTopAnchor ? (
-                  <tr className={ANCHOR_ROW_H}>
-                    <td colSpan={colCount} className="p-0">
-                      <SpotLine />
-                    </td>
+        <div className="flex w-full min-w-0">
+          {showCall ? (
+            <div
+              ref={callBodyRef}
+              onScroll={onCallBodyScroll}
+              className="oc-h-pane min-w-0 flex-1"
+            >
+              <table className="w-full border-collapse text-[12px] whitespace-nowrap">
+                <thead className="oc-thead-spacer" aria-hidden>
+                  <tr>
+                    <SideHeader t={t} isCall cols={cols} />
                   </tr>
-                ) : null}
-                {rows.map((r, i) => {
-                  const show = callVisible(r.strike);
-                  const call = show ? r.call : undefined;
-                  const callItm = spotN != null && r.strike < spotN;
-                  return (
-                    <Fragment key={r.strike}>
-                      <tr
-                        onClick={() => {
-                          if (!show || !call) return;
-                          onPickSeed?.({ kind: "call", strike: r.strike });
-                        }}
-                        className={`h-9 border-b border-[var(--aw-hairline,var(--border))] last:border-b-0 transition-colors ${
-                          show
-                            ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--muted)_6%,transparent)]"
-                            : ""
-                        } ${
-                          seed?.kind === "call" &&
-                          seed.strike === r.strike &&
-                          show
-                            ? "bg-[var(--brand-soft)]"
-                            : ""
-                        }`}
-                      >
-                        <SideGroup
-                          d={sideCells(
-                            call,
-                            call
-                              ? greeksBySide.call.get(r.strike)
-                              : undefined,
-                          )}
-                          bg={show && callItm ? itmBg : ""}
-                          isCall
-                          cols={cols}
-                        />
-                      </tr>
-                      {spotAfterIdx === i && spotN != null ? (
-                        <tr className={ANCHOR_ROW_H}>
-                          <td colSpan={colCount} className="p-0">
-                            <SpotLine />
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        <div className="oc-strike-col w-[5rem] shrink-0 bg-[var(--pearl)]">
-          <table className="w-full border-collapse text-[12px] whitespace-nowrap">
-            <thead className="oc-thead-spacer" aria-hidden>
-              <tr>
-                <th className="min-w-[5rem] px-2 py-2">{t("optCol.strike")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {showTopAnchor ? (
-                <tr className={ANCHOR_ROW_H}>
-                  <td className="p-0">
-                    <SpotAnchor price={spotN} symbol={symbol} />
-                  </td>
-                </tr>
-              ) : null}
-              {rows.map((r, i) => (
-                <Fragment key={r.strike}>
-                  <tr className="h-9 border-b border-[var(--aw-hairline,var(--border))] last:border-b-0">
-                    <td className="px-2 py-1 text-center text-[13px] font-semibold leading-[18px] tracking-[-0.08px] tabular-nums text-[var(--foreground)]">
-                      {formatNumber(r.strike, { maximumFractionDigits: 2 })}
-                    </td>
-                  </tr>
-                  {spotAfterIdx === i && spotN != null ? (
+                </thead>
+                <tbody>
+                  {showTopAnchor ? (
                     <tr className={ANCHOR_ROW_H}>
-                      <td className="p-0">
-                        <SpotAnchor price={spotN} symbol={symbol} />
+                      <td colSpan={colCount} className="p-0">
+                        <SpotLine />
                       </td>
                     </tr>
                   ) : null}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  {rows.map((r, i) => {
+                    const show = callVisible(r.strike);
+                    const call = show ? r.call : undefined;
+                    const callItm = spotN != null && r.strike < spotN;
+                    return (
+                      <Fragment key={r.strike}>
+                        <tr
+                          data-oc-seed={show ? `call:${r.strike}` : undefined}
+                          onClick={() => {
+                            if (!show || !call) return;
+                            onPickSeed?.({ kind: "call", strike: r.strike });
+                          }}
+                          className={`h-9 border-b border-[var(--aw-hairline,var(--border))] last:border-b-0 transition-colors ${
+                            show
+                              ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--muted)_6%,transparent)]"
+                              : ""
+                          } ${
+                            seed?.kind === "call" &&
+                            seed.strike === r.strike &&
+                            show
+                              ? "bg-[var(--brand-soft)]"
+                              : ""
+                          }`}
+                        >
+                          <SideGroup
+                            d={sideCells(
+                              call,
+                              call
+                                ? greeksBySide.call.get(r.strike)
+                                : undefined,
+                            )}
+                            bg={show && callItm ? itmBg : ""}
+                            isCall
+                            cols={cols}
+                          />
+                        </tr>
+                        {spotAfterIdx === i && spotN != null ? (
+                          <tr className={ANCHOR_ROW_H}>
+                            <td colSpan={colCount} className="p-0">
+                              <SpotLine />
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
 
-        {showPut ? (
-          <div
-            ref={putBodyRef}
-            onScroll={onPutBodyScroll}
-            className="oc-h-pane min-w-0 flex-1"
-          >
+          <div className="oc-strike-col w-[5rem] shrink-0 bg-[var(--pearl)]">
             <table className="w-full border-collapse text-[12px] whitespace-nowrap">
               <thead className="oc-thead-spacer" aria-hidden>
                 <tr>
-                  <SideHeader t={t} isCall={false} cols={cols} />
+                  <th className="min-w-[5rem] px-2 py-2">
+                    {t("optCol.strike")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {showTopAnchor ? (
                   <tr className={ANCHOR_ROW_H}>
-                    <td colSpan={colCount} className="p-0">
-                      <SpotLine />
+                    <td className="p-0">
+                      <SpotAnchor price={spotN} symbol={symbol} />
                     </td>
                   </tr>
                 ) : null}
                 {rows.map((r, i) => {
-                  const show = putVisible(r.strike);
-                  const put = show ? r.put : undefined;
-                  const putItm = spotN != null && r.strike > spotN;
+                  const strikeSelected =
+                    seed != null &&
+                    seed.strike === r.strike &&
+                    ((seed.kind === "call" && callVisible(r.strike)) ||
+                      (seed.kind === "put" && putVisible(r.strike)));
                   return (
                     <Fragment key={r.strike}>
                       <tr
-                        onClick={() => {
-                          if (!show || !put) return;
-                          onPickSeed?.({ kind: "put", strike: r.strike });
-                        }}
-                        className={`h-9 border-b border-[var(--aw-hairline,var(--border))] last:border-b-0 transition-colors ${
-                          show
-                            ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--muted)_6%,transparent)]"
-                            : ""
-                        } ${
-                          seed?.kind === "put" &&
-                          seed.strike === r.strike &&
-                          show
-                            ? "bg-[var(--brand-soft)]"
-                            : ""
+                        className={`h-9 border-b border-[var(--aw-hairline,var(--border))] last:border-b-0 ${
+                          strikeSelected ? "bg-[var(--brand-soft)]" : ""
                         }`}
                       >
-                        <SideGroup
-                          d={sideCells(
-                            put,
-                            put ? greeksBySide.put.get(r.strike) : undefined,
-                          )}
-                          bg={show && putItm ? itmBg : ""}
-                          isCall={false}
-                          cols={cols}
-                        />
+                        <td className="px-2 py-1 text-center text-[13px] font-semibold leading-[18px] tracking-[-0.08px] tabular-nums text-[var(--foreground)]">
+                          {formatNumber(r.strike, {
+                            maximumFractionDigits: 2,
+                          })}
+                        </td>
                       </tr>
                       {spotAfterIdx === i && spotN != null ? (
                         <tr className={ANCHOR_ROW_H}>
-                          <td colSpan={colCount} className="p-0">
-                            <SpotLine />
+                          <td className="p-0">
+                            <SpotAnchor price={spotN} symbol={symbol} />
                           </td>
                         </tr>
                       ) : null}
@@ -415,8 +392,78 @@ export const OptionChainPanes = memo(function OptionChainPanes({
               </tbody>
             </table>
           </div>
-        ) : null}
-      </div>
+
+          {showPut ? (
+            <div
+              ref={putBodyRef}
+              onScroll={onPutBodyScroll}
+              className="oc-h-pane min-w-0 flex-1"
+            >
+              <table className="w-full border-collapse text-[12px] whitespace-nowrap">
+                <thead className="oc-thead-spacer" aria-hidden>
+                  <tr>
+                    <SideHeader t={t} isCall={false} cols={cols} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {showTopAnchor ? (
+                    <tr className={ANCHOR_ROW_H}>
+                      <td colSpan={colCount} className="p-0">
+                        <SpotLine />
+                      </td>
+                    </tr>
+                  ) : null}
+                  {rows.map((r, i) => {
+                    const show = putVisible(r.strike);
+                    const put = show ? r.put : undefined;
+                    const putItm = spotN != null && r.strike > spotN;
+                    return (
+                      <Fragment key={r.strike}>
+                        <tr
+                          data-oc-seed={show ? `put:${r.strike}` : undefined}
+                          onClick={() => {
+                            if (!show || !put) return;
+                            onPickSeed?.({ kind: "put", strike: r.strike });
+                          }}
+                          className={`h-9 border-b border-[var(--aw-hairline,var(--border))] last:border-b-0 transition-colors ${
+                            show
+                              ? "cursor-pointer hover:bg-[color-mix(in_srgb,var(--muted)_6%,transparent)]"
+                              : ""
+                          } ${
+                            seed?.kind === "put" &&
+                            seed.strike === r.strike &&
+                            show
+                              ? "bg-[var(--brand-soft)]"
+                              : ""
+                          }`}
+                        >
+                          <SideGroup
+                            d={sideCells(
+                              put,
+                              put
+                                ? greeksBySide.put.get(r.strike)
+                                : undefined,
+                            )}
+                            bg={show && putItm ? itmBg : ""}
+                            isCall={false}
+                            cols={cols}
+                          />
+                        </tr>
+                        {spotAfterIdx === i && spotN != null ? (
+                          <tr className={ANCHOR_ROW_H}>
+                            <td colSpan={colCount} className="p-0">
+                              <SpotLine />
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {/* H thumbs pinned under the Y scroller — always at panel bottom. */}

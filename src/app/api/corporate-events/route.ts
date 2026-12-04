@@ -12,6 +12,7 @@ export async function GET(req: Request) {
       const { searchParams } = new URL(req.url);
       const symbol = searchParams.get("symbol");
       const assetType = parseAssetType(searchParams.get("assetType"));
+      const locale = searchParams.get("locale") || "en";
       if (!symbol) {
         return NextResponse.json({ error: "symbol required" }, { status: 400 });
       }
@@ -19,7 +20,13 @@ export async function GET(req: Request) {
       // Full history so long-held equities (e.g. NVDA's 2000+ splits and
       // decades of dividends) annotate correctly; markers are capped in UI.
       const from = now - 40 * 365 * 24 * 3600;
-      const events = await getCorporateEvents(symbol, assetType, from, now);
+      const events = await getCorporateEvents(
+        symbol,
+        assetType,
+        from,
+        now,
+        locale,
+      );
       return NextResponse.json({ events });
     });
   } catch (err) {

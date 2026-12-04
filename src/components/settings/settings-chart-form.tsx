@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   DEFAULT_CHART_UI_SETTINGS,
@@ -11,6 +11,7 @@ import {
   type ChartPriceAdjust,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
+import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 import {
   CHART_TYPE_LABEL_KEY,
   CHART_TYPE_OPTIONS,
@@ -20,6 +21,15 @@ import { usePreference } from "@/components/providers/preference-provider";
 import { ChangeColorSchemeIcon } from "@/components/settings/change-color-scheme-icon";
 import { QtSelect } from "@/components/ui/qt-select";
 import { QtSwitch } from "@/components/ui/qt-switch";
+import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
+
+const INDICATOR_KEYS = [
+  ["ma", "MA"],
+  ["ema", "EMA"],
+  ["boll", "BOLL"],
+  ["rsi", "RSI"],
+  ["macd", "MACD"],
+] as const;
 
 function ToggleRow({
   checked,
@@ -68,6 +78,9 @@ export function subscribeChartSettingsChanged(handler: () => void): () => void {
   return () => window.removeEventListener(CHART_SETTINGS_EVENT, handler);
 }
 
+const chipClass =
+  "border px-2.5 py-1.5 text-[12px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
+
 /** Chart display prefs (localStorage) — used by workbench settings → 图表设置. */
 export function SettingsChartForm() {
   const t = useTranslations("symbolLayout");
@@ -77,6 +90,12 @@ export function SettingsChartForm() {
     readChartUiSettings(),
   );
 
+  useEffect(() => {
+    return subscribeChartSettingsChanged(() => {
+      setPrefs(readChartUiSettings());
+    });
+  }, []);
+
   const patch = useCallback((partial: Partial<ChartUiSettings>) => {
     setPrefs((prev) => {
       const next = { ...prev, ...partial };
@@ -85,6 +104,18 @@ export function SettingsChartForm() {
     });
     // Never notify inside the setState updater — that updates SymbolChartSection
     // while React is still rendering SettingsChartForm.
+    queueMicrotask(() => notifyChartSettingsChanged());
+  }, []);
+
+  const toggleIndicator = useCallback((key: keyof IndicatorFlags) => {
+    setPrefs((prev) => {
+      const next: ChartUiSettings = {
+        ...prev,
+        indicators: { ...prev.indicators, [key]: !prev.indicators[key] },
+      };
+      writeChartUiSettings(next);
+      return next;
+    });
     queueMicrotask(() => notifyChartSettingsChanged());
   }, []);
 
@@ -109,9 +140,7 @@ export function SettingsChartForm() {
           options={CHART_TYPE_OPTIONS.map((type) => ({
             value: type,
             label: tSymbol(CHART_TYPE_LABEL_KEY[type].full),
-            icon: (
-              <ChartTypeIcon type={type} className="h-3.5 w-3.5" />
-            ),
+            icon: <ChartTypeIcon type={type} className="h-3.5 w-3.5" />,
           }))}
         />
       </div>
@@ -156,6 +185,12 @@ export function SettingsChartForm() {
         label={tSymbol("chartShowCorpEvents")}
       />
       <ToggleRow
+        checked={prefs.showDrawingTools}
+        onChange={(v) => patch({ showDrawingTools: v })}
+        label={tSymbol("chartShowDrawingTools")}
+        hint={tSymbol("chartShowDrawingToolsHint")}
+      />
+      <ToggleRow
         checked={prefs.includeExtendedHours}
         onChange={(v) => patch({ includeExtendedHours: v })}
         label={tSymbol("chartExtendedHours")}
@@ -177,12 +212,51 @@ export function SettingsChartForm() {
         />
       </div>
 
+      <section className="border-b border-[var(--aw-hairline,var(--border))] py-3">
+        <SectionTitle>{tSymbol("indicators")}</SectionTitle>
+        <div className="flex flex-wrap gap-1.5">
+          {INDICATOR_KEYS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => toggleIndicator(key)}
+              data-active={prefs.indicators[key]}
+              className={chipClass}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="border-b border-[var(--aw-hairline,var(--border))] py-1">
+        <button
+          type="button"
+          onClick={() => emitSymbolShortcut("clearDrawings")}
+          className="flex w-full py-2.5 text-left text-[13px] text-[var(--foreground)] hover:text-[var(--brand-text)]"
+        >
+          {tSymbol("drawClear")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            emitSymbolShortcut("toggleFullscreen");
+          }}
+          className="flex w-full py-2.5 text-left text-[13px] text-[var(--foreground)] hover:text-[var(--brand-text)]"
+        >
+          {tSymbol("fullscreen")}
+        </button>
+      </div>
+
       <button
         type="button"
         className="mt-3 text-[12px] text-[var(--muted)] hover:text-[var(--foreground)]"
         onClick={() => {
           writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
-          setPrefs({ ...DEFAULT_CHART_UI_SETTINGS });
+          setPrefs({
+            ...DEFAULT_CHART_UI_SETTINGS,
+            indicators: { ...DEFAULT_CHART_UI_SETTINGS.indicators },
+          });
           queueMicrotask(() => notifyChartSettingsChanged());
         }}
       >

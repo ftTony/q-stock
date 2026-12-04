@@ -37,6 +37,16 @@ function normalizeKey(key: string): string {
 }
 
 /**
+ * Digits via `code` so Shift+1 stays `shift+1` (not `shift+!` on US QWERTY).
+ */
+function digitFromCode(code: string | undefined): string | null {
+  if (!code) return null;
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (/^Numpad[0-9]$/.test(code)) return code.slice(6);
+  return null;
+}
+
+/**
  * Build a platform-agnostic chord from a KeyboardEvent.
  * Uses `mod` for Ctrl (Win/Linux) or Meta (Mac).
  * Returns null for bare modifier presses.
@@ -60,7 +70,7 @@ export function eventToChord(e: KeyboardEvent): ShortcutChord | null {
   if (mac && e.ctrlKey && !e.metaKey) parts.push("ctrl");
   if (e.altKey) parts.push("alt");
   if (e.shiftKey) parts.push("shift");
-  parts.push(normalizeKey(e.key));
+  parts.push(digitFromCode(e.code) ?? normalizeKey(e.key));
   return parts.join("+");
 }
 

@@ -1,5 +1,7 @@
 /** Persisted chart UI prefs (client-only). */
 
+import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+
 const STORAGE_KEY = "qstock.chartSettings.v1";
 
 export type ChartCandleType =
@@ -29,10 +31,25 @@ export type ChartUiSettings = {
   /** Show corporate-action flags (split / reverse-split / ex-dividend). */
   showCorporateEvents: boolean;
   /**
+   * Left drawing strip (trend / fib / …). Off by default — enable in
+   * chart settings when needed.
+   */
+  showDrawingTools: boolean;
+  /** Overlay / sub-pane indicators. */
+  indicators: IndicatorFlags;
+  /**
    * Explicit chart style. When omitted, resolve by resolution
    * (intraday timeline → area, else candle).
    */
   chartType?: ChartCandleType;
+};
+
+export const DEFAULT_INDICATOR_FLAGS: IndicatorFlags = {
+  ma: true,
+  ema: false,
+  boll: false,
+  rsi: false,
+  macd: false,
 };
 
 export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
@@ -40,6 +57,8 @@ export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   includeExtendedHours: false,
   priceAdjust: "forward",
   showCorporateEvents: true,
+  showDrawingTools: false,
+  indicators: { ...DEFAULT_INDICATOR_FLAGS },
 };
 
 const DEFAULTS = DEFAULT_CHART_UI_SETTINGS;
@@ -56,6 +75,20 @@ const CHART_TYPES = new Set<ChartCandleType>([
 
 export function isChartCandleType(v: unknown): v is ChartCandleType {
   return typeof v === "string" && CHART_TYPES.has(v as ChartCandleType);
+}
+
+function parseIndicators(raw: unknown): IndicatorFlags {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_INDICATOR_FLAGS };
+  }
+  const o = raw as Record<string, unknown>;
+  return {
+    ma: typeof o.ma === "boolean" ? o.ma : DEFAULT_INDICATOR_FLAGS.ma,
+    ema: typeof o.ema === "boolean" ? o.ema : DEFAULT_INDICATOR_FLAGS.ema,
+    boll: typeof o.boll === "boolean" ? o.boll : DEFAULT_INDICATOR_FLAGS.boll,
+    rsi: typeof o.rsi === "boolean" ? o.rsi : DEFAULT_INDICATOR_FLAGS.rsi,
+    macd: typeof o.macd === "boolean" ? o.macd : DEFAULT_INDICATOR_FLAGS.macd,
+  };
 }
 
 /** Effective type for KLine styles. */
@@ -92,6 +125,11 @@ export function readChartUiSettings(): ChartUiSettings {
         typeof parsed.showCorporateEvents === "boolean"
           ? parsed.showCorporateEvents
           : DEFAULTS.showCorporateEvents,
+      showDrawingTools:
+        typeof parsed.showDrawingTools === "boolean"
+          ? parsed.showDrawingTools
+          : DEFAULTS.showDrawingTools,
+      indicators: parseIndicators(parsed.indicators),
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType
         : undefined,

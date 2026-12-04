@@ -11,9 +11,10 @@ import {
   type FeedStatusKind,
 } from "@/components/symbol/quote/symbol-feed-status";
 import { SymbolShareMenu } from "@/components/symbol/quote/symbol-share-menu";
+import { SymbolQuoteInlineStats } from "@/components/symbol/quote/symbol-quote-inline-stats";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-panel";
-import { SymbolChartToolbarHostSlot } from "@/components/symbol/chart/symbol-chart-toolbar-host";
 import { primaryQuoteDisplay } from "@/lib/market/extended-hours";
+import { isMarketIndexSymbol } from "@/lib/market/indices";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
 import { useSymbolQuoteFeedStore } from "@/stores/symbol-quote-feed-store";
 import type { AssetType, Quote } from "@/lib/types";
@@ -41,10 +42,10 @@ type Props = {
   /** Live quote feed status (WS push / delayed poll / offline). */
   feedStatus?: FeedStatusKind;
   /**
-   * Stack layout: host the chart toolbar in this strip so quote + tools
-   * share one row (chart section portals into the host).
+   * Stack desktop: fill the mid strip with open/high/low/vol
+   * (side layout uses Chart/Derivatives/Fundamentals tabs instead).
    */
-  embedChartToolbar?: boolean;
+  showInlineStats?: boolean;
 };
 
 /** Drop noisy copy suffixes for the compact chip; full name stays in title. */
@@ -71,7 +72,7 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   aboutLabel,
   onOpenAbout,
   feedStatus: feedStatusProp,
-  embedChartToolbar = false,
+  showInlineStats = false,
 }: Props) {
   const t = useTranslations("symbol");
   const tRail = useTranslations("symbolRail");
@@ -214,11 +215,9 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
             )}
           </div>
 
-          {/* Desktop: tabs, or stack: chart toolbar (global search lives in topbar). */}
+          {/* Side: Chart/Derivatives/Fundamentals. Stack: compact open/high/low/vol. */}
           <div className="hidden min-w-0 flex-1 items-stretch lg:flex">
-            {embedChartToolbar ? (
-              <SymbolChartToolbarHostSlot />
-            ) : showTabs ? (
+            {showTabs ? (
               <>
                 <span
                   aria-hidden
@@ -253,17 +252,22 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
                   </div>
                 </div>
               </>
+            ) : showInlineStats && quote ? (
+              <>
+                <span
+                  aria-hidden
+                  className="mx-2 h-4 w-px shrink-0 self-center bg-[var(--aw-hairline,var(--border))]"
+                />
+                <SymbolQuoteInlineStats
+                  quote={quote}
+                  hideVolume={isMarketIndexSymbol(symbol)}
+                />
+              </>
             ) : null}
           </div>
         </div>
 
-        <div
-          className={`aw-quote-actions relative z-10 flex shrink-0 items-center pl-1 sm:pl-2 lg:pl-3 ${
-            embedChartToolbar
-              ? "gap-1.5 sm:gap-2 lg:gap-3"
-              : "gap-0.5 sm:gap-1 lg:gap-2"
-          }`}
-        >
+        <div className="aw-quote-actions relative z-10 flex shrink-0 items-center gap-0.5 pl-1 sm:gap-1 sm:pl-2 lg:gap-2 lg:pl-3">
           {/* H5 only: tap to float search over the price row; desktop keeps its topbar search. */}
           <GlobalSymbolSearch compactOnMobile className="lg:hidden" />
           {feedStatus ? <SymbolFeedStatus kind={feedStatus} /> : null}

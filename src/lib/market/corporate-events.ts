@@ -170,14 +170,16 @@ export async function getCorporateEvents(
   assetType: AssetType,
   from: number,
   to: number,
+  locale = "en",
 ): Promise<CorporateEvent[]> {
   if (assetType === "crypto") return [];
-  // v3: paged derive + empty results use a short TTL so outages don't stick.
-  const key = `corp-events:v3:${assetType}:${symbol}`;
+  // v4: locale in key — Futu returns SC/TC/EN rehab copy.
+  const loc = locale.toLowerCase().slice(0, 5);
+  const key = `corp-events:v4:${assetType}:${symbol}:${loc}`;
   const hit = await getCached<CorporateEvent[]>(key);
   if (hit !== null) return hit;
 
-  const futu = await futuCorporateEvents(symbol, assetType, from, to);
+  const futu = await futuCorporateEvents(symbol, assetType, from, to, locale);
   let events = futu;
   if (!events.length && assetType === "stock") {
     events = await finnhubSplits(symbol, from, to);

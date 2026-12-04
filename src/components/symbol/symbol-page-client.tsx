@@ -29,6 +29,7 @@ import { TopToast } from "@/components/ui/top-toast";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
 import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
+import { stackBottomTabsForAsset } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType, OhlcvBar, Quote } from "@/lib/types";
@@ -244,9 +245,34 @@ export function SymbolPageClient({
       openOrderTicket();
       window.setTimeout(() => emitSymbolShortcut("strategyPick"), 0);
     },
+    setPanelTab: isStack
+      ? undefined
+      : (tab) => {
+          if (!s.tabs.some((x) => x.id === tab)) return false;
+          setAiOpen(false);
+          closeDock();
+          s.setTab(tab);
+          return true;
+        },
+    setStackBottomTabAt: isStack
+      ? (index) => {
+          const items = stackBottomTabsForAsset(assetType, isIndex);
+          const item = items[index];
+          if (!item) return false;
+          setStackTab(item.id);
+          return true;
+        }
+      : undefined,
+    toggleStackBottom: isStack
+      ? () => emitSymbolShortcut("toggleStackBottom")
+      : undefined,
+    toggleLayoutMode: isDesktop
+      ? () => setLayoutMode(isStack ? "side" : "stack")
+      : undefined,
     setResolution: s.setResolution,
-    chartSettings: () => emitSymbolShortcut("chartSettings"),
+    chartSettings: () => emitSymbolShortcut("openChartWorkbenchSettings"),
     clearDrawings: () => emitSymbolShortcut("clearDrawings"),
+    toggleDrawingTools: () => emitSymbolShortcut("toggleDrawingTools"),
     toggleFullscreen: () => emitSymbolShortcut("toggleFullscreen"),
     screenshot: () => emitSymbolShortcut("screenshot"),
     alert: () => emitSymbolShortcut("alert"),

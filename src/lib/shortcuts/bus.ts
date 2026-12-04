@@ -8,7 +8,11 @@ export type SymbolShortcutCommand =
   | "strategyPick"
   | "openShortcutsSettings"
   /** Workbench settings modal → 图表设置 tab. */
-  | "openChartWorkbenchSettings";
+  | "openChartWorkbenchSettings"
+  /** Stack layout: expand / collapse bottom strip. */
+  | "toggleStackBottom"
+  /** Show / hide left drawing strip. */
+  | "toggleDrawingTools";
 
 const EVENT = "qstock-symbol-shortcut";
 

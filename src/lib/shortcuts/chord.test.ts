@@ -11,6 +11,7 @@ function fakeEvent(
 ): KeyboardEvent {
   return {
     key: partial.key,
+    code: partial.code ?? "",
     ctrlKey: partial.ctrlKey ?? false,
     metaKey: partial.metaKey ?? false,
     altKey: partial.altKey ?? false,
@@ -29,6 +30,22 @@ describe("eventToChord", () => {
     expect(eventToChord(fakeEvent({ key: "K", ctrlKey: true }))).toBe("mod+k");
     expect(eventToChord(fakeEvent({ key: "/", shiftKey: true }))).toBe("shift+/");
     expect(eventToChord(fakeEvent({ key: "\\", }))).toBe("backslash");
+  });
+
+  it("keeps Shift+digit as shift+N (not shift+!)", () => {
+    expect(
+      eventToChord(
+        fakeEvent({ key: "!", code: "Digit1", shiftKey: true }),
+      ),
+    ).toBe("shift+1");
+    expect(
+      eventToChord(
+        fakeEvent({ key: "@", code: "Digit2", shiftKey: true }),
+      ),
+    ).toBe("shift+2");
+    expect(
+      eventToChord(fakeEvent({ key: "1", code: "Digit1" })),
+    ).toBe("1");
   });
 });
 

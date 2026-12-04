@@ -65,7 +65,10 @@ export function SymbolWorkbenchTopbar({
         setSettingsTab("shortcuts");
         setLayoutOpen(true);
       }
-      if (cmd === "openChartWorkbenchSettings") {
+      if (
+        cmd === "openChartWorkbenchSettings" ||
+        cmd === "chartSettings"
+      ) {
         setSettingsTab("chart");
         setLayoutOpen(true);
       }

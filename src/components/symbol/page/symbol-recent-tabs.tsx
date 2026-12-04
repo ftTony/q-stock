@@ -10,9 +10,11 @@ import {
   type MouseEvent,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/routing";
 import type { AssetType } from "@/lib/types";
+import { useCompanyProfile } from "@/hooks/query/use-company-profile";
+import { SymbolLogoMark } from "@/components/symbol/page/symbol-logo-mark";
 import { useSymbolNavPending } from "@/components/symbol/page/symbol-nav-pending";
 import {
   SymbolRecentTabsContextMenu,
@@ -47,6 +49,63 @@ function useRecentSymbols(): RecentSymbol[] {
 
 function displayLabel(item: RecentSymbol): string {
   return item.label?.trim() || item.symbol;
+}
+
+/** Hover title: custom label or company name · symbol (tab text stays the code). */
+function recentTabTitle(
+  item: RecentSymbol,
+  companyName: string | undefined,
+): string {
+  const custom = item.label?.trim();
+  if (custom) return `${custom} · ${item.symbol}`;
+  const name = companyName?.trim();
+  if (name && name.toUpperCase() !== item.symbol.toUpperCase()) {
+    return `${name} · ${item.symbol}`;
+  }
+  return item.symbol;
+}
+
+function RecentTabLink({
+  item,
+  active,
+  label,
+  onNavigate,
+}: {
+  item: RecentSymbol;
+  active: boolean;
+  label: string;
+  onNavigate: (item: RecentSymbol) => void;
+}) {
+  const locale = useLocale();
+  const companyQuery = useCompanyProfile(item.symbol, item.assetType, locale, {
+    enabled: item.assetType !== "crypto",
+  });
+  const companyName =
+    companyQuery.data?.profile?.name?.trim() ||
+    companyQuery.data?.profile?.companyName?.trim() ||
+    "";
+
+  return (
+    <Link
+      href={`/symbol/${item.assetType}/${encodeURIComponent(item.symbol)}`}
+      role="tab"
+      aria-selected={active}
+      title={recentTabTitle(item, companyName)}
+      onClick={() => onNavigate(item)}
+      className={`inline-flex max-w-[10.5rem] items-center gap-1.5 px-2.5 text-[12px] leading-none tracking-[-0.12px] no-underline ${
+        active
+          ? "font-semibold text-[var(--foreground)]"
+          : "font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
+      }`}
+    >
+      <SymbolLogoMark
+        symbol={item.symbol}
+        assetType={item.assetType}
+        size={16}
+      />
+      <span className="truncate">{label}</span>
+    </Link>
+  );
 }
 
 export function SymbolRecentTabs({
@@ -208,22 +267,12 @@ export function SymbolRecentTabs({
                   className="qt-input mx-1 my-1 h-6 w-[7.5rem] min-w-0 rounded-none px-1.5 text-[12px] leading-none"
                 />
               ) : (
-                <Link
-                  href={`/symbol/${item.assetType}/${encodeURIComponent(item.symbol)}`}
-                  role="tab"
-                  aria-selected={active}
-                  title={
-                    item.label ? `${item.label} (${item.symbol})` : item.symbol
-                  }
-                  onClick={() => onNavigate(item)}
-                  className={`inline-flex max-w-[9.5rem] items-center gap-1 px-2.5 text-[12px] leading-none tracking-[-0.12px] no-underline ${
-                    active
-                      ? "font-semibold text-[var(--foreground)]"
-                      : "font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
-                  }`}
-                >
-                  <span className="truncate">{label}</span>
-                </Link>
+                <RecentTabLink
+                  item={item}
+                  active={active}
+                  label={label}
+                  onNavigate={onNavigate}
+                />
               )}
               <button
                 type="button"

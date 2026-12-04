@@ -64,6 +64,8 @@ export type FutuCompanyProfile = {
   name?: string;
   companyName?: string;
   ticker?: string;
+  /** Present when OpenAPI exposes an icon URL (often empty). */
+  logo?: string;
   website?: string;
   industry?: string;
   country?: string;
@@ -82,7 +84,9 @@ export async function getFutuCompany(
   assetType: AssetType,
 ): Promise<FutuCompanyProfile | null> {
   if (!isFutuConfigured()) return null;
-  if (assetType !== "stock" && assetType !== "hk") return null;
+  if (assetType !== "stock" && assetType !== "hk" && assetType !== "cn") {
+    return null;
+  }
 
   const normalized = normalizeSymbol(symbol, assetType);
   const code = toFutuSymbol(normalized, assetType);
@@ -143,7 +147,9 @@ export async function getFutuExecutives(
   assetType: AssetType,
 ): Promise<FutuOfficer[]> {
   if (!isFutuConfigured()) return [];
-  if (assetType !== "stock" && assetType !== "hk") return [];
+  if (assetType !== "stock" && assetType !== "hk" && assetType !== "cn") {
+    return [];
+  }
 
   const normalized = normalizeSymbol(symbol, assetType);
   const code = toFutuSymbol(normalized, assetType);

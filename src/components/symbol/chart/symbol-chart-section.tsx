@@ -9,10 +9,8 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useChartToolbarHost } from "@/components/symbol/chart/symbol-chart-toolbar-host";
 import {
   CandleChart,
   type CandleChartHandle,
@@ -53,7 +51,10 @@ import {
 } from "@/lib/shortcuts/bus";
 import { useTradingOrders } from "@/hooks/query/use-trading";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
-import { subscribeChartSettingsChanged } from "@/components/settings/settings-chart-form";
+import {
+  notifyChartSettingsChanged,
+  subscribeChartSettingsChanged,
+} from "@/components/settings/settings-chart-form";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import {
   isIntradayResolution,
@@ -157,6 +158,16 @@ export const SymbolChartSection = memo(function SymbolChartSection({
       if (cmd === "clearDrawings") chartRef.current?.clearDrawings();
       if (cmd === "toggleFullscreen") chartRef.current?.toggleFullscreen();
       if (cmd === "screenshot") void chartRef.current?.captureScreenshot("download");
+      if (cmd === "toggleDrawingTools") {
+        const cur = readChartUiSettings();
+        const next = {
+          ...cur,
+          showDrawingTools: !cur.showDrawingTools,
+        };
+        setChartSettings(next);
+        writeChartUiSettings(next);
+        queueMicrotask(() => notifyChartSettingsChanged());
+      }
     });
   }, []);
 
@@ -225,19 +236,14 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     if (!chartSettings.showCorporateEvents) return [];
     const events = eventsQuery.data ?? [];
     if (!events.length) return [];
-    const zh = locale.startsWith("zh");
     return corporateEventsToMarkers(events, bars, {
       split: t("eventSplit"),
       reverseSplit: t("eventReverseSplit"),
       exDividend: t("eventExDividend"),
-    }, zh);
-  }, [
-    chartSettings.showCorporateEvents,
-    eventsQuery.data,
-    bars,
-    locale,
-    t,
-  ]);
+      formatSplitDetail: (n) => t("eventSplitDetail", { n }),
+      formatReverseSplitDetail: (n) => t("eventReverseSplitDetail", { n }),
+    });
+  }, [chartSettings.showCorporateEvents, eventsQuery.data, bars, t]);
   const periods: CandleResolution[] = ["T", "1", "5", "D", "W", "M", "Q", "Y"];
   const activeChartType = resolveCandleType(chartSettings, resolution);
   const primaryKeys = INDICATOR_KEYS.filter(([k]) => PRIMARY_INDICATORS.has(k));
@@ -279,87 +285,6 @@ export const SymbolChartSection = memo(function SymbolChartSection({
     onChartSettingsChange({ ...chartSettings, chartType: type });
   };
 
-  const toolbarHost = useChartToolbarHost()?.host ?? null;
-  const toolbarInner = (
-    <>
-      <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {periods.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onResolutionChange(key)}
-            data-active={resolution === key}
-            className="aw-toolbar-btn shrink-0"
-          >
-            {resolutionLabels[key]}
-          </button>
-        ))}
-        {assetType === "stock" && isIntradayResolution(resolution) ? (
-          <button
-            type="button"
-            onClick={() =>
-              onIncludeExtendedHoursChange(!includeExtendedHours)
-            }
-            data-active={includeExtendedHours || undefined}
-            className="aw-toolbar-btn shrink-0"
-            title={t("chartExtendedHoursHint")}
-          >
-            {t("chartExtendedHours")}
-          </button>
-        ) : null}
-        <span
-          className="mx-1 hidden h-3 w-px shrink-0 bg-[var(--border)] lg:block lg:mx-1.5"
-          aria-hidden
-        />
-        <div className="hidden shrink-0 lg:block">
-          <CandleChartTypeMenu
-            value={activeChartType}
-            onChange={onChartTypeChange}
-          />
-        </div>
-        <div
-          className="hidden shrink-0 items-center gap-0.5 lg:flex"
-          aria-label={indicatorsLabel}
-        >
-          <span className="mx-1.5 h-3 w-px bg-[var(--border)]" aria-hidden />
-          {primaryKeys.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onFlagToggle(key)}
-              data-active={flags[key]}
-              className="aw-toolbar-btn shrink-0"
-            >
-              {label}
-            </button>
-          ))}
-          {moreKeys.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onFlagToggle(key)}
-              data-active={flags[key]}
-              className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <CandleChartToolbarActions
-        flags={flags}
-        onFlagToggle={onFlagToggle}
-        settings={chartSettings}
-        onSettingsChange={onChartSettingsChange}
-        resolution={resolution}
-        onClearDrawings={() => chartRef.current?.clearDrawings()}
-        fullscreen={fullscreen}
-        onToggleFullscreen={() => chartRef.current?.toggleFullscreen()}
-        onScreenshot={(mode) => chartRef.current?.captureScreenshot(mode)}
-      />
-    </>
-  );
-
   return (
     <div className="aw-surface-flush flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <TopToast
@@ -376,6 +301,15 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
         onOpenTrade={canTrade ? openOrderTicket : undefined}
+        drawingToolsOpen={chartSettings.showDrawingTools}
+        onToggleDrawing={() => {
+          const cur = readChartUiSettings();
+          onChartSettingsChange({
+            ...cur,
+            showDrawingTools: !cur.showDrawingTools,
+          });
+          queueMicrotask(() => notifyChartSettingsChanged());
+        }}
         onClearDrawings={() => chartRef.current?.clearDrawings()}
         onClearIndicators={() => {
           (["ma", "ema", "boll", "rsi", "macd"] as const).forEach((key) => {
@@ -390,18 +324,77 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           setSoonToast(tCommon("watchAdded"));
         }}
       />
-      {toolbarHost
-        ? createPortal(
-            <div className="aw-chart-toolbar relative z-20 flex min-w-0 flex-1 flex-nowrap items-center gap-0.5">
-              {toolbarInner}
-            </div>,
-            toolbarHost,
-          )
-        : (
-            <div className="aw-chart-toolbar relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 border-b border-[var(--border)] bg-[var(--surface)] px-2">
-              {toolbarInner}
-            </div>
-          )}
+      <div className="aw-chart-toolbar relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 border-b border-[var(--border)] bg-[var(--surface)] px-2">
+        <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {periods.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onResolutionChange(key)}
+              data-active={resolution === key}
+              className="aw-toolbar-btn shrink-0"
+            >
+              {resolutionLabels[key]}
+            </button>
+          ))}
+          {assetType === "stock" && isIntradayResolution(resolution) ? (
+            <button
+              type="button"
+              onClick={() =>
+                onIncludeExtendedHoursChange(!includeExtendedHours)
+              }
+              data-active={includeExtendedHours || undefined}
+              className="aw-toolbar-btn shrink-0"
+              title={t("chartExtendedHoursHint")}
+            >
+              {t("chartExtendedHours")}
+            </button>
+          ) : null}
+          <span
+            className="mx-1 hidden h-3 w-px shrink-0 bg-[var(--border)] lg:mx-1.5 lg:block"
+            aria-hidden
+          />
+          <div className="hidden shrink-0 lg:block">
+            <CandleChartTypeMenu
+              value={activeChartType}
+              onChange={onChartTypeChange}
+            />
+          </div>
+          <div
+            className="hidden shrink-0 items-center gap-0.5 lg:flex"
+            aria-label={indicatorsLabel}
+          >
+            <span className="mx-1.5 h-3 w-px bg-[var(--border)]" aria-hidden />
+            {primaryKeys.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onFlagToggle(key)}
+                data-active={flags[key]}
+                className="aw-toolbar-btn shrink-0"
+              >
+                {label}
+              </button>
+            ))}
+            {moreKeys.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onFlagToggle(key)}
+                data-active={flags[key]}
+                className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <CandleChartToolbarActions
+          fullscreen={fullscreen}
+          onToggleFullscreen={() => chartRef.current?.toggleFullscreen()}
+          onScreenshot={(mode) => chartRef.current?.captureScreenshot(mode)}
+        />
+      </div>
 
       {intradayEmpty ? (
         <div

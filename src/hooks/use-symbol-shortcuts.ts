@@ -25,14 +25,40 @@ export type SymbolShortcutHandlers = {
   toggleWatchlist?: () => void;
   toggleRail?: () => void;
   strategyPick?: () => void;
+  /** Quote-bar main tabs (side layout). Return false when unavailable. */
+  setPanelTab?: (
+    tab: "chart" | "derivatives" | "fundamentals",
+  ) => boolean | void;
+  /**
+   * Stack bottom strip by visible index (0-based).
+   * When set, Shift+1…9 prefer this over setPanelTab.
+   */
+  setStackBottomTabAt?: (index: number) => boolean | void;
+  /** Stack layout: toggle bottom panel collapsed. */
+  toggleStackBottom?: () => void;
+  /** Desktop: toggle side ↔ stack layout. */
+  toggleLayoutMode?: () => void;
   setResolution?: (r: CandleResolution) => void;
   chartSettings?: () => void;
   clearDrawings?: () => void;
+  toggleDrawingTools?: () => void;
   toggleFullscreen?: () => void;
   screenshot?: () => void;
   alert?: () => void;
   /** Optional analytics. */
   onUsed?: (actionId: ShortcutActionId, customized: boolean) => void;
+};
+
+const STACK_TAB_INDEX: Partial<Record<ShortcutActionId, number>> = {
+  tabChart: 0,
+  tabDerivatives: 1,
+  tabFundamentals: 2,
+  tabStack4: 3,
+  tabStack5: 4,
+  tabStack6: 5,
+  tabStack7: 6,
+  tabStack8: 7,
+  tabStack9: 8,
 };
 
 function dispatch(
@@ -67,6 +93,41 @@ function dispatch(
     case "strategyPick":
       h.strategyPick?.();
       return Boolean(h.strategyPick);
+    case "tabChart":
+    case "tabDerivatives":
+    case "tabFundamentals":
+    case "tabStack4":
+    case "tabStack5":
+    case "tabStack6":
+    case "tabStack7":
+    case "tabStack8":
+    case "tabStack9": {
+      const idx = STACK_TAB_INDEX[actionId];
+      if (idx != null && h.setStackBottomTabAt) {
+        return h.setStackBottomTabAt(idx) !== false;
+      }
+      if (
+        actionId === "tabChart" ||
+        actionId === "tabDerivatives" ||
+        actionId === "tabFundamentals"
+      ) {
+        if (!h.setPanelTab) return false;
+        const tab =
+          actionId === "tabChart"
+            ? "chart"
+            : actionId === "tabDerivatives"
+              ? "derivatives"
+              : "fundamentals";
+        return h.setPanelTab(tab) !== false;
+      }
+      return false;
+    }
+    case "toggleStackBottom":
+      h.toggleStackBottom?.();
+      return Boolean(h.toggleStackBottom);
+    case "toggleLayoutMode":
+      h.toggleLayoutMode?.();
+      return Boolean(h.toggleLayoutMode);
     case "res1":
     case "res5":
     case "resT":
@@ -86,6 +147,9 @@ function dispatch(
     case "clearDrawings":
       h.clearDrawings?.();
       return Boolean(h.clearDrawings);
+    case "toggleDrawingTools":
+      h.toggleDrawingTools?.();
+      return Boolean(h.toggleDrawingTools);
     case "toggleFullscreen":
       h.toggleFullscreen?.();
       return Boolean(h.toggleFullscreen);

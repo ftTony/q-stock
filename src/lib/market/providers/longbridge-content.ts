@@ -168,7 +168,9 @@ export async function getLongbridgeCompany(
   locale?: string,
 ): Promise<LongbridgeCompanyProfile | null> {
   if (!hasLongbridgeCreds()) return null;
-  if (assetType !== "stock" && assetType !== "hk") return null;
+  if (assetType !== "stock" && assetType !== "hk" && assetType !== "cn") {
+    return null;
+  }
 
   const normalized = normalizeSymbol(symbol, assetType);
   const lbSym = toLongbridgeSymbol(normalized, assetType);
@@ -191,7 +193,9 @@ export async function getLongbridgeExecutive(
   locale?: string,
 ): Promise<LongbridgeOfficer[]> {
   if (!hasLongbridgeCreds()) return [];
-  if (assetType !== "stock" && assetType !== "hk") return [];
+  if (assetType !== "stock" && assetType !== "hk" && assetType !== "cn") {
+    return [];
+  }
 
   const normalized = normalizeSymbol(symbol, assetType);
   const lbSym = toLongbridgeSymbol(normalized, assetType);

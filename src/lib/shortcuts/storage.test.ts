@@ -37,6 +37,13 @@ describe("shortcut keymap merge + conflict", () => {
     const map = cloneDefaultKeymap();
     expect(actionForChord(map, "mod+k")).toBe("search");
     expect(actionForChord(map, "shift+/")).toBe("help");
+    expect(actionForChord(map, "shift+1")).toBe("tabChart");
+    expect(actionForChord(map, "shift+2")).toBe("tabDerivatives");
+    expect(actionForChord(map, "shift+3")).toBe("tabFundamentals");
+    expect(actionForChord(map, "shift+4")).toBe("tabStack4");
+    expect(actionForChord(map, "shift+b")).toBe("toggleStackBottom");
+    expect(actionForChord(map, "shift+d")).toBe("toggleDrawingTools");
+    expect(actionForChord(map, "shift+l")).toBe("toggleLayoutMode");
     expect(actionForChord(map, "zzz")).toBeNull();
   });
 

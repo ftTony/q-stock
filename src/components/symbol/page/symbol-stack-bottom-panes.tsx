@@ -25,7 +25,7 @@ import type {
   EarningsSurprise,
 } from "@/components/market/earnings-panel";
 import type { AssetType, Quote } from "@/lib/types";
-import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-panel";
+import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import {
   SymbolDerivativesPanel,
   SymbolIndexConstituentsPanel,
