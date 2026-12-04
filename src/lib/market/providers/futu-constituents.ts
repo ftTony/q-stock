@@ -14,12 +14,12 @@ import type { AssetType } from "@/lib/types";
 
 const FIRST_PAGE_TTL_MS = 30_000;
 
-/** First-page cache key (v3: never store empty enrich failures). */
+/** First-page cache key (v4: keep name rows when Futu quotes are missing). */
 export function constituentsCacheKey(
   symbol: string,
   assetType: AssetType,
 ): string {
-  return `futu:constituents:v3:${symbol.toUpperCase().trim()}:${assetType}`;
+  return `futu:constituents:v4:${symbol.toUpperCase().trim()}:${assetType}`;
 }
 
 /** Peek a previously successful first page (for timeout / soft fallback). */
@@ -35,16 +35,8 @@ export async function peekCachedConstituentsPage(
 }
 
 /**
- * Index constituents via Futu, enriched with quote snapshots.
- *
- * - HK: stock-screen INDEX_ID filter (true constituents).
- * - CN: plate-stock on the index plate code (SH.000001 / SZ.399001 / …).
- *   Market-wide stock-screen is wrong for A-share indices and often yields
- *   empty rows when CN snapshot rights are missing on the OpenAPI key.
- * - US: stock-screen market filter (best-effort; Futu has no INDEX_ID).
- *
- * Longbridge `constituent` (≤20 rows) is the no-Futu fallback. When Futu
- * snapshots come back empty for a page, Longbridge quotes fill prices.
+ * Index constituents via Futu (HK INDEX_ID / CN plate-stock / US screen).
+ * Longbridge is last-resort member list or optional quote fill only.
  */
 
 const PAGE_SIZE = 50;
@@ -330,12 +322,15 @@ function mapRow(
 ): IndexConstituent | null {
   const rawCode = String(item.code || "").trim();
   if (!rawCode) return null;
+  // Keep the Futu plate/screen member even when snapshot rights are missing.
+  // Dropping these forced a Longbridge fallback that often hits callback-port
+  // busy and made it look like Futu was never used.
   const price = positive(snap?.last_price) ?? 0;
-  if (!(price > 0)) return null;
-
   const prevClose = positive(snap?.prev_close_price);
   const percentChange =
-    prevClose && prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
+    price > 0 && prevClose && prevClose > 0
+      ? ((price - prevClose) / prevClose) * 100
+      : 0;
   const fiveMin = positive(snap?.close_price_5min);
   const eps = finite(snap?.earning_per_share) ?? 0;
   const dividend = positive(snap?.dividend_ttm);
@@ -347,7 +342,7 @@ function mapRow(
         .trim() || rawCode,
     price,
     percentChange,
-    change: prevClose ? price - prevClose : undefined,
+    change: price > 0 && prevClose ? price - prevClose : undefined,
     volume: Math.max(0, finite(snap?.volume) ?? 0),
     turnover: Math.max(0, finite(snap?.turnover) ?? 0),
     peTtm: finite(snap?.pe_ttm_ratio),
@@ -369,7 +364,24 @@ function mapRow(
     marketCap: positive(snap?.total_market_val),
     circulatingMarketCap: positive(snap?.circular_market_val),
     changeSpeed:
-      fiveMin && fiveMin > 0 ? ((price - fiveMin) / fiveMin) * 100 : undefined,
+      price > 0 && fiveMin && fiveMin > 0
+        ? ((price - fiveMin) / fiveMin) * 100
+        : undefined,
+  };
+}
+
+async function longbridgeConstituentsPage(
+  symbol: string,
+  assetType: AssetType,
+): Promise<IndexConstituentsPage> {
+  const rows = await getIndexConstituents(symbol, assetType);
+  return {
+    constituents: rows,
+    nextKey: null,
+    hasMore: false,
+    total: rows.length,
+    source: "longbridge",
+    ...(rows.length === 0 ? { degraded: true } : {}),
   };
 }
 
@@ -383,15 +395,14 @@ export async function getFutuConstituentsPage(
   if (!isMarketIndexSymbol(upper)) {
     return { constituents: [], nextKey: null, hasMore: false, total: 0, source: "futu" };
   }
+  // This route is Futu-first. Longbridge is only a last-resort member list
+  // when Futu is not configured or the Futu HTTP call itself throws.
   if (!isFutuConfigured()) {
-    const rows = await getIndexConstituents(symbol, assetType);
-    return {
-      constituents: rows,
-      nextKey: null,
-      hasMore: false,
-      total: rows.length,
-      source: "longbridge",
-    };
+    console.warn(
+      "[futu-constituents] Futu not configured — Longbridge-only for",
+      upper,
+    );
+    return longbridgeConstituentsPage(symbol, assetType);
   }
 
   const cursor = nextKey?.trim() || "";
@@ -405,45 +416,77 @@ export async function getFutuConstituentsPage(
 
     const codes = page.items.map((item) => String(item.code || ""));
     const snaps = await fetchSnapshots(codes);
-    // Prod often has plate/screen codes but no CN snapshot rights on the key.
+    // Optional price fill only — must not discard Futu members on LB failure.
     await fillMissingQuotesFromLongbridge(codes, snaps, assetType);
 
     const constituents = page.items
       .map((item) => mapRow(item, snaps.get(String(item.code || "")), assetType))
       .filter((row): row is IndexConstituent => row != null);
 
-    // Avoid advancing an empty cursor when the upstream page had members
-    // but every row failed enrichment (would look like endless blank pages).
-    const nextKeyOut =
-      constituents.length === 0 && page.items.length > 0 ? null : page.nextKey;
+    const priced = constituents.filter((row) => row.price > 0).length;
+    const degraded =
+      page.items.length > 0 && priced < constituents.length;
 
     return {
       constituents,
-      nextKey: nextKeyOut,
-      hasMore: Boolean(nextKeyOut),
+      nextKey: page.nextKey,
+      hasMore: Boolean(page.nextKey),
       total: page.total,
       source: "futu",
-      ...(constituents.length === 0 && page.items.length > 0
-        ? { degraded: true }
-        : {}),
+      ...(degraded || constituents.length === 0 ? { degraded: true } : {}),
     };
   };
 
-  if (cursor) return load();
+  try {
+    if (cursor) return await load();
 
-  const cached = await peekCachedConstituentsPage(upper, assetType);
-  if (cached) return cached;
+    const cached = await peekCachedConstituentsPage(upper, assetType);
+    if (cached) return cached;
 
-  const fresh = await load();
-  if (fresh.constituents.length > 0) {
-    await setCached(cacheKey, fresh, FIRST_PAGE_TTL_MS);
+    const fresh = await load();
+    // Futu returned a member list (with or without prices) — do not fall
+    // through to Longbridge; that path is what produced the port-busy noise.
+    if (fresh.constituents.length > 0) {
+      await setCached(cacheKey, fresh, FIRST_PAGE_TTL_MS);
+      return fresh;
+    }
+
+    const stale = await peekCachedConstituentsPage(upper, assetType);
+    if (stale?.constituents?.length) {
+      return { ...stale, degraded: true };
+    }
+
+    console.warn(
+      "[futu-constituents] Futu plate/screen empty for",
+      upper,
+      "— trying Longbridge member list",
+    );
+    const lb = await longbridgeConstituentsPage(symbol, assetType);
+    if (lb.constituents.length > 0) return lb;
     return fresh;
+  } catch (err) {
+    console.warn(
+      "[futu-constituents] Futu HTTP failed, falling back to Longbridge:",
+      err instanceof Error ? err.message : err,
+    );
+    // Deep pages have no LB cursor; first page can still show a short list.
+    if (cursor) throw err;
+    try {
+      const lb = await longbridgeConstituentsPage(symbol, assetType);
+      if (lb.constituents.length > 0) return { ...lb, degraded: true };
+    } catch (lbErr) {
+      console.warn(
+        "[futu-constituents] Longbridge fallback failed (Futu already failed):",
+        lbErr instanceof Error ? lbErr.message : lbErr,
+      );
+    }
+    return {
+      constituents: [],
+      nextKey: null,
+      hasMore: false,
+      total: 0,
+      source: "futu",
+      degraded: true,
+    };
   }
-
-  // Names present but every row failed quote enrich — never cache empty.
-  const stale = await peekCachedConstituentsPage(upper, assetType);
-  if (stale) {
-    return { ...stale, degraded: true };
-  }
-  return fresh;
 }

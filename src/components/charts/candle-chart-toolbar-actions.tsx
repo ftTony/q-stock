@@ -3,18 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { CandleChartSettingsMenu } from "@/components/charts/candle-chart-settings-menu";
-import type { ChartUiSettings } from "@/components/charts/candle-chart-settings";
-import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 import type { ChartCaptureMode } from "@/components/charts/candle-chart-screenshot";
+import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 
 type Props = {
-  flags: IndicatorFlags;
-  onFlagToggle: (key: keyof IndicatorFlags) => void;
-  settings: ChartUiSettings;
-  onSettingsChange: (next: ChartUiSettings) => void;
-  resolution?: string;
-  onClearDrawings: () => void;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
   onScreenshot: (
@@ -34,14 +26,8 @@ function toolClass(active = false) {
 
 type MenuPos = { top: number; left: number; minWidth: number };
 
-/** Right cluster: screenshot · fullscreen · settings. */
+/** Right cluster: screenshot · fullscreen · settings (opens platform modal). */
 export function CandleChartToolbarActions({
-  flags,
-  onFlagToggle,
-  settings,
-  onSettingsChange,
-  resolution,
-  onClearDrawings,
   fullscreen,
   onToggleFullscreen,
   onScreenshot,
@@ -242,18 +228,27 @@ export function CandleChartToolbarActions({
         )}
       </button>
 
-      <CandleChartSettingsMenu
-        flags={flags}
-        onFlagToggle={onFlagToggle}
-        settings={settings}
-        onSettingsChange={onSettingsChange}
-        resolution={resolution}
-        onClearDrawings={onClearDrawings}
-        fullscreen={fullscreen}
-        onToggleFullscreen={onToggleFullscreen}
-        toolbar
-        iconClassName={ICON_TOOL}
-      />
+      <button
+        type="button"
+        className={toolClass()}
+        title={t("chartSettings")}
+        aria-label={t("chartSettings")}
+        onClick={() => emitSymbolShortcut("openChartWorkbenchSettings")}
+      >
+        <svg
+          className={ICON_TOOL}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+        </svg>
+      </button>
     </div>
   );
 }

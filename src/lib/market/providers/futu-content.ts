@@ -64,6 +64,8 @@ export type FutuCompanyProfile = {
   name?: string;
   companyName?: string;
   ticker?: string;
+  /** Present when OpenAPI exposes an icon URL (often empty). */
+  logo?: string;
   website?: string;
   industry?: string;
   country?: string;
@@ -82,7 +84,9 @@ export async function getFutuCompany(
   assetType: AssetType,
 ): Promise<FutuCompanyProfile | null> {
   if (!isFutuConfigured()) return null;
-  if (assetType !== "stock" && assetType !== "hk") return null;
+  if (assetType !== "stock" && assetType !== "hk" && assetType !== "cn") {
+    return null;
+  }
 
   const normalized = normalizeSymbol(symbol, assetType);
   const code = toFutuSymbol(normalized, assetType);
@@ -143,7 +147,9 @@ export async function getFutuExecutives(
   assetType: AssetType,
 ): Promise<FutuOfficer[]> {
   if (!isFutuConfigured()) return [];
-  if (assetType !== "stock" && assetType !== "hk") return [];
+  if (assetType !== "stock" && assetType !== "hk" && assetType !== "cn") {
+    return [];
+  }
 
   const normalized = normalizeSymbol(symbol, assetType);
   const code = toFutuSymbol(normalized, assetType);
@@ -170,15 +176,47 @@ export async function getFutuExecutives(
   );
 }
 
-// ── News / announcements via find-news ───────────────────────────
+// ── News / announcements (REST: by-security / search; find-news removed 2026-10-20)
 
 type NewsRow = {
   news_id?: string;
-  news_type?: string;
+  id?: string;
+  news_type?: string | number;
+  news_sub_type?: string | number;
   title?: string;
-  publish_time?: number;
+  headline?: string;
+  publish_time?: number | string;
+  published_at?: number | string;
   url?: string;
   img_url?: string;
+  image?: string;
+  source?: string;
+  /** Some payloads nest notice links under path. */
+  path?: string;
+};
+
+function isNoticeLikeRow(n: NewsRow, headline: string, url?: string): boolean {
+  const sub = String(n.news_sub_type ?? n.news_type ?? "").toLowerCase();
+  if (
+    sub.includes("notice") ||
+    sub === "2" ||
+    sub.includes("公告") ||
+    sub.includes("filing")
+  ) {
+    return true;
+  }
+  const blob = `${headline} ${url ?? ""} ${n.path ?? ""}`;
+  return /\/notice\/|notice|公告|filing|8-K|10-K|10-Q|SEC|招股|年报|中报|季报/i.test(
+    blob,
+  );
+}
+
+type MappedFutuNews = {
+  headline: string;
+  url?: string;
+  datetime: number;
+  image?: string;
+  source: "futu";
 };
 
 function newsRowsOf(data: unknown): NewsRow[] {
@@ -191,21 +229,60 @@ function newsRowsOf(data: unknown): NewsRow[] {
   return [];
 }
 
+function parseFutuNewsTime(raw: number | string | undefined): number {
+  if (raw == null || raw === "") return Math.floor(Date.now() / 1000);
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return raw > 1e12 ? Math.floor(raw / 1000) : raw;
+  }
+  const asNum = Number(raw);
+  if (Number.isFinite(asNum) && asNum > 0) {
+    return asNum > 1e12 ? Math.floor(asNum / 1000) : asNum;
+  }
+  const ms = Date.parse(String(raw));
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : Math.floor(Date.now() / 1000);
+}
+
+function mapFutuNewsRows(
+  data: unknown,
+  limit: number,
+  preferNotice = false,
+): MappedFutuNews[] {
+  const rows = newsRowsOf(data);
+  const mapped = rows
+    .map((n) => {
+      const headline = stripHtml(n.title || n.headline || "");
+      if (!headline) return null;
+      const url = n.url || undefined;
+      return {
+        headline,
+        url,
+        datetime: parseFutuNewsTime(n.publish_time ?? n.published_at),
+        image: n.img_url || n.image || undefined,
+        source: "futu" as const,
+        _notice: isNoticeLikeRow(n, headline, url),
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x != null);
+
+  // Announcements must never fall back to general news when no notice rows match.
+  const preferred = preferNotice
+    ? mapped.filter((r) => r._notice)
+    : mapped;
+
+  return preferred.slice(0, limit).map(({ _notice: _, ...rest }) => rest);
+}
+
+/**
+ * Prefer by-security; fall back to keyword search.
+ * newsType 1 = company news, 2 = notices/announcements (OpenD NewsSubType).
+ */
 async function fetchFutuFindNews(
   symbol: string,
   assetType: AssetType,
   newsType: 1 | 2,
   locale?: string,
   limit = 30,
-): Promise<
-  {
-    headline: string;
-    url?: string;
-    datetime: number;
-    image?: string;
-    source: "futu";
-  }[]
-> {
+): Promise<MappedFutuNews[]> {
   if (!isFutuConfigured()) return [];
   if (assetType !== "stock" && assetType !== "hk") return [];
 
@@ -213,35 +290,106 @@ async function fetchFutuFindNews(
   const code = toFutuSymbol(normalized, assetType);
   const q = searchKeyword(code, assetType);
   const lang = localeToFutuLang(locale);
-  const key = `futu:find-news:${newsType}:${normalized}:${lang ?? ""}:${limit}`;
+  const pageSize = Math.min(50, Math.max(1, limit));
+  // v3: announcements no longer fall back to untyped / general news rows.
+  const key = `futu:news-v3:${newsType}:${normalized}:${lang ?? ""}:${pageSize}`;
+
+  // REST may accept string enums or legacy numeric sub-types.
+  const typeLabel = newsType === 2 ? "Notice" : "News";
+  const typeAlt = newsType === 2 ? "NOTICE" : "NEWS";
 
   return softFutu(
     () =>
       cachedFetch(key, 300_000, async () => {
-        const { data } = await futuRequest<unknown>("GET", "/api/v1.0/quote/find-news", {
-          query: {
-            symbol: q,
-            size: Math.min(50, Math.max(1, limit)),
-            news_type: newsType,
-            sort_type: 2,
+        const attempts: Array<Record<string, string | number | undefined>> = [
+          {
+            code,
+            page_size: pageSize,
+            news_type: typeLabel,
             ...(lang ? { lang } : {}),
           },
-        });
-        return newsRowsOf(data)
-          .map((n) => {
-            const headline = stripHtml(n.title || "");
-            if (!headline) return null;
-            const ts = Number(n.publish_time ?? 0);
-            return {
-              headline,
-              url: n.url || undefined,
-              datetime: ts > 1e12 ? Math.floor(ts / 1000) : ts || Math.floor(Date.now() / 1000),
-              image: n.img_url || undefined,
-              source: "futu" as const,
-            };
-          })
-          .filter((x): x is NonNullable<typeof x> => x != null)
-          .slice(0, limit);
+          {
+            code,
+            page_size: pageSize,
+            news_sub_type: newsType,
+            ...(lang ? { lang } : {}),
+          },
+          {
+            code,
+            page_size: pageSize,
+            news_type: typeAlt,
+            ...(lang ? { lang } : {}),
+          },
+        ];
+        // Untyped list only for company news — never for announcements.
+        if (newsType === 1) {
+          attempts.push({
+            code,
+            page_size: pageSize,
+            ...(lang ? { lang } : {}),
+          });
+        }
+
+        for (const query of attempts) {
+          try {
+            const { data } = await futuRequest<unknown>(
+              "GET",
+              "/api/v1.0/news/by-security",
+              { query },
+            );
+            const mapped = mapFutuNewsRows(data, pageSize, newsType === 2);
+            if (mapped.length > 0) return mapped;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            // Keep trying other param shapes; only log non -10.
+            if (!msg.includes("-10") && !msg.includes("404")) {
+              console.warn("[futu-content] by-security:", msg.slice(0, 160));
+            }
+          }
+        }
+
+        // Keyword search fallback (same NewsSubType semantics as OpenD).
+        const searchAttempts: Array<Record<string, string | number | undefined>> =
+          [
+            {
+              keyword: q,
+              page_size: pageSize,
+              news_sub_type: newsType,
+              ...(lang ? { lang } : {}),
+            },
+            {
+              keyword: code,
+              page_size: pageSize,
+              news_type: typeLabel,
+              ...(lang ? { lang } : {}),
+            },
+          ];
+        if (newsType === 1) {
+          searchAttempts.push({
+            keyword: q,
+            page_size: pageSize,
+            ...(lang ? { lang } : {}),
+          });
+        }
+
+        for (const query of searchAttempts) {
+          try {
+            const { data } = await futuRequest<unknown>(
+              "GET",
+              "/api/v1.0/news/search",
+              { query },
+            );
+            const mapped = mapFutuNewsRows(data, pageSize, newsType === 2);
+            if (mapped.length > 0) return mapped;
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (!msg.includes("-10") && !msg.includes("404")) {
+              console.warn("[futu-content] news/search:", msg.slice(0, 160));
+            }
+          }
+        }
+
+        return [];
       }),
     [],
   );

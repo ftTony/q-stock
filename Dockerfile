@@ -63,20 +63,24 @@ FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
+# Debian --system users default HOME=/nonexistent; Longbridge native SDK then
+# fails with EACCES mkdir '/nonexistent' on daily/quote paths.
+RUN addgroup --system --gid 1001 nodejs \
+  && adduser --system --uid 1001 --home /home/nextjs nextjs \
+  && mkdir -p /home/nextjs /app/.next/cache /app/.longbridge \
+  && chown -R nextjs:nodejs /home/nextjs /app/.next/cache /app/.longbridge
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-# ISR cache (symbol pages revalidate every 300s). Kept as a named volume in
-# compose so a restart does not throw away every rendered page.
-RUN mkdir -p /app/.next/cache && chown nextjs:nodejs /app/.next/cache
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+ENV HOME=/home/nextjs
+ENV LONGBRIDGE_DATA_DIR=/app/.longbridge
 # Flat standalone layout: .next/standalone/server.js is copied to /app/server.js
 # by the COPY above. public/ is layered in full right before this point (the
 # COPY order matters — public must come after standalone so offline.html,
@@ -89,6 +93,10 @@ CMD ["node", "server.js"]
 FROM base AS worker
 WORKDIR /app
 ENV NODE_ENV=production
+# Worker may call Longbridge; keep a real HOME even when running as root.
+ENV HOME=/root
+ENV LONGBRIDGE_DATA_DIR=/app/.longbridge
+RUN mkdir -p /app/.longbridge
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY package.json ./

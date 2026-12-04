@@ -324,55 +324,71 @@ export async function futuRequest<T>(
       ? `${FUTU_HOST}${requestPath}?${queryString}`
       : `${FUTU_HOST}${requestPath}`;
 
-  const headers = await buildAuthHeaders(
-    method,
-    requestPath,
-    queryString,
-    bodyStr,
-  );
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: bodyStr,
-    signal: AbortSignal.timeout(20_000),
-    cache: "no-store",
-  });
+  const once = async (): Promise<FutuRequestResult<T>> => {
+    const headers = await buildAuthHeaders(
+      method,
+      requestPath,
+      queryString,
+      bodyStr,
+    );
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: bodyStr,
+      signal: AbortSignal.timeout(20_000),
+      cache: "no-store",
+    });
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    // Clock skew → resync and surface a clear error for one retry upstream
-    if (res.status === 401 || text.includes("-12006")) {
-      await syncServerTime(true);
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      const skew = res.status === 401 || text.includes("-12006");
+      const err = new MarketDataError(
+        `Futu HTTP ${res.status}: ${text.slice(0, 200)}`,
+        "futu",
+      ) as MarketDataError & { futuSkew?: boolean };
+      err.futuSkew = skew;
+      throw err;
     }
-    throw new MarketDataError(
-      `Futu HTTP ${res.status}: ${text.slice(0, 200)}`,
-      "futu",
-    );
-  }
 
-  const json = (await res.json()) as FutuEnvelope<T> & {
-    data?: T & { next_time?: number };
+    const json = (await res.json()) as FutuEnvelope<T> & {
+      data?: T & { next_time?: number };
+    };
+    const ret = json.ret_code ?? json.code;
+    if (ret != null && ret !== 0) {
+      const skew = ret === -12006;
+      const err = new MarketDataError(
+        `Futu ${ret}: ${json.ret_msg || json.message || "request failed"}`,
+        "futu",
+      ) as MarketDataError & { futuSkew?: boolean };
+      err.futuSkew = skew;
+      throw err;
+    }
+    if (json.data === undefined) {
+      throw new MarketDataError("Futu empty response", "futu");
+    }
+
+    const nextTime =
+      Number(json.data?.next_time ?? json.extra?.next_time ?? 0) || undefined;
+
+    return {
+      data: json.data,
+      nextTime,
+      hasMore: json.pagination?.has_more,
+      nextKey: json.pagination?.next_key,
+      total: json.pagination?.total,
+    };
   };
-  const ret = json.ret_code ?? json.code;
-  if (ret != null && ret !== 0) {
-    if (ret === -12006) await syncServerTime(true);
-    throw new MarketDataError(
-      `Futu ${ret}: ${json.ret_msg || json.message || "request failed"}`,
-      "futu",
-    );
-  }
-  if (json.data === undefined) {
-    throw new MarketDataError("Futu empty response", "futu");
-  }
 
-  const nextTime =
-    Number(json.data?.next_time ?? json.extra?.next_time ?? 0) || undefined;
-
-  return {
-    data: json.data,
-    nextTime,
-    hasMore: json.pagination?.has_more,
-    nextKey: json.pagination?.next_key,
-    total: json.pagination?.total,
-  };
+  try {
+    return await once();
+  } catch (err) {
+    const skew =
+      err instanceof Error &&
+      "futuSkew" in err &&
+      Boolean((err as { futuSkew?: boolean }).futuSkew);
+    if (!skew) throw err;
+    // Clock skew / stale sign: resync once then retry.
+    await syncServerTime(true);
+    return once();
+  }
 }

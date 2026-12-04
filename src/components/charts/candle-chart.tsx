@@ -142,7 +142,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       indicatorsLabel,
       showFloatingIndicators = true,
       showFloatingChrome = true,
-      showDrawingTools = true,
+      /** False forces hide (desk / multi-chart). True/omit follows settings. */
+      showDrawingTools: showDrawingToolsProp = true,
       resetKey,
       resolution = "D",
       symbol = "",
@@ -162,6 +163,9 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     ref,
   ) {
   const chartType = resolveCandleType(chartSettings, resolution);
+  /** Prop allows strip; settings gate visibility (default off). */
+  const showDrawingTools =
+    showDrawingToolsProp && chartSettings.showDrawingTools;
   /** Heikin rewrites OHLCV — toggling it must reload bars, not only setStyles. */
   const dataShapeKey = chartType === "heikin" ? "heikin" : "raw";
   const shellRef = useRef<HTMLDivElement>(null);
@@ -186,6 +190,9 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   chartTypeRef.current = chartType;
   const showDrawingToolsRef = useRef(showDrawingTools);
   showDrawingToolsRef.current = showDrawingTools;
+  useEffect(() => {
+    if (!showDrawingTools) setDrawingTool("none");
+  }, [showDrawingTools]);
   const [liveSession, setLiveSession] = useState(() =>
     isAssetSessionOpen(assetType),
   );

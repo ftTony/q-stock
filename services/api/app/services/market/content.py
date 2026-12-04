@@ -190,16 +190,25 @@ def _map_finnhub_company_profile(fh: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def resolve_company(symbol: str, asset_type: str, locale: str | None = None) -> dict[str, Any]:
-    _ = locale
-    empty: dict[str, Any] = {"profile": None, "officers": [], "source": None, "degraded": True}
-    if asset_type == "crypto":
-        return empty
-    if not is_provider_enabled("finnhub"):
-        return empty
+def _profile_present(profile: dict[str, Any] | None, officers: list) -> bool:
+    if profile and (profile.get("name") or profile.get("brief") or profile.get("ticker")):
+        return True
+    return len(officers) > 0
+
+
+async def _fill_logo_from_finnhub(
+    profile: dict[str, Any] | None,
+    symbol: str,
+    asset_type: str,
+) -> dict[str, Any] | None:
+    """US Finnhub logo only — never overwrite broker name/brief."""
+    if not profile or (profile.get("logo") or "").strip():
+        return profile
+    if asset_type != "stock" or not is_provider_enabled("finnhub"):
+        return profile
     key = get_settings().finnhub_api_key.strip()
     if not key:
-        return empty
+        return profile
     try:
         async with httpx.AsyncClient(trust_env=False, timeout=8.0) as client:
             res = await client.get(
@@ -207,20 +216,75 @@ async def resolve_company(symbol: str, asset_type: str, locale: str | None = Non
                 params={"symbol": symbol.upper(), "token": key},
             )
             res.raise_for_status()
-            raw = res.json() or None
-        if not raw or not raw.get("name"):
-            return empty
-        profile = _map_finnhub_company_profile(raw)
-        return {
-            "profile": profile,
-            "officers": [],
-            "source": "finnhub",
-            "degraded": False,
-        }
+            raw = res.json() or {}
+        logo = (raw.get("logo") or "").strip()
+        if logo:
+            return {**profile, "logo": logo}
     except Exception as exc:  # noqa: BLE001
-        log.warning("[company] %s", exc)
-        empty["error"] = str(exc)
+        log.warning("[company] finnhub logo fill: %s", exc)
+    return profile
+
+
+async def resolve_company(
+    symbol: str,
+    asset_type: str,
+    locale: str | None = None,
+    *,
+    store: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    empty: dict[str, Any] = {"profile": None, "officers": [], "source": None, "degraded": True}
+    if asset_type == "crypto":
         return empty
+    sym = symbol.upper()
+
+    if asset_type in {"stock", "hk", "cn"} and is_provider_enabled("futu"):
+        try:
+            from app.services.market.futu_content import (
+                get_futu_company,
+                get_futu_executives,
+            )
+
+            profile, officers = await asyncio.gather(
+                get_futu_company(sym, asset_type, store=store),
+                get_futu_executives(sym, asset_type, store=store),
+            )
+            if _profile_present(profile, officers):
+                return {
+                    "profile": await _fill_logo_from_finnhub(profile, sym, asset_type),
+                    "officers": officers,
+                    "source": "futu",
+                    "degraded": False,
+                }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[company] futu: %s", exc)
+
+    if asset_type == "stock" and is_provider_enabled("finnhub"):
+        key = get_settings().finnhub_api_key.strip()
+        if not key:
+            return empty
+        try:
+            async with httpx.AsyncClient(trust_env=False, timeout=8.0) as client:
+                res = await client.get(
+                    "https://finnhub.io/api/v1/stock/profile2",
+                    params={"symbol": sym, "token": key},
+                )
+                res.raise_for_status()
+                raw = res.json() or None
+            if not raw or not raw.get("name"):
+                return empty
+            profile = _map_finnhub_company_profile(raw)
+            return {
+                "profile": profile,
+                "officers": [],
+                "source": "finnhub",
+                "degraded": False,
+            }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[company] %s", exc)
+            empty["error"] = str(exc)
+            return empty
+    _ = locale
+    return empty
 
 
 async def resolve_news(
@@ -229,9 +293,23 @@ async def resolve_news(
     *,
     limit: int = 40,
     locale: str | None = None,
+    store: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    _ = locale
     n = min(60, max(1, limit))
+    if symbol and asset_type in {"stock", "hk"} and is_provider_enabled("futu"):
+        try:
+            from app.services.market.futu_content import get_futu_news
+
+            rows = await get_futu_news(symbol, asset_type, locale, store=store)
+            if rows:
+                return {
+                    "news": rows[:n],
+                    "source": "futu",
+                    "degraded": False,
+                }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[news] futu: %s", exc)
+
     key = get_settings().finnhub_api_key.strip()
     if not key or not is_provider_enabled("finnhub"):
         return {"news": [], "source": None, "degraded": True}
@@ -280,11 +358,55 @@ async def resolve_press(
     *,
     limit: int = 40,
     locale: str | None = None,
+    store: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    _ = locale
     n = min(60, max(1, limit))
     if asset_type == "crypto":
         return {"press": [], "degraded": True, "source": None}
+    if asset_type in {"stock", "hk"} and is_provider_enabled("futu"):
+        try:
+            from app.services.market.futu_content import get_futu_press
+
+            rows = await get_futu_press(symbol, asset_type, locale, store=store)
+            if rows:
+                return {
+                    "press": rows[:n],
+                    "source": "futu",
+                    "degraded": False,
+                }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[press] futu: %s", exc)
+
+    if asset_type == "stock" and is_provider_enabled("finnhub"):
+        key = get_settings().finnhub_api_key.strip()
+        if key:
+            try:
+                async with httpx.AsyncClient(trust_env=False, timeout=8.0) as client:
+                    res = await client.get(
+                        "https://finnhub.io/api/v1/press-releases",
+                        params={"symbol": symbol.upper(), "token": key},
+                    )
+                    if res.is_success:
+                        data = res.json() or {}
+                        major = data.get("majorDevelopment") or []
+                        press = []
+                        for item in major[:n]:
+                            press.append(
+                                {
+                                    "headline": item.get("headline"),
+                                    "datetime": item.get("datetime"),
+                                    "url": item.get("url"),
+                                    "description": item.get("description"),
+                                    "source": "finnhub",
+                                }
+                            )
+                        return {
+                            "press": press,
+                            "source": "finnhub" if press else None,
+                            "degraded": len(press) == 0,
+                        }
+            except Exception as exc:  # noqa: BLE001
+                log.warning("[press] finnhub: %s", exc)
     return {"press": [], "source": None, "degraded": True, "limit": n}
 
 

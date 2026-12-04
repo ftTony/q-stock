@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import type { AssetType } from "@/lib/types";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
-import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-panel";
+import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import type { MobileSegment } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
 

@@ -155,32 +155,34 @@ const fmtDate = (timeMs: number): string => {
 export function corporateEventsToMarkers(
   events: CorporateEvent[],
   bars: Array<{ time: number }>,
-  labels: { split: string; reverseSplit: string; exDividend: string },
-  zh: boolean,
+  labels: {
+    split: string;
+    reverseSplit: string;
+    exDividend: string;
+    /** ICU-ready formatter — pass ratio as `{n}`. */
+    formatSplitDetail: (n: string) => string;
+    formatReverseSplitDetail: (n: string) => string;
+  },
 ): ChartCorporateMarker[] {
   const out: Array<Omit<ChartCorporateMarker, "timeMs"> & { rawTimeMs: number }> = [];
   for (const ev of events) {
     const dateText = fmtDate(ev.time * 1000);
     let actionText: string;
     if (ev.detail) {
-      // Futu gives the exact wording (e.g. "1股拆为10股", "1股派股息0.01USD").
+      // Provider copy (Futu desc_sc / desc_en) — already locale-picked upstream.
       actionText = ev.detail;
     } else if (ev.kind === "split" || ev.kind === "reverseSplit") {
       const n = fmtFactor(ev.kind === "split" ? ev.factor : 1 / ev.factor);
-      // Futu's phrasing: 1股拆为10股 / 10股合为1股.
-      actionText = zh
-        ? ev.kind === "split"
-          ? `1股拆为${n}股`
-          : `${n}股合为1股`
-        : ev.kind === "split"
-          ? `1 share split into ${n}`
-          : `${n} shares merged into 1`;
+      actionText =
+        ev.kind === "split"
+          ? labels.formatSplitDetail(n)
+          : labels.formatReverseSplitDetail(n);
     } else {
       const pct = Math.round((ev.factor - 1) * 1000) / 10;
       actionText =
-        zh || !(pct > 0)
-          ? labels.exDividend
-          : `${labels.exDividend} ${pct.toFixed(1)}%`;
+        pct > 0
+          ? `${labels.exDividend} ${pct.toFixed(1)}%`
+          : labels.exDividend;
     }
     out.push({
       id: `ev-${ev.time}-${ev.kind}`,

@@ -138,6 +138,7 @@ async def candles(
 async def corporate_events(
     symbol: str = Query(...),
     assetType: str | None = None,
+    locale: str | None = None,
     db: AsyncSession = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ) -> dict:
@@ -150,7 +151,14 @@ async def corporate_events(
         store = await market_store_for_user(db, user)
         now = int(time.time())
         frm = now - 40 * 365 * 24 * 3600  # full history (markers capped in UI)
-        events = await get_corporate_events(symbol, asset_type, frm, now, store=store)
+        events = await get_corporate_events(
+            symbol,
+            asset_type,
+            frm,
+            now,
+            locale=locale or "en",
+            store=store,
+        )
         return {"events": events}
     except Exception as exc:  # noqa: BLE001
         log.warning("[corporate-events] failed: %s", exc)

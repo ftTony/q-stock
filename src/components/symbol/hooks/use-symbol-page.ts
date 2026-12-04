@@ -23,10 +23,15 @@ import {
   useWatchlist,
 } from "@/hooks/query/use-watchlist";
 import {
+  DEFAULT_INDICATOR_FLAGS,
   readChartUiSettings,
   writeChartUiSettings,
   type ChartPriceAdjust,
 } from "@/components/charts/candle-chart-settings";
+import {
+  notifyChartSettingsChanged,
+  subscribeChartSettingsChanged,
+} from "@/components/settings/settings-chart-form";
 import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import type {
@@ -73,13 +78,23 @@ export function useSymbolPage(
   const { data: session } = useSession();
 
   const [resolution, setResolution] = useState<CandleResolution>("D");
-  const [flags, setFlags] = useState<IndicatorFlags>({
-    ma: true,
-    ema: false,
-    boll: false,
-    rsi: false,
-    macd: false,
-  });
+  const [flags, setFlagsState] = useState<IndicatorFlags>(
+    () => readChartUiSettings().indicators ?? { ...DEFAULT_INDICATOR_FLAGS },
+  );
+  const setFlags = useCallback(
+    (next: IndicatorFlags | ((prev: IndicatorFlags) => IndicatorFlags)) => {
+      setFlagsState((prev) => {
+        const resolved = typeof next === "function" ? next(prev) : next;
+        writeChartUiSettings({
+          ...readChartUiSettings(),
+          indicators: resolved,
+        });
+        queueMicrotask(() => notifyChartSettingsChanged());
+        return resolved;
+      });
+    },
+    [],
+  );
   const [includeExtendedHours, setIncludeExtendedHoursState] = useState(
     () => readChartUiSettings().includeExtendedHours,
   );
@@ -98,6 +113,15 @@ export function useSymbolPage(
     writeChartUiSettings({
       ...readChartUiSettings(),
       priceAdjust: next,
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeChartSettingsChanged(() => {
+      const s = readChartUiSettings();
+      setFlagsState(s.indicators);
+      setIncludeExtendedHoursState(s.includeExtendedHours);
+      setPriceAdjustState(s.priceAdjust);
     });
   }, []);
   const candles = useSymbolCandles(symbol, assetType, resolution, {

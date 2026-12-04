@@ -22,17 +22,13 @@ import type {
 import { markPrice } from "@/lib/market/extended-hours";
 import { localizedNameFromQuote } from "@/lib/market-names";
 import type { AssetType } from "@/lib/types";
+import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
+import {
+  stackBottomTabsForAsset,
+  type StackBottomTab,
+} from "@/components/symbol/page/symbol-stack-bottom-tabs";
 
-export type StackBottomTab =
-  | "news"
-  | "constituents"
-  | "press"
-  | "trade"
-  | "ai"
-  | "comments"
-  | "derivatives"
-  | "earnings"
-  | "profile";
+export type { StackBottomTab };
 
 /** Soft keep-alive candidates (heavy remount cost). Cap via LRU. */
 const SOFT_KEEP: ReadonlySet<StackBottomTab> = new Set([
@@ -80,53 +76,6 @@ type Props = {
   company: CompanyProfile | null;
   officers: CompanyOfficer[];
 };
-
-const ALL_TABS: {
-  id: StackBottomTab;
-  labelKey:
-    | "tabNews"
-    | "tabConstituents"
-    | "tabPress"
-    | "tabTrade"
-    | "tabAi"
-    | "tabComments"
-    | "tabDerivatives"
-    | "tabEarnings"
-    | "tabProfile";
-}[] = [
-  { id: "news", labelKey: "tabNews" },
-  { id: "constituents", labelKey: "tabConstituents" },
-  { id: "press", labelKey: "tabPress" },
-  { id: "trade", labelKey: "tabTrade" },
-  { id: "ai", labelKey: "tabAi" },
-  { id: "comments", labelKey: "tabComments" },
-  { id: "derivatives", labelKey: "tabDerivatives" },
-  { id: "earnings", labelKey: "tabEarnings" },
-  { id: "profile", labelKey: "tabProfile" },
-];
-
-function tabsForAsset(
-  assetType: AssetType,
-  isIndex: boolean,
-): typeof ALL_TABS {
-  if (assetType === "crypto" || isIndex) {
-    return ALL_TABS.filter(
-      (x) =>
-        x.id === "news" ||
-        (isIndex && x.id === "constituents") ||
-        (!isIndex && x.id === "trade") ||
-        x.id === "ai" ||
-        x.id === "comments",
-    );
-  }
-  if (assetType === "cn") {
-    return ALL_TABS.filter((x) => x.id !== "derivatives");
-  }
-  if (assetType === "hk") {
-    return ALL_TABS.filter((x) => x.id !== "press");
-  }
-  return ALL_TABS;
-}
 
 function softKeepId(tab: StackBottomTab): StackBottomTab | null {
   if (tab === "press") return "news";
@@ -190,7 +139,7 @@ export function SymbolStackBottomPanel({
   const bottom = useStackBottomResize();
 
   const items = useMemo(
-    () => tabsForAsset(assetType, isIndex),
+    () => stackBottomTabsForAsset(assetType, isIndex),
     [assetType, isIndex],
   );
   const active = items.some((x) => x.id === tab) ? tab : items[0]?.id ?? "news";
@@ -215,6 +164,12 @@ export function SymbolStackBottomPanel({
     if (bottom.collapsed) bottom.expand();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- expand on tab change only
   }, [active]);
+
+  useEffect(() => {
+    return subscribeSymbolShortcut((cmd) => {
+      if (cmd === "toggleStackBottom") bottom.toggleCollapsed();
+    });
+  }, [bottom.toggleCollapsed]);
 
   const mountNews =
     active === "news" || active === "press" || kept.includes("news");

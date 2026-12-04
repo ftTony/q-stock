@@ -8,7 +8,8 @@ export type RecentSymbol = {
 };
 
 export const RECENT_SYMBOLS_KEY = "qstock.recentSymbols.v1";
-export const RECENT_SYMBOLS_CAP = 8;
+/** Soft cap: enough for desk switching; keeps profile fetches + DOM bounded. */
+export const RECENT_SYMBOLS_CAP = 24;
 
 const ASSET_TYPES: ReadonlySet<string> = new Set([
   "stock",
@@ -76,6 +77,23 @@ export function removeRecentSymbol(
 ): RecentSymbol[] {
   const key = recentIdentityKey(item);
   return list.filter((row) => recentIdentityKey(row) !== key);
+}
+
+/**
+ * Cycle to the previous/next recent tab (wraps). Null when fewer than 2 tabs
+ * or the current identity is not in the list.
+ */
+export function adjacentRecentSymbol(
+  list: readonly RecentSymbol[],
+  current: Pick<RecentSymbol, "symbol" | "assetType">,
+  delta: -1 | 1,
+): RecentSymbol | null {
+  if (list.length < 2) return null;
+  const key = recentIdentityKey(current);
+  const index = list.findIndex((row) => recentIdentityKey(row) === key);
+  if (index < 0) return null;
+  const next = list[(index + delta + list.length) % list.length];
+  return next ?? null;
 }
 
 export function moveRecentSymbolInList(

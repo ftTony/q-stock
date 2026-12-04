@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
@@ -15,10 +16,11 @@ export function useCorporateEvents(
   assetType: AssetType,
   opts?: { enabled?: boolean },
 ) {
+  const locale = useLocale();
   return useQuery({
-    queryKey: queryKeys.symbol.corporateEvents(assetType, symbol),
+    queryKey: queryKeys.symbol.corporateEvents(assetType, symbol, locale),
     queryFn: async () => {
-      const params = new URLSearchParams({ symbol, assetType });
+      const params = new URLSearchParams({ symbol, assetType, locale });
       const data = await fetchJson<{ events?: CorporateEvent[] }>(
         `/api/corporate-events?${params.toString()}`,
       );

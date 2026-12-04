@@ -130,6 +130,15 @@ export function OptionChainBoard({
     setToolOpen(true);
   }, []);
 
+  /** Keyboard / highlight only — do not open the strategy drawer. */
+  const selectSeed = useCallback(
+    (s: { kind: "call" | "put"; strike: number }) => {
+      setSeed(s);
+    },
+    [],
+  );
+
+  /** Click: select + open strategy tool. */
   const pickSeed = useCallback((s: { kind: "call" | "put"; strike: number }) => {
     setSeed(s);
     setToolMounted(true);
@@ -372,6 +381,7 @@ export function OptionChainBoard({
             symbol={symbol}
             seed={seed}
             onPickSeed={pickSeed}
+            onSelectSeed={selectSeed}
             t={t}
           />
         )}

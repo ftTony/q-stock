@@ -33,11 +33,14 @@ function parseDate(value: string | undefined): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
-/** Best-effort description: prefer Simplified Chinese, then TC/EN. */
-function describe(row: RehabRow, zh: boolean): string | undefined {
-  const d = zh
-    ? row.desc_sc || row.desc_tc || row.desc_en
-    : row.desc_en || row.desc_sc || row.desc_tc;
+/** Pick Futu rehab copy for the active locale (SC / TC / EN). */
+function describe(row: RehabRow, locale: string): string | undefined {
+  const loc = locale.toLowerCase();
+  const d = loc.startsWith("zh-tw") || loc.startsWith("zh-hk")
+    ? row.desc_tc || row.desc_sc || row.desc_en
+    : loc.startsWith("zh")
+      ? row.desc_sc || row.desc_tc || row.desc_en
+      : row.desc_en || row.desc_sc || row.desc_tc;
   return d?.trim() || undefined;
 }
 
@@ -50,6 +53,7 @@ export async function futuCorporateEvents(
   assetType: AssetType,
   from: number,
   to: number,
+  locale = "en",
 ): Promise<CorporateEvent[]> {
   if (!isFutuConfigured()) return [];
   const code = toFutuSymbol(normalizeSymbol(symbol, assetType), assetType);
@@ -59,7 +63,6 @@ export async function futuCorporateEvents(
       `/api/v1.0/quote/${encodeURIComponent(code)}/corporate-actions/rehab`,
       { query: { divi_mode: "include_divi" } },
     );
-    const zh = true; // Futu's Simplified description matches the reference chart.
     const out: CorporateEvent[] = [];
     for (const row of res.data?.rehabs ?? []) {
       const time = parseDate(row.ex_div_date);
@@ -76,7 +79,7 @@ export async function futuCorporateEvents(
         const base = Number(row.split_base);
         const ert = Number(row.split_ert);
         const ratio = base > 0 && ert > 0 ? ert / base : 1;
-        // SPLIT: 1股拆为N股 (price ÷ N) → factor = N ; JOIN: reverse.
+        // SPLIT: 1 → N (price ÷ N) → factor = N ; JOIN: reverse.
         kind = isSplit ? "split" : "reverseSplit";
         factor = isSplit ? ratio : 1 / (ratio || 1);
       } else {
@@ -86,7 +89,7 @@ export async function futuCorporateEvents(
         factor = 1;
         void cash;
       }
-      out.push({ time, kind, factor, detail: describe(row, zh) });
+      out.push({ time, kind, factor, detail: describe(row, locale) });
     }
     return out.sort((a, b) => a.time - b.time);
   } catch {

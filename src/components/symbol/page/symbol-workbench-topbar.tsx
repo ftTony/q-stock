@@ -7,6 +7,7 @@ import { TopBarActions } from "@/components/layout/topbar-actions";
 import { GlobalSymbolSearch } from "@/components/layout/global-symbol-search";
 import { MarketCredentialsPrompt } from "@/components/settings/market-credentials-prompt";
 import { SymbolRecentTabs } from "@/components/symbol/page/symbol-recent-tabs";
+import { SymbolWorkbenchCapabilityStrip } from "@/components/symbol/page/symbol-workbench-capability-strip";
 import { IconWatchlistExpand } from "@/components/symbol/watchlist/watchlist-toggle-icons";
 import { useMarketCredsPromptVisible } from "@/hooks/use-market-creds-prompt-visible";
 import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
@@ -65,7 +66,10 @@ export function SymbolWorkbenchTopbar({
         setSettingsTab("shortcuts");
         setLayoutOpen(true);
       }
-      if (cmd === "openChartWorkbenchSettings") {
+      if (
+        cmd === "openChartWorkbenchSettings" ||
+        cmd === "chartSettings"
+      ) {
         setSettingsTab("chart");
         setLayoutOpen(true);
       }
@@ -111,6 +115,14 @@ export function SymbolWorkbenchTopbar({
           ) : null}
         </div>
         <div className="relative z-10 flex shrink-0 items-center self-center gap-1.5 bg-[var(--aw-canvas)] pl-1.5">
+          <SymbolWorkbenchCapabilityStrip
+            layoutMode={layoutPrefs.layoutMode}
+            onLayoutModeChange={onLayoutModeChange}
+            onOpenShortcuts={() => {
+              setSettingsTab("shortcuts");
+              setLayoutOpen(true);
+            }}
+          />
           <GlobalSymbolSearch />
           <button
             type="button"

@@ -134,6 +134,46 @@ async def indices(
     return await content_svc.resolve_indices(_parse_asset(assetType), store=store)
 
 
+@router.get("/indices/constituents")
+async def indices_constituents(
+    symbol: str = Query(...),
+    assetType: str | None = None,
+    nextKey: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+) -> dict:
+    """Index constituents page (Futu plate/screen + snapshot). Soft-empty on failure."""
+    from app.services.market.futu_constituents import (
+        get_futu_constituents_page,
+        peek_cached_constituents_page,
+    )
+
+    asset_type = _parse_asset(assetType)
+    sym = (symbol or "").strip()
+    if not sym:
+        raise AppError("Missing symbol", code="VALIDATION_ERROR", status_code=400)
+    store = await market_store_for_user(db, user)
+    try:
+        page = await get_futu_constituents_page(
+            sym, asset_type, nextKey, store=store
+        )
+        return page
+    except Exception as exc:  # noqa: BLE001
+        if not (nextKey or "").strip():
+            stale = await peek_cached_constituents_page(sym, asset_type)
+            if stale and stale.get("constituents"):
+                return {**stale, "degraded": True, "error": str(exc)}
+        return {
+            "constituents": [],
+            "total": 0,
+            "nextKey": None,
+            "hasMore": False,
+            "source": "futu",
+            "degraded": True,
+            "error": str(exc),
+        }
+
+
 @router.get("/ipo")
 async def ipo(
     assetType: str | None = None,
@@ -161,10 +201,12 @@ async def company(
     symbol: str = Query(...),
     assetType: str | None = None,
     locale: str | None = None,
-    _user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> dict:
+    store = await market_store_for_user(db, user)
     return await content_svc.resolve_company(
-        symbol, _parse_asset(assetType), locale=locale
+        symbol, _parse_asset(assetType), locale=locale, store=store
     )
 
 
@@ -174,10 +216,12 @@ async def news(
     assetType: str | None = None,
     locale: str | None = None,
     limit: int = Query(default=40, ge=1, le=60),
-    _user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> dict:
+    store = await market_store_for_user(db, user)
     return await content_svc.resolve_news(
-        symbol, _parse_asset(assetType), limit=limit, locale=locale
+        symbol, _parse_asset(assetType), limit=limit, locale=locale, store=store
     )
 
 
@@ -187,10 +231,12 @@ async def press(
     assetType: str | None = None,
     locale: str | None = None,
     limit: int = Query(default=40, ge=1, le=60),
-    _user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> dict:
+    store = await market_store_for_user(db, user)
     return await content_svc.resolve_press(
-        symbol, _parse_asset(assetType), limit=limit, locale=locale
+        symbol, _parse_asset(assetType), limit=limit, locale=locale, store=store
     )
 
 

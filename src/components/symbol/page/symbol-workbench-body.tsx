@@ -10,12 +10,11 @@ import {
 } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolH5BelowSlot } from "@/components/symbol/page/symbol-h5-below-slot";
 import { SymbolWorkbenchTopbar } from "@/components/symbol/page/symbol-workbench-topbar";
-import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-panel";
+import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import { SymbolPageTabs } from "@/components/symbol/page/symbol-page-tabs";
 import { SymbolNavPendingOverlay } from "@/components/symbol/page/symbol-nav-pending";
 import { SymbolQuoteBar } from "@/components/symbol/quote/symbol-quote-bar";
 import { SymbolMobileQuickActions } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
-import { SymbolChartToolbarHostProvider } from "@/components/symbol/chart/symbol-chart-toolbar-host";
 import { SymbolDesktopRailSkeleton } from "@/components/symbol/rail/symbol-desktop-rail-skeleton";
 import type { SymbolLayoutPrefs, LayoutModuleKey, LayoutMode } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
@@ -211,38 +210,35 @@ export function SymbolWorkbenchBody({
             isDesktop ? () => setWatchOpen(true) : undefined
           }
         />
-        {/* Always mount HostProvider + single MainGrid so side↔stack does not remount CandleChart. */}
-        <SymbolChartToolbarHostProvider>
-          <SymbolWorkbenchMainGrid
-            symbol={symbol}
-            assetType={assetType}
-            isIndex={isIndex}
-            isDesktop={isDesktop}
-            isStack={isStack}
-            layoutPrefs={layoutPrefs}
-            s={s}
-            p={p}
-            rail={rail}
-            setRailOpen={setRailOpen}
-            panelTab={panelTab}
-            desktopQuoteTabs={desktopQuoteTabs}
-            mobileMoreTabs={mobileMoreTabs}
-            chartSlot={chartSlot}
-            marketCap={marketCap}
-            stackKey={stackKey}
-            newsFeedTab={newsFeedTab}
-            openOrderTicket={openOrderTicket}
-            openPlan={openPlan}
-            onSideSelect={onSideSelect}
-            onToggleWatchlist={onToggleWatchlist}
-            aboutLabel={aboutLabel}
-            onOpenAbout={onOpenAbout}
-            stackBelow={stackBelow}
-            embedChartToolbar={isStack}
-            railReady={railReady}
-            sideIconsReady={sideIconsReady}
-          />
-        </SymbolChartToolbarHostProvider>
+        {/* Single MainGrid so side↔stack does not remount CandleChart. */}
+        <SymbolWorkbenchMainGrid
+          symbol={symbol}
+          assetType={assetType}
+          isIndex={isIndex}
+          isDesktop={isDesktop}
+          isStack={isStack}
+          layoutPrefs={layoutPrefs}
+          s={s}
+          p={p}
+          rail={rail}
+          setRailOpen={setRailOpen}
+          panelTab={panelTab}
+          desktopQuoteTabs={desktopQuoteTabs}
+          mobileMoreTabs={mobileMoreTabs}
+          chartSlot={chartSlot}
+          marketCap={marketCap}
+          stackKey={stackKey}
+          newsFeedTab={newsFeedTab}
+          openOrderTicket={openOrderTicket}
+          openPlan={openPlan}
+          onSideSelect={onSideSelect}
+          onToggleWatchlist={onToggleWatchlist}
+          aboutLabel={aboutLabel}
+          onOpenAbout={onOpenAbout}
+          stackBelow={stackBelow}
+          railReady={railReady}
+          sideIconsReady={sideIconsReady}
+        />
       </div>
     </div>
   );
@@ -273,7 +269,6 @@ type MainGridProps = {
   aboutLabel: string;
   onOpenAbout: () => void;
   stackBelow: ReactNode;
-  embedChartToolbar: boolean;
   railReady: boolean;
   sideIconsReady: boolean;
 };
@@ -301,13 +296,13 @@ function SymbolWorkbenchMainGrid({
   aboutLabel,
   onOpenAbout,
   stackBelow,
-  embedChartToolbar,
   railReady,
   sideIconsReady,
 }: MainGridProps) {
   const tTrading = useTranslations("trading");
   // H5 rhythm: tabs → quote stats → chart → below-chart panes (Futu-style).
-  // Desktop keeps the untouched quote-bar-tabs + rail layout.
+  // Desktop side: quote bar hosts Chart/Derivatives/Fundamentals.
+  // Desktop stack: those tabs live in the bottom strip; quote stays slim.
   const h5AboveSlot = !isDesktop ? (
     <SymbolMobileQuickActions
       segment={p.mobileSegment}
@@ -315,6 +310,7 @@ function SymbolWorkbenchMainGrid({
       onSelectSegment={p.onMobileSegment}
     />
   ) : null;
+  const showQuoteTabs = isDesktop && !isStack;
   return (
     <>
         <div className="shrink-0">
@@ -325,10 +321,10 @@ function SymbolWorkbenchMainGrid({
             onOpenPlan={openPlan}
             onOpenTrade={isIndex ? undefined : openOrderTicket}
             tradeButtonLabel={tTrading("deskOpenTicket")}
-            tabs={isDesktop && !embedChartToolbar ? desktopQuoteTabs : undefined}
-            tab={isDesktop && !embedChartToolbar ? panelTab : undefined}
+            tabs={showQuoteTabs ? desktopQuoteTabs : undefined}
+            tab={showQuoteTabs ? panelTab : undefined}
             onTabChange={
-              isDesktop && !embedChartToolbar
+              showQuoteTabs
                 ? (id) => {
                     p.setAiOpen(false);
                     p.setMobilePlanOpen(false);
@@ -343,7 +339,7 @@ function SymbolWorkbenchMainGrid({
             }
             aboutLabel={aboutLabel}
             onOpenAbout={onOpenAbout}
-            embedChartToolbar={embedChartToolbar}
+            showInlineStats={isDesktop && isStack}
           />
         </div>
 

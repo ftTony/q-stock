@@ -4,11 +4,9 @@ Parity with TS lib/market/corporate-events.ts + providers/futu-corporate.ts.
 Decorative data: any provider failure degrades to fewer markers, never an error.
 
 Sources (in priority order):
-- Futu `corporate-actions/rehab` — full history with the exact payout wording
-  shown by Futu's own chart tooltip (US/HK/CN equities).
+- Futu `corporate-actions/rehab` — full history with locale-aware payout wording.
 - Finnhub `/stock/split` (US stocks).
-- Derivation from unadjusted vs forward-adjusted daily candles (ratio jumps at
-  each ex-rights/ex-dividend date) for CN/HK equities.
+- Derivation from unadjusted vs forward-adjusted daily candles (paged).
 """
 
 from __future__ import annotations
@@ -32,8 +30,11 @@ from app.services.market.symbols import normalize_symbol, to_futu_symbol
 log = logging.getLogger(__name__)
 
 RATIO_JUMP_EPSILON = 0.005
-DERIVE_WINDOW_DAYS = 3 * 365
-CACHE_TTL = 6 * 3600
+DERIVE_WINDOW_DAYS = 5 * 365
+CANDLE_PAGE_DAYS = 300
+DAY = 86400
+CACHE_TTL_HIT = 6 * 3600
+CACHE_TTL_EMPTY = 5 * 60
 
 
 def _utc_day_start_sec(ms: int) -> int:
@@ -52,12 +53,27 @@ def _parse_rehab_date(value: str | None) -> int | None:
     )
 
 
-def _describe(row: dict[str, Any]) -> str | None:
-    for key in ("desc_sc", "desc_tc", "desc_en"):
+def _describe(row: dict[str, Any], locale: str) -> str | None:
+    loc = (locale or "en").lower()
+    if loc.startswith("zh-tw") or loc.startswith("zh-hk"):
+        keys = ("desc_tc", "desc_sc", "desc_en")
+    elif loc.startswith("zh"):
+        keys = ("desc_sc", "desc_tc", "desc_en")
+    else:
+        keys = ("desc_en", "desc_sc", "desc_tc")
+    for key in keys:
         val = row.get(key)
         if isinstance(val, str) and val.strip():
             return val.strip()
     return None
+
+
+def _num(value: Any) -> float | None:
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return None
+    return n if n == n and n > 0 else None
 
 
 async def _futu_events(
@@ -65,6 +81,7 @@ async def _futu_events(
     asset_type: str,
     frm: int,
     to: int,
+    locale: str,
     store: dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
     if asset_type == "crypto" or not futu_configured(store):
@@ -77,8 +94,6 @@ async def _futu_events(
             query={"divi_mode": "include_divi"},
             store=store,
         )
-        # futu_request returns payload["data"]; tolerate both {rehabs:[...]} and
-        # a nested {"data": {"rehabs": [...]}} envelope.
         rows: list[dict[str, Any]] = []
         if isinstance(res, dict):
             inner = res.get("data") if isinstance(res.get("data"), dict) else res
@@ -108,7 +123,7 @@ async def _futu_events(
                     "time": time,
                     "kind": kind,
                     "factor": factor,
-                    "detail": _describe(row),
+                    "detail": _describe(row, locale),
                 }
             )
         return sorted(out, key=lambda e: e["time"])
@@ -117,24 +132,15 @@ async def _futu_events(
         return []
 
 
-def _num(value: Any) -> float | None:
-    try:
-        n = float(value)
-    except (TypeError, ValueError):
-        return None
-    return n if n == n and n > 0 else None
-
-
 async def _finnhub_splits(symbol: str, frm: int, to: int) -> list[dict[str, Any]]:
     key = get_settings().finnhub_api_key.strip()
     if not key:
         return []
     fmt = lambda sec: datetime.fromtimestamp(sec, tz=timezone.utc).strftime("%Y-%m-%d")
-    url = "https://finnhub.io/api/v1/stock/split"
     try:
         async with httpx.AsyncClient(trust_env=False, timeout=10.0) as client:
             res = await client.get(
-                url,
+                "https://finnhub.io/api/v1/stock/split",
                 params={
                     "symbol": symbol,
                     "from": fmt(frm),
@@ -172,6 +178,51 @@ async def _finnhub_splits(symbol: str, frm: int, to: int) -> list[dict[str, Any]
         return []
 
 
+async def _paged_daily_candles(
+    symbol: str,
+    asset_type: str,
+    frm: int,
+    to: int,
+    adjust: str,
+    store: dict[str, Any] | None,
+) -> list[dict[str, Any]]:
+    """Page daily candles backward — brokers often cap ~400 bars per call."""
+    by_time: dict[int, dict[str, Any]] = {}
+    cursor_to = to
+    for _ in range(24):
+        if cursor_to <= frm:
+            break
+        cursor_from = max(frm, cursor_to - CANDLE_PAGE_DAYS * DAY)
+        try:
+            payload = await get_candles(
+                symbol,
+                asset_type,
+                resolution="D",
+                frm=cursor_from,
+                to=cursor_to,
+                adjust=adjust,
+                store=store,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[corp-events] candle page failed: %s", exc)
+            break
+        bars = payload.get("bars") or []
+        if not bars:
+            break
+        earliest = float("inf")
+        for b in bars:
+            t = int(b["time"])
+            by_time[t] = b
+            if t < earliest:
+                earliest = t
+        if not (earliest < cursor_to):
+            break
+        cursor_to = int(earliest) - DAY
+        if earliest <= frm:
+            break
+    return [by_time[t] for t in sorted(by_time)]
+
+
 async def _derive_events(
     symbol: str,
     asset_type: str,
@@ -179,17 +230,15 @@ async def _derive_events(
     to: int,
     store: dict[str, Any] | None,
 ) -> list[dict[str, Any]]:
-    window_from = max(1, to - DERIVE_WINDOW_DAYS * 86400)
+    window_from = max(1, min(frm, to - DERIVE_WINDOW_DAYS * DAY))
     try:
-        raw, adj = await asyncio.gather(
-            get_candles(symbol, asset_type, resolution="D", frm=window_from, to=to, adjust="none", store=store),
-            get_candles(symbol, asset_type, resolution="D", frm=window_from, to=to, adjust="forward", store=store),
+        raw_bars, adj_bars = await asyncio.gather(
+            _paged_daily_candles(symbol, asset_type, window_from, to, "none", store),
+            _paged_daily_candles(symbol, asset_type, window_from, to, "forward", store),
         )
     except Exception as exc:  # noqa: BLE001
         log.warning("[corp-events] derive failed: %s", exc)
         return []
-    raw_bars = raw.get("bars") or []
-    adj_bars = adj.get("bars") or []
     if not raw_bars or not adj_bars:
         return []
     adj_by_time = {int(b["time"]): float(b["close"]) for b in adj_bars}
@@ -203,14 +252,20 @@ async def _derive_events(
         ratio_at.append((t, close / c))
     events: list[dict[str, Any]] = []
     for i in range(1, len(ratio_at)):
-        prev_t, prev_r = ratio_at[i - 1]
+        _prev_t, prev_r = ratio_at[i - 1]
         cur_t, cur_r = ratio_at[i]
         if not (prev_r > 0 and cur_r > 0):
             continue
         factor = prev_r / cur_r
         if abs(factor - 1) < RATIO_JUMP_EPSILON or not (factor > 0):
             continue
-        kind = "split" if factor > 1.5 else "reverseSplit" if factor < 1 / 1.5 else "exDividend"
+        kind = (
+            "split"
+            if factor > 1.5
+            else "reverseSplit"
+            if factor < 1 / 1.5
+            else "exDividend"
+        )
         events.append(
             {"time": _utc_day_start_sec(cur_t * 1000), "kind": kind, "factor": factor}
         )
@@ -222,12 +277,14 @@ async def get_corporate_events(
     asset_type: str,
     frm: int,
     to: int,
+    locale: str = "en",
     store: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Return corporate actions for chart markers (decorative; never raises)."""
     if asset_type == "crypto":
         return []
-    key = f"corp-events:v2:{asset_type}:{symbol}"
+    loc = (locale or "en").lower()[:5]
+    key = f"corp-events:v4:{asset_type}:{symbol}:{loc}"
     try:
         cached = await cache_get(key)
         if cached:
@@ -235,14 +292,15 @@ async def get_corporate_events(
     except Exception:  # noqa: BLE001
         pass
 
-    events = await _futu_events(symbol, asset_type, frm, to, store)
+    events = await _futu_events(symbol, asset_type, frm, to, loc, store)
     if not events and asset_type == "stock":
         events = await _finnhub_splits(symbol, frm, to)
     if not events:
         events = await _derive_events(symbol, asset_type, frm, to, store)
 
     try:
-        await cache_set(key, json.dumps(events, ensure_ascii=False), CACHE_TTL)
+        ttl = CACHE_TTL_HIT if events else CACHE_TTL_EMPTY
+        await cache_set(key, json.dumps(events, ensure_ascii=False), ttl)
     except Exception:  # noqa: BLE001
         pass
     return events
