@@ -6,6 +6,7 @@ import {
   dismissRecentSymbol,
   listRecentSymbols,
   moveRecentSymbol,
+  adjacentRecentSymbol,
   pushRecentSymbol,
   recentIdentityKey,
   recordRecentSymbol,
@@ -47,6 +48,29 @@ describe("recent-symbols pure helpers", () => {
     expect(list).toHaveLength(RECENT_SYMBOLS_CAP);
     expect(list[0]?.symbol).toBe("S3");
     expect(list.at(-1)?.symbol).toBe(`S${RECENT_SYMBOLS_CAP + 2}`);
+  });
+
+  it("cycles adjacent recent tabs", () => {
+    const list = [
+      { symbol: "AAPL", assetType: "stock" as const },
+      { symbol: "NVDA", assetType: "stock" as const },
+      { symbol: "BULL", assetType: "stock" as const },
+    ];
+    expect(
+      adjacentRecentSymbol(list, { symbol: "NVDA", assetType: "stock" }, 1)
+        ?.symbol,
+    ).toBe("BULL");
+    expect(
+      adjacentRecentSymbol(list, { symbol: "AAPL", assetType: "stock" }, -1)
+        ?.symbol,
+    ).toBe("BULL");
+    expect(
+      adjacentRecentSymbol(
+        [{ symbol: "AAPL", assetType: "stock" }],
+        { symbol: "AAPL", assetType: "stock" },
+        1,
+      ),
+    ).toBeNull();
   });
 
   it("removes by identity", () => {

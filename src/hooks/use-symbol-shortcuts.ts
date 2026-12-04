@@ -38,6 +38,9 @@ export type SymbolShortcutHandlers = {
   toggleStackBottom?: () => void;
   /** Desktop: toggle side ↔ stack layout. */
   toggleLayoutMode?: () => void;
+  /** Desktop: previous / next recent symbol tab. Return false when unavailable. */
+  recentPrev?: () => boolean | void;
+  recentNext?: () => boolean | void;
   setResolution?: (r: CandleResolution) => void;
   chartSettings?: () => void;
   clearDrawings?: () => void;
@@ -128,6 +131,14 @@ function dispatch(
     case "toggleLayoutMode":
       h.toggleLayoutMode?.();
       return Boolean(h.toggleLayoutMode);
+    case "recentPrev": {
+      if (!h.recentPrev) return false;
+      return h.recentPrev() !== false;
+    }
+    case "recentNext": {
+      if (!h.recentNext) return false;
+      return h.recentNext() !== false;
+    }
     case "res1":
     case "res5":
     case "resT":

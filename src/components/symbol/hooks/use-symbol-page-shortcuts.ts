@@ -1,0 +1,145 @@
+"use client";
+
+import { useRouter } from "@/i18n/routing";
+import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
+import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
+import { stackBottomTabsForAsset } from "@/components/symbol/page/symbol-stack-bottom-tabs";
+import {
+  adjacentRecentSymbol,
+  listRecentSymbols,
+} from "@/lib/symbol/recent-symbols";
+import type { AssetType, CandleResolution } from "@/lib/types";
+import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-tabs";
+import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
+
+type PanelTab = "chart" | "derivatives" | "fundamentals";
+
+type Args = {
+  symbol: string;
+  assetType: AssetType;
+  isIndex: boolean;
+  isDesktop: boolean;
+  isStack: boolean;
+  tabs: ReadonlyArray<{ id: string }>;
+  setTab: (tab: SymbolTab) => void;
+  setResolution: (r: CandleResolution) => void;
+  setStackTab: (id: StackBottomTab) => void;
+  setLayoutMode: (mode: "side" | "stack") => void;
+  setShortcutsHelpOpen: (open: boolean) => void;
+  openPlan: () => void;
+  openOrderTicket: () => void;
+  openReview: () => void;
+  closeDock: () => void;
+  setAiOpen: (open: boolean) => void;
+  setWatchOpen: (next: boolean | ((v: boolean) => boolean)) => void;
+  setRailOpen: (next: boolean | ((v: boolean) => boolean)) => void;
+};
+
+/** Wires workbench keyboard shortcuts (desktop recent-tab cycle included). */
+export function useSymbolPageShortcuts(args: Args) {
+  const router = useRouter();
+  const {
+    symbol,
+    assetType,
+    isIndex,
+    isDesktop,
+    isStack,
+    tabs,
+    setTab,
+    setResolution,
+    setStackTab,
+    setLayoutMode,
+    setShortcutsHelpOpen,
+    openPlan,
+    openOrderTicket,
+    openReview,
+    closeDock,
+    setAiOpen,
+    setWatchOpen,
+    setRailOpen,
+  } = args;
+
+  useSymbolShortcuts(true, {
+    help: () => setShortcutsHelpOpen(true),
+    openPlan,
+    openTrade: openOrderTicket,
+    openReview: () => openReview(),
+    openAi: () => {
+      if (isStack) {
+        setStackTab("ai");
+        closeDock();
+        return;
+      }
+      setAiOpen(true);
+    },
+    toggleWatchlist: () => {
+      if (isDesktop) setWatchOpen((v) => !v);
+    },
+    toggleRail: () => {
+      if (isDesktop) setRailOpen((v) => !v);
+    },
+    strategyPick: () => {
+      openOrderTicket();
+      window.setTimeout(() => emitSymbolShortcut("strategyPick"), 0);
+    },
+    setPanelTab: isStack
+      ? undefined
+      : (tab: PanelTab) => {
+          if (!tabs.some((x) => x.id === tab)) return false;
+          setAiOpen(false);
+          closeDock();
+          setTab(tab);
+          return true;
+        },
+    setStackBottomTabAt: isStack
+      ? (index) => {
+          const items = stackBottomTabsForAsset(assetType, isIndex);
+          const item = items[index];
+          if (!item) return false;
+          setStackTab(item.id);
+          return true;
+        }
+      : undefined,
+    toggleStackBottom: isStack
+      ? () => emitSymbolShortcut("toggleStackBottom")
+      : undefined,
+    toggleLayoutMode: isDesktop
+      ? () => setLayoutMode(isStack ? "side" : "stack")
+      : undefined,
+    recentPrev: isDesktop
+      ? () => {
+          const next = adjacentRecentSymbol(
+            listRecentSymbols(),
+            { symbol, assetType },
+            -1,
+          );
+          if (!next) return false;
+          router.push(
+            `/symbol/${next.assetType}/${encodeURIComponent(next.symbol)}`,
+          );
+          return true;
+        }
+      : undefined,
+    recentNext: isDesktop
+      ? () => {
+          const next = adjacentRecentSymbol(
+            listRecentSymbols(),
+            { symbol, assetType },
+            1,
+          );
+          if (!next) return false;
+          router.push(
+            `/symbol/${next.assetType}/${encodeURIComponent(next.symbol)}`,
+          );
+          return true;
+        }
+      : undefined,
+    setResolution,
+    chartSettings: () => emitSymbolShortcut("openChartWorkbenchSettings"),
+    clearDrawings: () => emitSymbolShortcut("clearDrawings"),
+    toggleDrawingTools: () => emitSymbolShortcut("toggleDrawingTools"),
+    toggleFullscreen: () => emitSymbolShortcut("toggleFullscreen"),
+    screenshot: () => emitSymbolShortcut("screenshot"),
+    alert: () => emitSymbolShortcut("alert"),
+  });
+}

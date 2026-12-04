@@ -46,6 +46,13 @@ function digitFromCode(code: string | undefined): string | null {
   return null;
 }
 
+/** Prefer physical brackets so Alt+[ stays `alt+[` on Mac Option layouts. */
+function bracketFromCode(code: string | undefined): string | null {
+  if (code === "BracketLeft") return "[";
+  if (code === "BracketRight") return "]";
+  return null;
+}
+
 /**
  * Build a platform-agnostic chord from a KeyboardEvent.
  * Uses `mod` for Ctrl (Win/Linux) or Meta (Mac).
@@ -70,7 +77,11 @@ export function eventToChord(e: KeyboardEvent): ShortcutChord | null {
   if (mac && e.ctrlKey && !e.metaKey) parts.push("ctrl");
   if (e.altKey) parts.push("alt");
   if (e.shiftKey) parts.push("shift");
-  parts.push(digitFromCode(e.code) ?? normalizeKey(e.key));
+  parts.push(
+    digitFromCode(e.code) ??
+      bracketFromCode(e.code) ??
+      normalizeKey(e.key),
+  );
   return parts.join("+");
 }
 

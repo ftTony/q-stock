@@ -3045,6 +3045,8 @@
     "actionTabStack9": "Bottom tab 9",
     "actionToggleStackBottom": "Toggle bottom panel",
     "actionToggleLayoutMode": "Toggle side / stack layout",
+    "actionRecentPrev": "Previous recent symbol tab",
+    "actionRecentNext": "Next recent symbol tab",
     "actionRes1": "Period 1m",
     "actionRes5": "Period 5m",
     "actionResT": "Period timeline",

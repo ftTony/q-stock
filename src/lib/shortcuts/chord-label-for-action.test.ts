@@ -11,5 +11,11 @@ describe("chordLabelForAction", () => {
     );
     expect(chordLabelForAction("help", false).toLowerCase()).toContain("shift");
     expect(chordLabelForAction("help", false)).toMatch(/\//);
+    expect(chordLabelForAction("recentPrev", false).toLowerCase()).toBe(
+      "alt+[",
+    );
+    expect(chordLabelForAction("recentNext", false).toLowerCase()).toBe(
+      "alt+]",
+    );
   });
 });

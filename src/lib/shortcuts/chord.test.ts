@@ -47,6 +47,19 @@ describe("eventToChord", () => {
       eventToChord(fakeEvent({ key: "1", code: "Digit1" })),
     ).toBe("1");
   });
+
+  it("keeps Alt+bracket via code (not Option glyph)", () => {
+    expect(
+      eventToChord(
+        fakeEvent({ key: "“", code: "BracketLeft", altKey: true }),
+      ),
+    ).toBe("alt+[");
+    expect(
+      eventToChord(
+        fakeEvent({ key: "‘", code: "BracketRight", altKey: true }),
+      ),
+    ).toBe("alt+]");
+  });
 });
 
 describe("forbidden + format", () => {

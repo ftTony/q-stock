@@ -27,9 +27,9 @@ import { SymbolQuoteFeedHost } from "@/components/symbol/quote/symbol-quote-feed
 import { SymbolQuoteRefSync } from "@/components/symbol/quote/symbol-quote-ref-sync";
 import { TopToast } from "@/components/ui/top-toast";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
-import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
+import { useSymbolPageShortcuts } from "@/components/symbol/hooks/use-symbol-page-shortcuts";
+import { useWarmSymbolChart } from "@/components/symbol/hooks/use-warm-symbol-chart";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
-import { stackBottomTabsForAsset } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType, OhlcvBar, Quote } from "@/lib/types";
@@ -62,36 +62,7 @@ export function SymbolPageClient({
   const tNav = useTranslations("nav");
   const tSymbol = useTranslations("symbol");
   const layout = useSymbolLayoutPrefs();
-
-  // Warm chart after first paint / idle — avoid racing quote + page JS on 弱网.
-  useEffect(() => {
-    let idleId = 0;
-    let timer = 0;
-    const warm = () => {
-      void import("@/components/symbol/chart/symbol-chart-section");
-      void import("klinecharts");
-    };
-    const ric = (
-      window as Window & {
-        requestIdleCallback?: (
-          cb: () => void,
-          opts?: { timeout: number },
-        ) => number;
-        cancelIdleCallback?: (id: number) => void;
-      }
-    ).requestIdleCallback;
-    if (typeof ric === "function") {
-      idleId = ric(warm, { timeout: 2200 });
-    } else {
-      timer = window.setTimeout(warm, 900);
-    }
-    return () => {
-      if (idleId && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleId);
-      }
-      if (timer) window.clearTimeout(timer);
-    };
-  }, []);
+  useWarmSymbolChart();
   const isStack = isDesktop && layout.prefs.layoutMode === "stack";
   const rail = useRailResize();
   const watch = useWatchlistResize();
@@ -221,61 +192,25 @@ export function SymbolPageClient({
     setAiOpen,
   } = p;
 
-  useSymbolShortcuts(true, {
-    // search (Ctrl+K) → GlobalSymbolSearchHost palette (app-wide)
-    help: () => setShortcutsHelpOpen(true),
-    openPlan,
-    openTrade: openOrderTicket,
-    openReview: () => openReview(),
-    openAi: () => {
-      if (isStack) {
-        setStackTab("ai");
-        closeDock();
-        return;
-      }
-      setAiOpen(true);
-    },
-    toggleWatchlist: () => {
-      if (isDesktop) setWatchOpen((v) => !v);
-    },
-    toggleRail: () => {
-      if (isDesktop) setRailOpen((v) => !v);
-    },
-    strategyPick: () => {
-      openOrderTicket();
-      window.setTimeout(() => emitSymbolShortcut("strategyPick"), 0);
-    },
-    setPanelTab: isStack
-      ? undefined
-      : (tab) => {
-          if (!s.tabs.some((x) => x.id === tab)) return false;
-          setAiOpen(false);
-          closeDock();
-          s.setTab(tab);
-          return true;
-        },
-    setStackBottomTabAt: isStack
-      ? (index) => {
-          const items = stackBottomTabsForAsset(assetType, isIndex);
-          const item = items[index];
-          if (!item) return false;
-          setStackTab(item.id);
-          return true;
-        }
-      : undefined,
-    toggleStackBottom: isStack
-      ? () => emitSymbolShortcut("toggleStackBottom")
-      : undefined,
-    toggleLayoutMode: isDesktop
-      ? () => setLayoutMode(isStack ? "side" : "stack")
-      : undefined,
+  useSymbolPageShortcuts({
+    symbol,
+    assetType,
+    isIndex,
+    isDesktop,
+    isStack,
+    tabs: s.tabs,
+    setTab: s.setTab,
     setResolution: s.setResolution,
-    chartSettings: () => emitSymbolShortcut("openChartWorkbenchSettings"),
-    clearDrawings: () => emitSymbolShortcut("clearDrawings"),
-    toggleDrawingTools: () => emitSymbolShortcut("toggleDrawingTools"),
-    toggleFullscreen: () => emitSymbolShortcut("toggleFullscreen"),
-    screenshot: () => emitSymbolShortcut("screenshot"),
-    alert: () => emitSymbolShortcut("alert"),
+    setStackTab,
+    setLayoutMode,
+    setShortcutsHelpOpen,
+    openPlan,
+    openOrderTicket,
+    openReview,
+    closeDock,
+    setAiOpen,
+    setWatchOpen,
+    setRailOpen,
   });
 
   useEffect(() => {

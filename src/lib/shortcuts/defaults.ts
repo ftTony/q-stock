@@ -30,6 +30,8 @@ export const SHORTCUT_ACTIONS: ShortcutActionMeta[] = [
     group: "nav",
     labelKey: "actionToggleLayoutMode",
   },
+  { id: "recentPrev", group: "nav", labelKey: "actionRecentPrev" },
+  { id: "recentNext", group: "nav", labelKey: "actionRecentNext" },
   { id: "res1", group: "chart", labelKey: "actionRes1" },
   { id: "res5", group: "chart", labelKey: "actionRes5" },
   { id: "resT", group: "chart", labelKey: "actionResT" },
@@ -70,6 +72,9 @@ export const DEFAULT_SHORTCUT_KEYMAP: ShortcutKeymap = {
   toggleStackBottom: "shift+b",
   /** Toggle side ↔ stack workbench chrome. */
   toggleLayoutMode: "shift+l",
+  /** Cycle recent symbol tabs (desktop strip). */
+  recentPrev: "alt+[",
+  recentNext: "alt+]",
   res1: "1",
   res5: "2",
   resT: "3",

@@ -3255,6 +3255,8 @@
     "actionTabStack9": "底栏第 9 页签",
     "actionToggleStackBottom": "展开/收起底栏",
     "actionToggleLayoutMode": "切换侧栏/堆叠布局",
+    "actionRecentPrev": "上一个最近标的页签",
+    "actionRecentNext": "下一个最近标的页签",
     "actionRes1": "周期 1分",
     "actionRes5": "周期 5分",
     "actionResT": "周期分时",

@@ -3049,6 +3049,8 @@
     "actionTabStack9": "底欄第 9 頁簽",
     "actionToggleStackBottom": "展開/收起底欄",
     "actionToggleLayoutMode": "切換側欄/堆疊佈局",
+    "actionRecentPrev": "上一個最近標的頁簽",
+    "actionRecentNext": "下一個最近標的頁簽",
     "actionRes1": "週期 1分",
     "actionRes5": "週期 5分",
     "actionResT": "週期分時",
