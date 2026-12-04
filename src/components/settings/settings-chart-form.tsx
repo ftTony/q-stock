@@ -81,8 +81,13 @@ export function subscribeChartSettingsChanged(handler: () => void): () => void {
 const chipClass =
   "border px-2.5 py-1.5 text-[12px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
 
+type SettingsChartFormProps = {
+  /** When true, omit in-form reset (modal footer owns it). */
+  hideReset?: boolean;
+};
+
 /** Chart display prefs (localStorage) — used by workbench settings → 图表设置. */
-export function SettingsChartForm() {
+export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps = {}) {
   const t = useTranslations("symbolLayout");
   const tSymbol = useTranslations("symbol");
   const { changeColorScheme, setChangeColorScheme } = usePreference();
@@ -248,20 +253,22 @@ export function SettingsChartForm() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className="mt-3 text-[12px] text-[var(--muted)] hover:text-[var(--foreground)]"
-        onClick={() => {
-          writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
-          setPrefs({
-            ...DEFAULT_CHART_UI_SETTINGS,
-            indicators: { ...DEFAULT_CHART_UI_SETTINGS.indicators },
-          });
-          queueMicrotask(() => notifyChartSettingsChanged());
-        }}
-      >
-        {t("chartSettingsReset")}
-      </button>
+      {hideReset ? null : (
+        <button
+          type="button"
+          className="mt-3 text-[12px] text-[var(--muted)] hover:text-[var(--foreground)]"
+          onClick={() => {
+            writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
+            setPrefs({
+              ...DEFAULT_CHART_UI_SETTINGS,
+              indicators: { ...DEFAULT_CHART_UI_SETTINGS.indicators },
+            });
+            queueMicrotask(() => notifyChartSettingsChanged());
+          }}
+        >
+          {t("chartSettingsReset")}
+        </button>
+      )}
     </div>
   );
 }
