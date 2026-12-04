@@ -280,31 +280,47 @@ export function SymbolPlanPanel({
         <div className="space-y-3 border-t border-[var(--aw-hairline,var(--border))] pt-3">
           <div className="flex flex-col items-center gap-2 py-2 text-center">
             <EmptyReviewArt />
-            <p className="aw-caption max-w-[18rem]">
-              {t("planEmpty")}
-            </p>
+            <p className="aw-caption max-w-[18rem]">{t("planEmpty")}</p>
           </div>
-          <ul className="divide-y divide-[var(--aw-hairline,var(--border))]">
-            {templates.slice(0, 4).map((tpl) => (
-              <li
-                key={tpl.id}
-                className="aw-h5-plan-row flex items-center justify-between gap-2 py-2"
-              >
-                <span className="aw-caption-strong min-w-0 truncate">
-                  {tpl.name}
-                </span>
-                <SubmitButton
-                  type="button"
-                  loading={busy}
-                  loadingLabel="…"
-                  onClick={() => void copyTemplate(tpl.id)}
-                  className="aw-h5-plan-cta !h-7 shrink-0 !rounded-none !border-0 !bg-[var(--brand)] !px-2.5 !py-0 !text-[12px] !font-normal !leading-none !text-white"
-                >
-                  {t("planUseTemplate")}
-                </SubmitButton>
-              </li>
-            ))}
-          </ul>
+          {templates.length > 0 ? (
+            <ul className="divide-y divide-[var(--aw-hairline,var(--border))]">
+              {templates.slice(0, 4).map((tpl, index) => {
+                const featured = index === 0;
+                return (
+                  <li
+                    key={tpl.id}
+                    className={`aw-h5-plan-row flex items-center justify-between gap-2 py-2 ${
+                      featured
+                        ? "rounded-none bg-[color-mix(in_srgb,var(--brand)_6%,transparent)] px-1"
+                        : ""
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      {featured ? (
+                        <p className="mb-0.5 text-[10px] font-medium leading-none text-[var(--brand-text)]">
+                          {t("planSampleBadge")}
+                        </p>
+                      ) : null}
+                      <span className="aw-caption-strong block min-w-0 truncate">
+                        {tpl.name}
+                      </span>
+                    </div>
+                    <SubmitButton
+                      type="button"
+                      loading={busy}
+                      loadingLabel="…"
+                      onClick={() => void copyTemplate(tpl.id)}
+                      className="aw-h5-plan-cta !h-7 shrink-0 !rounded-none !border-0 !bg-[var(--brand)] !px-2.5 !py-0 !text-[12px] !font-normal !leading-none !text-white"
+                    >
+                      {featured ? t("planSampleApply") : t("planUseTemplate")}
+                    </SubmitButton>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="aw-caption text-center">{t("planNoTemplates")}</p>
+          )}
           <Link href="/strategies" className="aw-text-link text-[12px]">
             {t("planOpenLab")}
           </Link>

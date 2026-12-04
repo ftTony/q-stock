@@ -41,21 +41,32 @@ export function stackBottomTabsForAsset(
   assetType: AssetType,
   isIndex: boolean,
 ): typeof STACK_BOTTOM_TAB_DEFS {
+  /** 成份股仅指数；个股/加密货币不展示。 */
+  const withoutConstituentsUnlessIndex = (
+    tabs: typeof STACK_BOTTOM_TAB_DEFS,
+  ) => tabs.filter((x) => x.id !== "constituents" || isIndex);
+
   if (assetType === "crypto" || isIndex) {
-    return STACK_BOTTOM_TAB_DEFS.filter(
-      (x) =>
-        x.id === "news" ||
-        (isIndex && x.id === "constituents") ||
-        (!isIndex && x.id === "trade") ||
-        x.id === "ai" ||
-        x.id === "comments",
+    return withoutConstituentsUnlessIndex(
+      STACK_BOTTOM_TAB_DEFS.filter(
+        (x) =>
+          x.id === "news" ||
+          (isIndex && x.id === "constituents") ||
+          (!isIndex && x.id === "trade") ||
+          x.id === "ai" ||
+          x.id === "comments",
+      ),
     );
   }
   if (assetType === "cn") {
-    return STACK_BOTTOM_TAB_DEFS.filter((x) => x.id !== "derivatives");
+    return withoutConstituentsUnlessIndex(
+      STACK_BOTTOM_TAB_DEFS.filter((x) => x.id !== "derivatives"),
+    );
   }
   if (assetType === "hk") {
-    return STACK_BOTTOM_TAB_DEFS.filter((x) => x.id !== "press");
+    return withoutConstituentsUnlessIndex(
+      STACK_BOTTOM_TAB_DEFS.filter((x) => x.id !== "press"),
+    );
   }
-  return STACK_BOTTOM_TAB_DEFS;
+  return withoutConstituentsUnlessIndex(STACK_BOTTOM_TAB_DEFS);
 }

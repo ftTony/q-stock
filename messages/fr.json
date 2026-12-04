@@ -590,7 +590,8 @@
     "chartCtxHideDrawing": "Masquer le dessin",
     "chartCtxClearDrawings": "Effacer les tracés",
     "chartCtxClearIndicators": "Effacer les indicateurs",
-    "chartCtxSettings": "Réglages"
+    "chartCtxSettings": "Réglages",
+    "chartIndicatorsMore": "More"
   },
   "company": {
     "na": "Aucun profil d'entreprise pour cet actif",
@@ -2415,7 +2416,7 @@
     "planSubtitle": "Bind rules before you order, then replay them on this symbol to see drawdown and return together.",
     "planBind": "Bind rule",
     "planUnbound": "No rule bound",
-    "planEmpty": "Pick a template first, or bind an existing strategy.",
+    "planEmpty": "Next: apply a rule template to this symbol, then run a replay.",
     "planUseTemplate": "Use",
     "planOpenLab": "Open rule lab",
     "planEdit": "Edit in lab",
@@ -2433,7 +2434,7 @@
     "reviewTitle": "Execution review",
     "reviewSubtitle": "Recent paper fills on this symbol, checked against your rule tags.",
     "reviewLoading": "Loading…",
-    "reviewEmpty": "No paper fills on this symbol yet.",
+    "reviewEmpty": "No paper fills on this symbol yet. Next: bind a rule, run a simulation, then review here.",
     "reviewGoPlan": "Make a plan first",
     "reviewFilterAll": "All",
     "reviewFilterTagged": "Tagged",
@@ -2453,7 +2454,12 @@
     "reviewOpenDesk": "Process review",
     "ruleBadgeBound": "Rule: {name}",
     "ruleBadgeUnbound": "No rule bound",
-    "reviewInvalidation": "Invalidation {price}"
+    "reviewInvalidation": "Invalidation {price}",
+    "planEmptyNext": "Next: apply a rule template to this symbol, then run a replay.",
+    "planSampleBadge": "Suggested first step",
+    "planSampleApply": "Apply sample",
+    "planNoTemplates": "No templates yet. Open the rule lab to create a process rule.",
+    "reviewEmptyNext": "No paper fills on this symbol yet. Next: bind a rule, run a simulation, then review here."
   },
   "symbolEmotion": {
     "title": "Emotion check",
@@ -2891,7 +2897,15 @@
     "tabLayout": "Layout",
     "tabChart": "Graphique",
     "chartSettingsHint": "Chart style, up/down colors, trade markers, corporate events, extended hours, and price adjust.",
-    "chartSettingsReset": "Réinitialiser"
+    "chartSettingsReset": "Réinitialiser",
+    "capGroup": "Workbench capabilities",
+    "capSwitchToSide": "Switch to side layout",
+    "capDrawingShow": "Show drawing tools",
+    "capDrawingHide": "Hide drawing tools",
+    "capSwitchToStack": "Switch to stack layout",
+    "capShortcuts": "Shortcuts",
+    "recentTabsScrollPrev": "Scroll tabs left",
+    "recentTabsScrollNext": "Scroll tabs right"
   },
   "lab": {
     "seo": {

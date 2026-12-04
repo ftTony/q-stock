@@ -592,7 +592,8 @@
     "chartCtxHideDrawing": "收起劃線",
     "chartCtxClearDrawings": "移除畫線",
     "chartCtxClearIndicators": "移除指標",
-    "chartCtxSettings": "設定"
+    "chartCtxSettings": "設定",
+    "chartIndicatorsMore": "更多"
   },
   "company": {
     "na": "該資產暫無公司概況",
@@ -2408,7 +2409,7 @@
     "planSubtitle": "下單前先綁定規則；在本標的上回放，同時看清回撤與收益。",
     "planBind": "綁定規則",
     "planUnbound": "未綁定規則",
-    "planEmpty": "先選用模板，或綁定一條既有策略。",
+    "planEmpty": "下一步：選用一條規則模板並綁定到本標的，再運行回放。",
     "planUseTemplate": "選用",
     "planOpenLab": "打開規則實驗室",
     "planEdit": "去實驗室編輯",
@@ -2426,7 +2427,7 @@
     "reviewTitle": "執行復盤",
     "reviewSubtitle": "對照本標的近期模擬成交與規則標籤。",
     "reviewLoading": "載入中…",
-    "reviewEmpty": "本標的暫無模擬成交。",
+    "reviewEmpty": "本標的暫無模擬成交。下一步：先綁定規則並完成模擬，再回來對照。",
     "reviewGoPlan": "先去制定計劃",
     "reviewFilterAll": "全部",
     "reviewFilterTagged": "有標籤",
@@ -2457,7 +2458,12 @@
     "guidePrev": "上一步",
     "guideNext": "下一步",
     "guideDone": "完成",
-    "reviewInvalidation": "失效價 {price}"
+    "reviewInvalidation": "失效價 {price}",
+    "planEmptyNext": "下一步：選用一條規則模板並綁定到本標的，再運行回放。",
+    "planSampleBadge": "推薦第一步",
+    "planSampleApply": "適用示例",
+    "planNoTemplates": "暫無模板。可去規則實驗室自建一條過程規則。",
+    "reviewEmptyNext": "本標的暫無模擬成交。下一步：先綁定規則並完成模擬，再回來對照。"
   },
   "symbolEmotion": {
     "title": "情绪自检",
@@ -2895,7 +2901,15 @@
     "tabLayout": "版面",
     "tabChart": "圖表設定",
     "chartSettingsHint": "圖表形態、漲跌色、買賣打點、公司事件、盤前盤後與復權。儲存後目前圖表立即生效。",
-    "chartSettingsReset": "恢復預設"
+    "chartSettingsReset": "恢復預設",
+    "capGroup": "工作台快捷能力",
+    "capSwitchToSide": "切換到側欄佈局",
+    "capSwitchToStack": "切換到堆疊佈局",
+    "capDrawingShow": "顯示畫線工具",
+    "capDrawingHide": "隱藏畫線工具",
+    "capShortcuts": "快捷鍵",
+    "recentTabsScrollPrev": "向左滾動頁籤",
+    "recentTabsScrollNext": "向右滾動頁籤"
   },
   "lab": {
     "seo": {

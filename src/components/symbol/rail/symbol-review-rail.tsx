@@ -181,7 +181,7 @@ export function SymbolReviewRail({
             <button
               type="button"
               onClick={onOpenPlan}
-              className="aw-text-link text-[12px]"
+              className="qt-btn qt-btn-primary mt-2 !h-8 !rounded-none !px-3 !text-[12px]"
             >
               {t("reviewGoPlan")}
             </button>

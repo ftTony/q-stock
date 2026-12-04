@@ -28,6 +28,7 @@ import {
 } from "@/components/charts/candle-chart-settings";
 import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu";
 import { CandleChartToolbarActions } from "@/components/charts/candle-chart-toolbar-actions";
+import { SymbolChartIndicatorStrip } from "@/components/symbol/chart/symbol-chart-indicator-strip";
 import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
@@ -64,7 +65,6 @@ import {
   type Quote,
 } from "@/lib/types";
 
-const PRIMARY_INDICATORS = new Set(["ma", "macd"]);
 
 type Props = {
   resolution: CandleResolution;
@@ -246,8 +246,6 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   }, [chartSettings.showCorporateEvents, eventsQuery.data, bars, t]);
   const periods: CandleResolution[] = ["T", "1", "5", "D", "W", "M", "Q", "Y"];
   const activeChartType = resolveCandleType(chartSettings, resolution);
-  const primaryKeys = INDICATOR_KEYS.filter(([k]) => PRIMARY_INDICATORS.has(k));
-  const moreKeys = INDICATOR_KEYS.filter(([k]) => !PRIMARY_INDICATORS.has(k));
   const intradayEmpty =
     isIntradayResolution(resolution) && !loadingChart && bars.length === 0;
 
@@ -360,34 +358,12 @@ export const SymbolChartSection = memo(function SymbolChartSection({
               onChange={onChartTypeChange}
             />
           </div>
-          <div
-            className="hidden shrink-0 items-center gap-0.5 lg:flex"
-            aria-label={indicatorsLabel}
-          >
-            <span className="mx-1.5 h-3 w-px bg-[var(--border)]" aria-hidden />
-            {primaryKeys.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onFlagToggle(key)}
-                data-active={flags[key]}
-                className="aw-toolbar-btn shrink-0"
-              >
-                {label}
-              </button>
-            ))}
-            {moreKeys.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onFlagToggle(key)}
-                data-active={flags[key]}
-                className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SymbolChartIndicatorStrip
+            flags={flags}
+            keys={INDICATOR_KEYS}
+            onFlagToggle={onFlagToggle}
+            label={indicatorsLabel}
+          />
         </div>
         <CandleChartToolbarActions
           fullscreen={fullscreen}

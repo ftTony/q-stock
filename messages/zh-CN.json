@@ -592,7 +592,8 @@
     "chartCtxHideDrawing": "收起画线",
     "chartCtxClearDrawings": "移除画线",
     "chartCtxClearIndicators": "移除指标",
-    "chartCtxSettings": "设置"
+    "chartCtxSettings": "设置",
+    "chartIndicatorsMore": "更多"
   },
   "company": {
     "na": "该资产暂无公司概况",
@@ -2451,7 +2452,7 @@
     "planSubtitle": "下单前先绑定规则；在本标的上回放，同时看清回撤与收益。",
     "planBind": "绑定规则",
     "planUnbound": "未绑定规则",
-    "planEmpty": "先选用模板，或绑定一条已有策略。",
+    "planEmpty": "下一步：选用一条规则模板并绑定到本标的，再运行回放。",
     "planUseTemplate": "选用",
     "planOpenLab": "打开规则实验室",
     "planEdit": "去实验室编辑",
@@ -2469,7 +2470,7 @@
     "reviewTitle": "执行复盘",
     "reviewSubtitle": "对照本标的近期模拟成交与规则标签。",
     "reviewLoading": "加载中…",
-    "reviewEmpty": "本标的暂无模拟成交。",
+    "reviewEmpty": "本标的暂无模拟成交。下一步：先绑定规则并完成模拟，再回来对照。",
     "reviewGoPlan": "先去制定计划",
     "reviewFilterAll": "全部",
     "reviewFilterTagged": "有标签",
@@ -2500,7 +2501,12 @@
     "guideReviewBody": "对照本标的成交与规则偏差。",
     "guidePrev": "上一步",
     "guideNext": "下一步",
-    "guideDone": "完成"
+    "guideDone": "完成",
+    "planEmptyNext": "下一步：选用一条规则模板并绑定到本标的，再运行回放。",
+    "planSampleBadge": "推荐第一步",
+    "planSampleApply": "适用示例",
+    "planNoTemplates": "暂无模板。可去规则实验室自建一条过程规则。",
+    "reviewEmptyNext": "本标的暂无模拟成交。下一步：先绑定规则并完成模拟，再回来对照。"
   },
   "symbolEmotion": {
     "title": "情绪自检",
@@ -3101,7 +3107,15 @@
     "tabLayout": "布局",
     "tabChart": "图表设置",
     "chartSettingsHint": "图表形态、涨跌色、买卖打点、公司事件、盘前盘后与复权。保存后当前图表立即生效。",
-    "chartSettingsReset": "恢复默认"
+    "chartSettingsReset": "恢复默认",
+    "capGroup": "工作台快捷能力",
+    "capSwitchToSide": "切换到侧栏布局",
+    "capSwitchToStack": "切换到堆叠布局",
+    "capDrawingShow": "显示画线工具",
+    "capDrawingHide": "隐藏画线工具",
+    "capShortcuts": "快捷键",
+    "recentTabsScrollPrev": "向左滚动页签",
+    "recentTabsScrollNext": "向右滚动页签"
   },
   "lab": {
     "seo": {
