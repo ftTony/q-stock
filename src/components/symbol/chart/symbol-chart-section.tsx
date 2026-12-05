@@ -90,6 +90,8 @@ type Props = {
   onLoadMore: (earliestTime: number) => Promise<OhlcvBar[]>;
   loadingMore: boolean;
   hasMore: boolean;
+  /** Refetch REST candles when live ticks skip completed minutes. */
+  onHistoryGap?: () => void;
   inWatchlist: boolean;
   watchBusy?: boolean;
   onToggleWatchlist: () => void | Promise<void>;

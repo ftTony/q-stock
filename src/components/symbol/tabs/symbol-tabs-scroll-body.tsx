@@ -1,8 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useLocale, useTranslations } from "next-intl";
-import { AiQuotaBadge } from "@/components/ai/ai-quota-badge";
+import { useLocale } from "next-intl";
 import type { SymbolTabsScrollBodyProps } from "@/components/symbol/tabs/symbol-tabs-types";
 import { PaginatedList } from "@/components/ui/paginated-list";
 import {
@@ -10,14 +9,13 @@ import {
   PanelSkeleton,
 } from "@/components/ui/panel-skeleton";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { TopToast } from "@/components/ui/top-toast";
 import { formatDate, formatDateTime } from "@/lib/format-number";
 import { SymbolFundamentalsPanel } from "@/components/symbol/page/symbol-page-dynamics";
 
-const AiAnalysisPanel = dynamic(
+const SymbolAiTabPanel = dynamic(
   () =>
-    import("@/components/market/ai-analysis-panel").then((m) => ({
-      default: m.AiAnalysisPanel,
+    import("@/components/symbol/tabs/symbol-ai-tab-panel").then((m) => ({
+      default: m.SymbolAiTabPanel,
     })),
   {
     ssr: false,
@@ -76,7 +74,6 @@ export function SymbolTabsScrollBody({
   aiRegenerateLabel,
   h5Stacked = false,
 }: SymbolTabsScrollBodyProps) {
-  const tAi = useTranslations("ai");
   const locale = useLocale();
 
   return (
@@ -333,41 +330,23 @@ export function SymbolTabsScrollBody({
             </div>
           )}
 
-          {tab === "ai" && (
-            <div className="space-y-3">
-              <TopToast
-                key={aiToastKey ?? 0}
-                message={aiToast ?? null}
-                tone="error"
-                onDismiss={onClearAiToast}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <AiQuotaBadge />
-                {onRegenerateAi &&
-                aiRegenerateLabel &&
-                (aiAnalysis || !aiLoading) ? (
-                  <SubmitButton
-                    type="button"
-                    loading={aiRefreshing}
-                    showElapsed={(sec) => tAi("elapsed", { seconds: sec })}
-                    onClick={() => onRegenerateAi()}
-                    className="qt-btn-ghost border border-[var(--border)] px-3 py-1.5"
-                  >
-                    {aiRegenerateLabel}
-                  </SubmitButton>
-                ) : null}
-              </div>
-              <AiAnalysisPanel
-                available={aiAvailable}
-                message={aiMessage}
-                analysis={aiAnalysis}
-                disclaimer={aiDisclaimer}
-                cached={aiCached}
-                degraded={degraded}
-                loading={aiLoading && !aiAnalysis && !aiRefreshing}
-              />
-            </div>
-          )}
+          {tab === "ai" ? (
+            <SymbolAiTabPanel
+              degraded={degraded}
+              aiAvailable={aiAvailable ?? null}
+              aiMessage={aiMessage ?? null}
+              aiAnalysis={aiAnalysis ?? null}
+              aiDisclaimer={aiDisclaimer ?? null}
+              aiCached={Boolean(aiCached)}
+              aiLoading={Boolean(aiLoading)}
+              aiRefreshing={aiRefreshing}
+              aiToast={aiToast ?? null}
+              aiToastKey={aiToastKey}
+              onClearAiToast={onClearAiToast}
+              onRegenerateAi={onRegenerateAi}
+              aiRegenerateLabel={aiRegenerateLabel}
+            />
+          ) : null}
         </>
       )}
     </div>

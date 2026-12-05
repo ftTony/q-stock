@@ -1306,7 +1306,10 @@
     "globalSearchHintOpen": "Open",
     "globalSearchHintMarket": "Market",
     "globalSearchHintClose": "Close",
-    "globalSearchHotTitle": "Popular"
+    "globalSearchHotTitle": "Popular",
+    "globalSearchPreviewSparkLoading": "チャート読込中…",
+    "globalSearchPreviewSparkEmpty": "チャートなし",
+    "globalSearchPreviewSparkInterval": "{symbol} · 直近の推移"
   },
   "about": {
     "title": "運営者について",

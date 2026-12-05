@@ -29,12 +29,32 @@ export type LiveBarUpdate = {
   nextVolume: number | null;
 };
 
-function intervalSeconds(resolution: CandleResolution): number {
+export function intervalSeconds(resolution: CandleResolution): number {
   if (resolution === "T" || resolution === "1") return 60;
   if (resolution === "5") return 300;
   // Daily and above: REST cadence is enough, tick noise would rewrite the
   // session bar on every print.
   return 0;
+}
+
+/**
+ * True when the live tick bucket is more than one interval ahead of the last
+ * REST/canvas bar. Ticks alone cannot invent the skipped minutes — caller
+ * should refetch `/api/candles` history to fill the gap.
+ */
+export function liveBarHistoryGap(
+  lastBar: LastBar | null,
+  quoteTimestampSec: number,
+  resolution: CandleResolution,
+): boolean {
+  const span = intervalSeconds(resolution);
+  if (!span) return false;
+  const bucketMs = Math.floor(quoteTimestampSec / span) * span * 1000;
+  if (!lastBar || !(lastBar.timestamp > 0)) {
+    // Empty series: still need a history pull so we are not tick-only.
+    return true;
+  }
+  return bucketMs - lastBar.timestamp > span * 1000;
 }
 
 /**

@@ -38,6 +38,16 @@ type Shared = {
   onHoverChange: (key: string | null) => void;
 };
 
+function bindRowHover(
+  key: string,
+  onHoverChange: (key: string | null) => void,
+) {
+  return {
+    onMouseEnter: () => onHoverChange(key),
+    onMouseLeave: () => onHoverChange(null),
+  };
+}
+
 function resizeLineClass(colId: string, resizeHoverCol: string | null) {
   return resizeHoverCol === colId ? " qt-resize-hover-line" : "";
 }
@@ -85,14 +95,14 @@ export const AnalysisRankLeftRow = memo(function AnalysisRankLeftRow({
   const { check, symbol: symW, name: nameW } = pin;
   const key = basketKey(item);
   const bg = cellBg(selected, hovered);
+  const hover = bindRowHover(key, onHoverChange);
 
   return (
     <tr
       ref={measureRef}
       className={rowClass(loading, disableSelect)}
       style={{ height: ANALYSIS_RANK_ROW_H }}
-      onMouseEnter={() => onHoverChange(key)}
-      onMouseLeave={() => onHoverChange(null)}
+      {...hover}
       onClick={() => {
         if (disableSelect && !selected) return;
         onToggleBasket(basketItem);
@@ -161,13 +171,13 @@ export const AnalysisRankMidRow = memo(function AnalysisRankMidRow({
   const basketItem = quoteToBasketItem(item);
   const key = basketKey(item);
   const bg = cellBg(selected, hovered);
+  const hover = bindRowHover(key, onHoverChange);
 
   return (
     <tr
       className={rowClass(loading, disableSelect)}
       style={{ height: ANALYSIS_RANK_ROW_H }}
-      onMouseEnter={() => onHoverChange(key)}
-      onMouseLeave={() => onHoverChange(null)}
+      {...hover}
       onClick={() => {
         if (disableSelect && !selected) return;
         onToggleBasket(basketItem);
@@ -202,6 +212,7 @@ export const AnalysisRankRightRow = memo(function AnalysisRankRightRow({
   basketCount,
   onToggleBasket,
   onToggleWatch,
+  onAlert,
   onHoverChange,
 }: Shared & {
   pin: RankPinWidths;
@@ -211,6 +222,7 @@ export const AnalysisRankRightRow = memo(function AnalysisRankRightRow({
     symbol: string,
     assetType: AnalysisTableRow["assetType"],
   ) => void;
+  onAlert: (item: AnalysisTableRow) => void;
 }) {
   const t = useTranslations("analysis");
   const tMarket = useTranslations("market");
@@ -219,13 +231,13 @@ export const AnalysisRankRightRow = memo(function AnalysisRankRightRow({
   const actW = pin.actions;
   const key = basketKey(item);
   const bg = cellBg(selected, hovered);
+  const hover = bindRowHover(key, onHoverChange);
 
   return (
     <tr
       className={rowClass(loading, disableSelect)}
       style={{ height: ANALYSIS_RANK_ROW_H }}
-      onMouseEnter={() => onHoverChange(key)}
-      onMouseLeave={() => onHoverChange(null)}
+      {...hover}
       onClick={() => {
         if (disableSelect && !selected) return;
         onToggleBasket(basketItem);
@@ -267,13 +279,14 @@ export const AnalysisRankRightRow = memo(function AnalysisRankRightRow({
           >
             <IconHeart filled={isWatched} className="h-3.5 w-3.5" />
           </button>
-          <Link
-            href={`/alerts?symbol=${item.symbol}&assetType=${item.assetType}`}
+          <button
+            type="button"
             className="inline-flex h-6 shrink-0 items-center rounded-none border border-[var(--border)] bg-[var(--panel)] px-1.5 text-[11px] font-medium leading-none text-[var(--foreground)] whitespace-nowrap hover:bg-[var(--surface-2)]"
             title={t("alert")}
+            onClick={() => onAlert(item)}
           >
             {t("alert")}
-          </Link>
+          </button>
         </div>
       </td>
     </tr>

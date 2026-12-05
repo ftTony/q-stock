@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useTranslations } from "next-intl";
-import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
+import type { AlertFrequency } from "@/components/alerts/alert-frequency-seg";
 import { SymbolOrderRail } from "@/components/symbol/rail/symbol-order-rail";
-import { SymbolRailQuoteHeader } from "@/components/symbol/rail/symbol-rail-quote-header";
-import { SymbolRailStats } from "@/components/symbol/rail/symbol-rail-stats";
+import { SymbolRailQuoteIsland } from "@/components/symbol/rail/symbol-rail-quote-island";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
 import type { AssetType } from "@/lib/types";
 
@@ -20,8 +23,8 @@ type Props = {
   onAlertConditionChange: (v: "gte" | "lte") => void;
   alertPrice: string;
   onAlertPriceChange: (v: string) => void;
-  alertFrequency: "once" | "daily" | "always";
-  onAlertFrequencyChange: (v: "once" | "daily" | "always") => void;
+  alertFrequency: AlertFrequency;
+  onAlertFrequencyChange: (v: AlertFrequency) => void;
   alertBusy: boolean;
   alertMessage: string | null;
   onAlertSubmit: (e: FormEvent) => void;
@@ -66,13 +69,6 @@ export function SymbolDesktopRail({
   onResizeKeyNudge,
 }: Props) {
   const t = useTranslations("symbol");
-  const { quote, updatedAt } = useLiveSymbolQuote(symbol, assetType);
-
-  // Fill empty alert price once a live tick arrives (SSR may have had none).
-  useEffect(() => {
-    if (alertPrice || !quote?.price || !(quote.price > 0)) return;
-    onAlertPriceChange(String(Number(quote.price.toFixed(4))));
-  }, [alertPrice, quote?.price, onAlertPriceChange]);
 
   function onResizeKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
     if (!onResizeKeyNudge) return;
@@ -98,35 +94,27 @@ export function SymbolDesktopRail({
       />
 
       <aside className="aw-workbench-rail min-h-0 overflow-hidden bg-[var(--aw-canvas)]">
-        <div className="shrink-0">
-          <SymbolRailQuoteHeader
-            symbol={symbol}
-            assetType={assetType}
-            quote={quote}
-            updatedAt={updatedAt}
-            inWatchlist={inWatchlist}
-            watchBusy={watchBusy}
-            onToggleWatchlist={onToggleWatchlist}
-            alert={{
-              condition: alertCondition,
-              onConditionChange: onAlertConditionChange,
-              price: alertPrice,
-              onPriceChange: onAlertPriceChange,
-              frequency: alertFrequency,
-              onFrequencyChange: onAlertFrequencyChange,
-              busy: alertBusy,
-              message: alertMessage,
-              onSubmit: onAlertSubmit,
-            }}
-          />
-          <SymbolRailStats
-            quote={quote}
-            metrics={metrics}
-            assetType={assetType}
-            marketCap={marketCap}
-            isIndex={isIndex}
-          />
-        </div>
+        <SymbolRailQuoteIsland
+          symbol={symbol}
+          assetType={assetType}
+          isIndex={isIndex}
+          marketCap={marketCap}
+          metrics={metrics}
+          inWatchlist={inWatchlist}
+          watchBusy={watchBusy}
+          onToggleWatchlist={onToggleWatchlist}
+          alert={{
+            condition: alertCondition,
+            onConditionChange: onAlertConditionChange,
+            price: alertPrice,
+            onPriceChange: onAlertPriceChange,
+            frequency: alertFrequency,
+            onFrequencyChange: onAlertFrequencyChange,
+            busy: alertBusy,
+            message: alertMessage,
+            onSubmit: onAlertSubmit,
+          }}
+        />
         <SymbolOrderRail
           symbol={symbol}
           assetType={assetType}

@@ -12,8 +12,10 @@ import {
 import { AiChatHistoryPanel } from "@/components/market/ai-chat-history-panel";
 import { AiChatPanel } from "@/components/market/ai-chat-panel";
 import { useAiChartRead } from "@/components/market/use-ai-chart-read";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { InlineLoading, PanelSkeleton } from "@/components/ui/panel-skeleton";
 import { useMounted } from "@/hooks/use-mounted";
+import { SYMBOL_PAGE_AI_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { AssetType } from "@/lib/types";
 
 type Props = {
@@ -22,7 +24,15 @@ type Props = {
 };
 
 /** Inline AI desk for desktop stack bottom panel (no SideDrawer). */
-export function SymbolStackAiPane({ symbol, assetType }: Props) {
+export function SymbolStackAiPane(props: Props) {
+  return (
+    <LazyMergeMessages namespaces={SYMBOL_PAGE_AI_NAMESPACES}>
+      <SymbolStackAiPaneInner {...props} />
+    </LazyMergeMessages>
+  );
+}
+
+function SymbolStackAiPaneInner({ symbol, assetType }: Props) {
   const t = useTranslations("symbol");
   const tChat = useTranslations("aiChat");
   const mounted = useMounted();

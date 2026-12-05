@@ -1351,7 +1351,10 @@
     "globalSearchHintOpen": "Open",
     "globalSearchHintMarket": "Market",
     "globalSearchHintClose": "Close",
-    "globalSearchHotTitle": "Popular"
+    "globalSearchHotTitle": "Popular",
+    "globalSearchPreviewSparkLoading": "Loading chart…",
+    "globalSearchPreviewSparkEmpty": "No chart data",
+    "globalSearchPreviewSparkInterval": "{symbol} · Recent trend"
   },
   "about": {
     "title": "About me",

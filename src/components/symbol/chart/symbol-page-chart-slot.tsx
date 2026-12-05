@@ -35,6 +35,7 @@ type Props = {
   onLoadMore: (earliestTime: number) => Promise<OhlcvBar[]>;
   loadingMore: boolean;
   hasMore: boolean;
+  onHistoryGap?: () => void;
   inWatchlist: boolean;
   watchBusy: boolean;
   onToggleWatchlist: () => void;

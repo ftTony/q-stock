@@ -276,6 +276,9 @@ export function SymbolPageClient({
   const chartEnabled = !isDesktop || layout.prefs.modules.chart;
 
   const onToggleWatchlist = s.toggleWatchlist;
+  const onHistoryGap = useCallback(() => {
+    void s.refetchCandles();
+  }, [s.refetchCandles]);
 
   // Screenshot header reads this ref on demand — synced by QuoteRefSync island.
   const quoteRef = useRef<Quote | null | undefined>(initialQuote);
@@ -317,6 +320,7 @@ export function SymbolPageClient({
       onLoadMore={s.loadMoreCandles}
       loadingMore={s.loadingMoreCandles}
       hasMore={s.hasMoreCandles}
+      onHistoryGap={onHistoryGap}
       inWatchlist={s.inWatchlist}
       watchBusy={s.watchBusy}
       onToggleWatchlist={onToggleWatchlist}

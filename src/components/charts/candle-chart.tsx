@@ -63,6 +63,7 @@ import {
 } from "@/components/charts/candle-chart-corporate-popup";
 import { useCandleChartBrand } from "@/components/charts/use-candle-chart-brand";
 import {
+  liveBarHistoryGap,
   quoteToLiveBar,
   type LastBar,
 } from "@/components/charts/candle-chart-live-tick";
@@ -128,6 +129,11 @@ type CandleChartProps = {
    * symbol chart (desk/multi panes stay REST-driven).
    */
   liveTicks?: { enabled: boolean; includeExtendedHours: boolean };
+  /**
+   * Live tick jumped more than one bar ahead of REST history — refetch
+   * `/api/candles` so completed minutes between last bar and now are filled.
+   */
+  onHistoryGap?: () => void;
   onLoadMore?: (earliestTime: number) => Promise<OhlcvBar[] | void> | void;
   loadingMore?: boolean;
   hasMore?: boolean;
@@ -164,6 +170,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       quoteRef,
       quoteHeaderLabels,
       liveTicks,
+      onHistoryGap,
       onLoadMore,
       loadingMore = false,
       hasMore = true,
@@ -192,6 +199,10 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   /** Previous cumulative quote volume — used to derive per-bar volume delta. */
   const lastTickVolumeRef = useRef<number | null>(null);
   const hasMoreRef = useRef(hasMore);
+  /** Throttle REST backfill when live ticks skip completed minutes. */
+  const historyGapAtRef = useRef(0);
+  const onHistoryGapRef = useRef(onHistoryGap);
+  onHistoryGapRef.current = onHistoryGap;
   const onLoadMoreRef = useRef(onLoadMore);
   const flagsRef = useRef(flags);
   const tradeMarkersRef = useRef(tradeMarkers);
@@ -371,6 +382,23 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
             volume: Number(last.volume) || 0,
           }
         : null;
+      const quoteTs =
+        Number.isFinite(quote.timestamp) && quote.timestamp > 0
+          ? quote.timestamp
+          : Date.now() / 1000;
+      if (
+        liveBarHistoryGap(
+          lastBar,
+          quoteTs,
+          resolution as CandleResolution,
+        )
+      ) {
+        const now = Date.now();
+        if (now - historyGapAtRef.current > 20_000) {
+          historyGapAtRef.current = now;
+          onHistoryGapRef.current?.();
+        }
+      }
       const update = quoteToLiveBar(
         quote,
         {

@@ -1351,7 +1351,10 @@
     "globalSearchHintOpen": "打开",
     "globalSearchHintMarket": "切换市场",
     "globalSearchHintClose": "关闭",
-    "globalSearchHotTitle": "热门标的"
+    "globalSearchHotTitle": "热门标的",
+    "globalSearchPreviewSparkLoading": "加载走势…",
+    "globalSearchPreviewSparkEmpty": "暂无走势数据",
+    "globalSearchPreviewSparkInterval": "{symbol} · 近期走势"
   },
   "about": {
     "title": "关于我",

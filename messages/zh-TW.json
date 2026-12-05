@@ -1310,7 +1310,10 @@
     "globalSearchHintOpen": "開啟",
     "globalSearchHintMarket": "切換市場",
     "globalSearchHintClose": "關閉",
-    "globalSearchHotTitle": "熱門標的"
+    "globalSearchHotTitle": "熱門標的",
+    "globalSearchPreviewSparkLoading": "載入走勢…",
+    "globalSearchPreviewSparkEmpty": "暫無走勢資料",
+    "globalSearchPreviewSparkInterval": "{symbol} · 近期走勢"
   },
   "about": {
     "title": "關於我",

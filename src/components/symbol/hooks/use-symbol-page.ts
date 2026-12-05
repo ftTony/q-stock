@@ -34,6 +34,10 @@ import {
 } from "@/components/settings/settings-chart-form";
 import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
+import {
+  patchSymbolViewPrefs,
+  resolveInitialResolution,
+} from "@/lib/symbol/symbol-view-prefs";
 import type {
   AssetType,
   CandleResolution,
@@ -295,6 +299,7 @@ export function useSymbolPage(
     postComment,
     deleteComment,
     createAlert,
+    refetchCandles: candles.refetchCandles,
     toggleWatchlist,
   };
 }

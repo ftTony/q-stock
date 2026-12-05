@@ -17,6 +17,9 @@ import {
   TradeDeskOrders,
   TradeDeskPositions,
 } from "@/components/symbol/trade-desk/trade-desk-tables";
+import { useLiveSymbolLastPrice } from "@/components/symbol/hooks/use-live-symbol-last-price";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
+import { SYMBOL_PAGE_TRADE_EXTRA_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { AssetType } from "@/lib/types";
 
 type DeskTab = "positions" | "orders" | "history" | "fills";
@@ -24,7 +27,8 @@ type DeskTab = "positions" | "orders" | "history" | "fills";
 type Props = {
   symbol: string;
   assetType: AssetType;
-  lastPrice: number | null;
+  /** Optional override; when omitted, subscribes to live mark price in-island. */
+  lastPrice?: number | null;
   onOpenOrder?: () => void;
   /**
    * `split` — stack bottom: account left + book right.
@@ -37,14 +41,24 @@ type Props = {
  * Trading desk: account + 持仓/订单/历史/成交.
  * Order ticket stays in the side dock ticket view.
  */
-export function SymbolTradeDesk({
+export function SymbolTradeDesk(props: Props) {
+  return (
+    <LazyMergeMessages namespaces={SYMBOL_PAGE_TRADE_EXTRA_NAMESPACES}>
+      <SymbolTradeDeskInner {...props} />
+    </LazyMergeMessages>
+  );
+}
+
+function SymbolTradeDeskInner({
   symbol,
   assetType,
-  lastPrice,
+  lastPrice: lastPriceProp,
   onOpenOrder,
   layout = "split",
 }: Props) {
   const t = useTranslations("trading");
+  const liveLast = useLiveSymbolLastPrice(symbol, assetType);
+  const lastPrice = lastPriceProp !== undefined ? lastPriceProp : liveLast;
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const [tab, setTab] = useState<DeskTab>("positions");

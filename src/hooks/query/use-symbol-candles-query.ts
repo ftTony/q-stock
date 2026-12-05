@@ -1,9 +1,14 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
+import {
+  peekCandleCache,
+  readCandleCache,
+  writeCandleCache,
+} from "@/lib/symbol/candle-local-cache";
 import {
   isIntradayResolution,
   type AssetType,
@@ -75,6 +80,16 @@ export function useSymbolCandlesQuery(
       isIntradayResolution(resolution),
   );
   const adjust: PriceAdjust = opts?.adjust ?? "forward";
+  const cacheParts = useMemo(
+    () => ({
+      assetType,
+      symbol,
+      resolution,
+      extendedHours: includeExtendedHours,
+      adjust,
+    }),
+    [assetType, symbol, resolution, includeExtendedHours, adjust],
+  );
   const key = queryKeys.symbol.candles(
     assetType,
     symbol,
@@ -85,11 +100,31 @@ export function useSymbolCandlesQuery(
   const loadMoreLock = useRef(false);
   const [loadingMoreCandles, setLoadingMoreCandles] = useState(false);
   const [hasMoreCandles, setHasMoreCandles] = useState(true);
-  const initialBars =
+  const ssrBars =
     resolution === "D" && opts?.initialBars?.length
       ? opts.initialBars
       : undefined;
+  const memoryBars = peekCandleCache(cacheParts) ?? undefined;
+  const initialBars = ssrBars ?? memoryBars;
 
+  // Hydrate from IndexedDB before/while network so soft-nav back feels instant.
+  useEffect(() => {
+    if (!symbol.trim()) return;
+    let cancelled = false;
+    void readCandleCache(cacheParts).then((bars) => {
+      if (cancelled || !bars?.length) return;
+      qc.setQueryData<OhlcvBar[]>(key, (prev) =>
+        prev && prev.length > 0 ? prev : bars,
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+    // cacheParts fields are listed explicitly via key deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key encodes cache identity
+  }, [key, qc, symbol]);
+
+  const intraday = isIntradayResolution(resolution);
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
@@ -101,12 +136,19 @@ export function useSymbolCandlesQuery(
       );
       const next = data.bars ?? [];
       setHasMoreCandles(next.length > 0 && data.hasMore !== false);
+      if (next.length) {
+        void writeCandleCache(cacheParts, next);
+      }
       return next;
     },
     enabled: Boolean(symbol.trim()),
     initialData: initialBars,
-    // Daily+ bars change slowly; intraday stays on global 30s default.
-    staleTime: isIntradayResolution(resolution) ? 30_000 : 90_000,
+    // Intraday history lags brokers — poll so push is not the only fill path.
+    staleTime: intraday ? 20_000 : 90_000,
+    refetchInterval: intraday ? 45_000 : false,
+    refetchOnWindowFocus: intraday,
+    // Keep prior series while key flips so chart does not flash empty.
+    placeholderData: (prev) => prev,
   });
 
   const loadMoreCandles = useCallback(
@@ -154,6 +196,7 @@ export function useSymbolCandlesQuery(
           return [];
         }
         const maxBars = intra ? MAX_BARS_INTRADAY : MAX_BARS_DAILY;
+        let mergedOut: OhlcvBar[] = [];
         qc.setQueryData<OhlcvBar[]>(key, (prev = []) => {
           const byTime = new Map<number, OhlcvBar>();
           for (const b of older) byTime.set(b.time, b);
@@ -166,8 +209,12 @@ export function useSymbolCandlesQuery(
           ) {
             setHasMoreCandles(false);
           }
+          mergedOut = merged;
           return merged;
         });
+        if (mergedOut.length) {
+          void writeCandleCache(cacheParts, mergedOut);
+        }
         return older;
       } catch {
         setHasMoreCandles(false);
@@ -188,6 +235,7 @@ export function useSymbolCandlesQuery(
       hasMoreCandles,
       qc,
       key,
+      cacheParts,
     ],
   );
 
@@ -199,5 +247,7 @@ export function useSymbolCandlesQuery(
     loadingMoreCandles,
     hasMoreCandles,
     loadMoreCandles,
+    /** Soft pull when live ticks jump ahead of REST history. */
+    refetchCandles: query.refetch,
   };
 }

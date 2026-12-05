@@ -1306,7 +1306,10 @@
     "globalSearchHintOpen": "Open",
     "globalSearchHintMarket": "Market",
     "globalSearchHintClose": "Close",
-    "globalSearchHotTitle": "Popular"
+    "globalSearchHotTitle": "Popular",
+    "globalSearchPreviewSparkLoading": "차트 로딩…",
+    "globalSearchPreviewSparkEmpty": "차트 없음",
+    "globalSearchPreviewSparkInterval": "{symbol} · 최근 추이"
   },
   "about": {
     "title": "운영자 소개",

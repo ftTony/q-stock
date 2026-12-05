@@ -71,6 +71,26 @@ function declaredNamespaces(files: Iterable<string>): Set<string> {
   return out;
 }
 
+/** Resolve `namespaces={[...FOO]}` / `namespaces={FOO}` via imported const arrays. */
+function declaredFromSymbolPageNamespaces(pageSrc: string): Set<string> {
+  const out = new Set<string>();
+  if (!pageSrc.includes("symbol-page-namespaces")) return out;
+  const nsFile = join(SRC, "i18n", "symbol-page-namespaces.ts");
+  if (!existsSync(nsFile)) return out;
+  const nsSrc = read(nsFile);
+  const grab = (name: string): string[] => {
+    const m = new RegExp(
+      `export const ${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`,
+    ).exec(nsSrc);
+    return m ? [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]) : [];
+  };
+  for (const n of grab("SYMBOL_PAGE_CORE_NAMESPACES")) out.add(n);
+  // Lazy-loaded via LazyMergeMessages — still "declared" for this route.
+  for (const n of grab("SYMBOL_PAGE_AI_NAMESPACES")) out.add(n);
+  for (const n of grab("SYMBOL_PAGE_TRADE_EXTRA_NAMESPACES")) out.add(n);
+  return out;
+}
+
 function listRoutes(dir: string, acc: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -133,10 +153,22 @@ for (const routeDir of listRoutes(APP)) {
   for (const l of ownLayouts) for (const f of closure(l)) tree.add(f);
 
   const required = [...clientNamespaces(tree)].filter((n) => !SHELL.has(n));
-  const declared = declaredNamespaces([join(routeDir, "page.tsx"), ...ownLayouts]);
+  const pagePath = join(routeDir, "page.tsx");
+  const declared = declaredNamespaces([pagePath, ...ownLayouts]);
+  if (existsSync(pagePath)) {
+    for (const n of declaredFromSymbolPageNamespaces(read(pagePath))) {
+      declared.add(n);
+    }
+  }
 
   const missing = required.filter((n) => !declared.has(n));
-  const extra = [...declared].filter((n) => !required.includes(n));
+  // Lazy symbol namespaces are declared for coverage but not required until panels mount.
+  const lazySymbol = declaredFromSymbolPageNamespaces(
+    existsSync(pagePath) ? read(pagePath) : "",
+  );
+  const extra = [...declared].filter(
+    (n) => !required.includes(n) && !lazySymbol.has(n),
+  );
   if (missing.length) {
     problems.push(`${route} 缺少 namespaces: ${missing.join(", ")}`);
   }

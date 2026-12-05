@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  liveBarHistoryGap,
   quoteToLiveBar,
   tickSessionVisible,
   type LastBar,
@@ -99,6 +100,22 @@ describe("quoteToLiveBar", () => {
       900,
     );
     expect(update!.bar.timestamp).toBe(Math.floor(ts / 300) * 300 * 1000);
+  });
+});
+
+describe("liveBarHistoryGap", () => {
+  it("detects a multi-minute hole between REST last bar and the live tick", () => {
+    expect(
+      liveBarHistoryGap(lastBar, BASE_TS + 15 * 60, "1"),
+    ).toBe(true);
+  });
+
+  it("is false for the next adjacent minute", () => {
+    expect(liveBarHistoryGap(lastBar, BASE_TS + 60, "1")).toBe(false);
+  });
+
+  it("is true when there is no last bar yet", () => {
+    expect(liveBarHistoryGap(null, BASE_TS, "1")).toBe(true);
   });
 });
 
