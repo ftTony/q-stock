@@ -412,6 +412,10 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             assetType={assetType}
             quoteRef={quoteRef}
             quoteHeaderLabels={quoteHeaderLabels}
+            liveTicks={{
+              enabled: isIntradayResolution(resolution),
+              includeExtendedHours,
+            }}
             fillParent
             onLoadMore={onLoadMore}
             loadingMore={loadingMore}

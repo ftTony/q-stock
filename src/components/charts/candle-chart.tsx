@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { KLineData } from "klinecharts";
 import type { OhlcvBar } from "@/lib/types";
 import { usePreference } from "@/components/providers/preference-provider";
 import type { DrawingTool } from "@/components/charts/chart-drawing-icons";
@@ -61,8 +62,14 @@ import {
   type CorporatePopupState,
 } from "@/components/charts/candle-chart-corporate-popup";
 import { useCandleChartBrand } from "@/components/charts/use-candle-chart-brand";
+import {
+  quoteToLiveBar,
+  type LastBar,
+} from "@/components/charts/candle-chart-live-tick";
+import { useQuoteChannels } from "@/hooks/use-quote-socket";
+import type { ServerMessage } from "@/lib/market/stream/protocol";
 import { isAssetSessionOpen } from "@/lib/market/session";
-import type { AssetType, Quote } from "@/lib/types";
+import type { AssetType, CandleResolution, Quote } from "@/lib/types";
 
 export type { DrawingTool, IndicatorFlags, ChartTradeMarker, QuoteHeaderLabels, ChartCorporateMarker };
 
@@ -115,6 +122,12 @@ type CandleChartProps = {
   quoteRef?: { current: Quote | null | undefined };
   /** Localized labels for the exported quote header (locale-stable). */
   quoteHeaderLabels?: QuoteHeaderLabels;
+  /**
+   * Subscribe to quote WS ticks and merge the newest print into the last bar
+   * via klinecharts `dataLoader.subscribeBar`. Enable only on the primary
+   * symbol chart (desk/multi panes stay REST-driven).
+   */
+  liveTicks?: { enabled: boolean; includeExtendedHours: boolean };
   onLoadMore?: (earliestTime: number) => Promise<OhlcvBar[] | void> | void;
   loadingMore?: boolean;
   hasMore?: boolean;
@@ -150,6 +163,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       assetType = "stock",
       quoteRef,
       quoteHeaderLabels,
+      liveTicks,
       onLoadMore,
       loadingMore = false,
       hasMore = true,
@@ -173,6 +187,10 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const chartRef = useRef<ChartInstance | null>(null);
   const kcRef = useRef<KLineChartsModule | null>(null);
   const barsRef = useRef(bars);
+  /** klinecharts `subscribeBar` callback — writes one bar into the live pane. */
+  const liveBarCallbackRef = useRef<((data: KLineData) => void) | null>(null);
+  /** Previous cumulative quote volume — used to derive per-bar volume delta. */
+  const lastTickVolumeRef = useRef<number | null>(null);
   const hasMoreRef = useRef(hasMore);
   const onLoadMoreRef = useRef(onLoadMore);
   const flagsRef = useRef(flags);
@@ -278,6 +296,12 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           onLoadMoreRef,
           chartTypeRef,
         }),
+        subscribeBar: ({ callback }) => {
+          liveBarCallbackRef.current = callback;
+        },
+        unsubscribeBar: () => {
+          liveBarCallbackRef.current = null;
+        },
       });
 
       chart.setSymbol({
@@ -301,6 +325,70 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- remount on resetKey
   }, [resetKey]);
+
+  /**
+   * Live tick → last bar. Only the primary symbol chart opts in; desk / multi
+   * panes stay REST-driven. The callback comes from klinecharts and paints
+   * directly on the canvas — no React state, no chart remount per print.
+   */
+  const liveTickEnabled = Boolean(liveTicks?.enabled && symbol);
+  const liveChannels = useMemo(
+    () =>
+      liveTickEnabled
+        ? [{ type: "symbol" as const, assetType, symbol }]
+        : null,
+    [liveTickEnabled, assetType, symbol],
+  );
+
+  // Reset the volume baseline whenever the series identity changes — a stale
+  // cumulative value from the previous symbol would poison the first delta.
+  useEffect(() => {
+    lastTickVolumeRef.current = null;
+  }, [symbol, assetType, resolution, resetKey]);
+
+  const onLiveQuote = useCallback(
+    (msg: ServerMessage) => {
+      if (msg.op !== "quote") return;
+      const quote = msg.quote;
+      if (
+        !quote ||
+        !(quote.price > 0) ||
+        quote.symbol.toUpperCase() !== symbol.toUpperCase() ||
+        quote.assetType !== assetType
+      ) {
+        return;
+      }
+      const apply = liveBarCallbackRef.current;
+      if (!apply) return;
+      const last = chartRef.current?.getDataList?.().at(-1) ?? null;
+      const lastBar: LastBar | null = last
+        ? {
+            timestamp: Number(last.timestamp) || 0,
+            open: Number(last.open),
+            high: Number(last.high),
+            low: Number(last.low),
+            close: Number(last.close),
+            volume: Number(last.volume) || 0,
+          }
+        : null;
+      const update = quoteToLiveBar(
+        quote,
+        {
+          resolution: resolution as CandleResolution,
+          assetType,
+          includeExtendedHours: Boolean(liveTicks?.includeExtendedHours),
+        },
+        lastBar,
+        lastTickVolumeRef.current,
+      );
+      if (!update) return;
+      lastTickVolumeRef.current = update.nextVolume;
+      apply(update.bar);
+    },
+    [symbol, assetType, resolution, liveTicks?.includeExtendedHours],
+  );
+
+  useQuoteChannels(liveChannels, onLiveQuote);
 
   // Locale change: re-apply date + number formatters without remounting.
   useEffect(() => {
