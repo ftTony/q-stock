@@ -4,11 +4,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
 /** Main-strip indicators; others go behind「更多」unless already on. */
 export const PRIMARY_INDICATOR_KEYS = new Set<keyof IndicatorFlags>(["ma"]);
 
-type KeyLabel = readonly [keyof IndicatorFlags, string];
+type KeyLabel = readonly [keyof IndicatorFlags, string, string];
 
 type Props = {
   flags: IndicatorFlags;
@@ -85,27 +86,33 @@ export function SymbolChartIndicatorStrip({
       aria-label={label}
     >
       <span className="mx-1.5 h-3 w-px bg-[var(--border)]" aria-hidden />
-      {primary.map(([key, text]) => (
-        <button
-          key={key}
-          type="button"
-          onClick={() => onFlagToggle(key)}
-          data-active={flags[key]}
-          className="aw-toolbar-btn shrink-0"
-        >
-          {text}
-        </button>
+      {primary.map(([key, text, nameKey]) => (
+        <NavIconTooltip key={key} label={t(nameKey)} side="bottom">
+          <button
+            type="button"
+            onClick={() => onFlagToggle(key)}
+            data-active={flags[key]}
+            aria-label={t(nameKey)}
+            title={t(nameKey)}
+            className="aw-toolbar-btn shrink-0"
+          >
+            {text}
+          </button>
+        </NavIconTooltip>
       ))}
-      {pinnedOn.map(([key, text]) => (
-        <button
-          key={key}
-          type="button"
-          onClick={() => onFlagToggle(key)}
-          data-active={flags[key]}
-          className="aw-toolbar-btn shrink-0"
-        >
-          {text}
-        </button>
+      {pinnedOn.map(([key, text, nameKey]) => (
+        <NavIconTooltip key={key} label={t(nameKey)} side="bottom">
+          <button
+            type="button"
+            onClick={() => onFlagToggle(key)}
+            data-active={flags[key]}
+            aria-label={t(nameKey)}
+            title={t(nameKey)}
+            className="aw-toolbar-btn shrink-0"
+          >
+            {text}
+          </button>
+        </NavIconTooltip>
       ))}
       {overflow.length > 0 ? (
         <>
@@ -129,18 +136,19 @@ export function SymbolChartIndicatorStrip({
                   className="fixed z-[90] min-w-[7.5rem] overflow-hidden rounded-none border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
                   style={{ top: pos.top, left: pos.left }}
                 >
-                  {overflow.map(([key, text]) => (
+                  {overflow.map(([key, text, nameKey]) => (
                     <button
                       key={key}
                       type="button"
                       role="menuitem"
+                      aria-label={t(nameKey)}
                       onClick={() => {
                         onFlagToggle(key);
                         setOpen(false);
                       }}
                       className="flex w-full items-center px-3 py-1.5 text-left text-[12px] text-[var(--foreground)] hover:bg-[var(--surface-2)]"
                     >
-                      {text}
+                      {text} · {t(nameKey)}
                     </button>
                   ))}
                 </div>,

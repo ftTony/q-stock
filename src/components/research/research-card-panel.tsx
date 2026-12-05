@@ -36,6 +36,9 @@ export function ResearchCardPanel({
   const [message, setMessage] = useState<string | null>(null);
   const [messageKind, setMessageKind] = useState<"ok" | "err">("ok");
   const [busy, setBusy] = useState(false);
+  // Collapsed by default: four textareas on first load crowd the rail and
+  // bury the price action. Keep a one-line summary so the card is discoverable.
+  const [expanded, setExpanded] = useState(false);
 
   const query = useQuery({
     queryKey: ["research-card", assetType, symbol],
@@ -102,12 +105,25 @@ export function ResearchCardPanel({
     }
   }
 
+  const hasCard = Boolean(whyWatch || question || watchConditions || risks);
+
   return (
     <section className="space-y-2 border-t border-[var(--aw-hairline,var(--border))] pt-3 pb-1">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="aw-caption-strong">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="flex min-w-0 items-center gap-1.5 text-left aw-caption-strong"
+        >
+          <span aria-hidden className="text-[var(--muted)]">
+            {expanded ? "▾" : "▸"}
+          </span>
           {t("title")}
-        </h3>
+          <span className="truncate text-[11px] font-normal text-[var(--muted)]">
+            · {expanded ? t("cardCollapse") : hasCard ? t("cardFilledHint") : t("cardEmptyHint")}
+          </span>
+        </button>
         <Link
           href="/pricing"
           className="aw-h5-field-note shrink-0 text-[11px] text-[var(--brand-text)] underline"
@@ -115,6 +131,8 @@ export function ResearchCardPanel({
           {t("proHint")}
         </Link>
       </div>
+      {expanded ? (
+        <>
       <p className="aw-caption leading-relaxed">
         {t("body")}
       </p>
@@ -172,6 +190,8 @@ export function ResearchCardPanel({
           {t("save")}
         </SubmitButton>
       </form>
+        </>
+      ) : null}
     </section>
   );
 }
