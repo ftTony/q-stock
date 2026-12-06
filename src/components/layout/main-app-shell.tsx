@@ -21,6 +21,8 @@ import { GlobalSymbolSearchHost } from "@/components/layout/global-symbol-search
 import { NetworkStatusBannerHost } from "@/components/layout/network-status-banner-host";
 import { SiteLogo } from "@/components/brand/site-logo";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
+import { SHELL_PATH_GUIDE_LAZY_NAMESPACES } from "@/i18n/client-messages";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
 
 /**
@@ -132,7 +134,11 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
     <SettingsModalHost>
       <WorkbenchGuideHost />
       <GlobalSymbolSearchHost />
-      {isSymbol ? null : <SpotlightTour forceShow={false} />}
+      {isSymbol ? null : (
+        <LazyMergeMessages namespaces={SHELL_PATH_GUIDE_LAZY_NAMESPACES}>
+          <SpotlightTour forceShow={false} />
+        </LazyMergeMessages>
+      )}
       <div
         className={shellClass}
         data-page={

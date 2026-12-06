@@ -9,7 +9,9 @@ import { MarketCredentialsPrompt } from "@/components/settings/market-credential
 import { SymbolRecentTabs } from "@/components/symbol/page/symbol-recent-tabs";
 import { SymbolWorkbenchCapabilityStrip } from "@/components/symbol/page/symbol-workbench-capability-strip";
 import { IconWatchlistExpand } from "@/components/symbol/watchlist/watchlist-toggle-icons";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { useMarketCredsPromptVisible } from "@/hooks/use-market-creds-prompt-visible";
+import { SYMBOL_PAGE_SHORTCUTS_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 import type { AssetType } from "@/lib/types";
 import type {
@@ -162,15 +164,17 @@ export function SymbolWorkbenchTopbar({
         </div>
       </div>
       {layoutOpen ? (
-        <SymbolLayoutSettingsModal
-          open={layoutOpen}
-          onClose={() => setLayoutOpen(false)}
-          prefs={layoutPrefs}
-          onLayoutModeChange={onLayoutModeChange}
-          onModuleChange={onModuleChange}
-          onReset={onResetLayout}
-          initialTab={settingsTab}
-        />
+        <LazyMergeMessages namespaces={SYMBOL_PAGE_SHORTCUTS_NAMESPACES}>
+          <SymbolLayoutSettingsModal
+            open={layoutOpen}
+            onClose={() => setLayoutOpen(false)}
+            prefs={layoutPrefs}
+            onLayoutModeChange={onLayoutModeChange}
+            onModuleChange={onModuleChange}
+            onReset={onResetLayout}
+            initialTab={settingsTab}
+          />
+        </LazyMergeMessages>
       ) : null}
     </>
   );

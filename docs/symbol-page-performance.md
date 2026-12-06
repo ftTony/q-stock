@@ -257,7 +257,7 @@ SSR 无行情 I/O（爬虫友好）
 | 项 | 说明 |
 |---|---|
 | ~~报价条独立订阅边界~~ | **已做（2026-12）**：桌面 rail 报价岛与 Plan 轨分离；stack 底栏不再订 live quote，trade/derivatives 自订 lastPrice |
-| ~~ScopedMessages 裁剪~~ | **已做（2026-12）**：壳层 `SYMBOL_PAGE_CORE_NAMESPACES`；AI / paperRiskBar / orderRisk 经 `LazyMergeMessages` 按需加载 |
+| ~~ScopedMessages 裁剪~~ | **已做（2026-12）**：薄壳 `SHELL_NAMESPACES`（~5KB）+ `SYMBOL_PAGE_CORE`；settings/auth/pathGuide 与 strategies/seo/shortcuts 经 `LazyMergeMessages`；个股 messages 序列化约 **~27KB**（原 ~48KB） |
 | ~~News/Press/Options 本机缓存~~ | **已做（2026-12）**：`symbol-json-cache` TTL + hydrate/revalidate（对齐 company/earnings） |
 | React Compiler | 仓库未开；当前依赖显式 memo，开 Compiler 后可再收一波手写 memo |
 | Market 深度本地节流 | 行情 Tab 打开后分笔仍可能高频 `setState`，可做 rAF 合并 |

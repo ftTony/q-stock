@@ -7,6 +7,7 @@ import {
   SymbolSeoAboutDrawer,
 } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolMobileTradeBar } from "@/components/symbol/mobile/symbol-mobile-trade-bar";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
 import type {
   CommentRow,
@@ -15,6 +16,7 @@ import type {
 } from "@/components/symbol/tabs/symbol-tabs-panel";
 import type { NewsFeedTab } from "@/components/symbol/dock/symbol-dock-news-panel";
 import { useElementTop } from "@/hooks/use-element-top";
+import { SYMBOL_PAGE_SEO_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType } from "@/lib/types";
 import type { FormEvent } from "react";
@@ -177,18 +179,20 @@ export function SymbolPageOverlays(p: Props) {
       ) : null}
 
       {p.seoOpen ? (
-        <SymbolSeoAboutDrawer
-          open={p.seoOpen}
-          onClose={() => p.onSeoOpenChange(false)}
-          symbol={p.symbol}
-          assetType={p.assetType}
-          copy={p.seoCopy}
-          peers={p.seoPeers}
-          edgeOffsetPx={edge}
-          topOffsetPx={topOffset}
-          showShortcuts={p.isDesktop}
-          onOpenShortcutsHelp={p.onOpenShortcutsHelp}
-        />
+        <LazyMergeMessages namespaces={SYMBOL_PAGE_SEO_NAMESPACES}>
+          <SymbolSeoAboutDrawer
+            open={p.seoOpen}
+            onClose={() => p.onSeoOpenChange(false)}
+            symbol={p.symbol}
+            assetType={p.assetType}
+            copy={p.seoCopy}
+            peers={p.seoPeers}
+            edgeOffsetPx={edge}
+            topOffsetPx={topOffset}
+            showShortcuts={p.isDesktop}
+            onOpenShortcutsHelp={p.onOpenShortcutsHelp}
+          />
+        </LazyMergeMessages>
       ) : null}
     </>
   );

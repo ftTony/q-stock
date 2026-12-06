@@ -9,8 +9,14 @@ import {
   SymbolRailTabs,
   type RailTab,
 } from "@/components/symbol/rail/symbol-rail-tabs";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
+import { SYMBOL_PAGE_PANEL_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { AssetType } from "@/lib/types";
+
+const PLAN_I18N = ["strategies"] as const satisfies readonly (
+  typeof SYMBOL_PAGE_PANEL_NAMESPACES
+)[number][];
 
 export type { RailTab };
 
@@ -203,13 +209,18 @@ export function SymbolOrderRail({
       {tab === "plan" ? (
         <RailScroll embed={embedInScroll} key="plan">
           <div className="aw-rail-pane-enter flex min-h-0 flex-1 flex-col">
-            <SymbolPlanPanel
-              symbol={symbol}
-              assetType={assetType}
-              strategyId={strategyId}
-              onStrategyIdChange={handleStrategyIdChange}
-              onGoOrder={isIndex ? undefined : () => onRequestOrder?.()}
-            />
+            <LazyMergeMessages
+              namespaces={PLAN_I18N}
+              fallback={<RailPanelSkeleton rows={6} />}
+            >
+              <SymbolPlanPanel
+                symbol={symbol}
+                assetType={assetType}
+                strategyId={strategyId}
+                onStrategyIdChange={handleStrategyIdChange}
+                onGoOrder={isIndex ? undefined : () => onRequestOrder?.()}
+              />
+            </LazyMergeMessages>
           </div>
         </RailScroll>
       ) : null}

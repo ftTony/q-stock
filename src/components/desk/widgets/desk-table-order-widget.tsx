@@ -118,6 +118,8 @@ export function DeskTableOrderWidget() {
               emotionTags: [],
               invalidationNote: null,
               strategyId: null,
+              // Stable per row so confirm/PIN/retry cannot double-place.
+              clientRequestId: `desk-${item.id}`,
             };
             if (item.type === "limit") body.limitPrice = item.limitPrice;
             if (pin) body.tradePin = pin;

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -34,6 +34,8 @@ import {
   readCachedTradePin,
 } from "@/lib/trading/trade-pin-cache";
 import type { EmotionTagId } from "@/components/symbol/plan/symbol-emotion-check";
+import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
+import { newClientRequestId } from "@/lib/trading/client-request-id";
 import {
   TradePanelDraftBanner,
   TradePanelPositionLine,
@@ -217,6 +219,8 @@ export function TradePanel({
   const [passwordError, setPasswordError] = useState<string | null>(null);
   /** PIN captured in step 1, held until the step-2 confirmation is accepted. */
   const [pendingPin, setPendingPin] = useState<string | null>(null);
+  /** Stable for one submit attempt (PIN / confirm retries reuse the same id). */
+  const clientRequestIdRef = useRef<string | null>(null);
   const effectiveDraft = aiDraft ?? storedDraft;
 
   useEffect(() => {
@@ -244,6 +248,17 @@ export function TradePanel({
       setStopPrice((prev) => prev || String(Number(lastPrice.toFixed(4))));
     }
   }, [lastPrice]);
+
+  const ticketLimitPrefill = useSymbolWorkbenchStore((s) => s.ticketLimitPrefill);
+  const clearTicketLimitPrefill = useSymbolWorkbenchStore(
+    (s) => s.clearTicketLimitPrefill,
+  );
+  useEffect(() => {
+    if (!ticketLimitPrefill || !(ticketLimitPrefill.price > 0)) return;
+    setOrderType("limit");
+    setLimitPrice(String(Number(ticketLimitPrefill.price.toFixed(4))));
+    clearTicketLimitPrefill();
+  }, [ticketLimitPrefill, clearTicketLimitPrefill]);
 
   useEffect(() => {
     const q = Number(searchParams.get("qty"));
@@ -340,6 +355,9 @@ export function TradePanel({
 
   async function submitOrder(pin?: string) {
     try {
+      if (!clientRequestIdRef.current) {
+        clientRequestIdRef.current = newClientRequestId();
+      }
       const body = buildPlaceOrderBody({
         accountType,
         symbol,
@@ -357,6 +375,7 @@ export function TradePanel({
         takeProfit,
         invalidationPrice,
         tradePin: pin,
+        clientRequestId: clientRequestIdRef.current,
       });
 
       const data = (await placeOrder.mutateAsync(body)) as {
@@ -373,6 +392,7 @@ export function TradePanel({
       setEmotionTags([]);
       onDismissAiDraft?.();
       setPendingPin(null);
+      clientRequestIdRef.current = null;
       return true;
     } catch (err) {
       const code = (err as Error & { code?: string }).code;
@@ -395,6 +415,7 @@ export function TradePanel({
     setMsg(null);
     setSubmitResult(null);
     setSubmitOrderId(null);
+    clientRequestIdRef.current = newClientRequestId();
     if (!session?.user) {
       showToast(t("loginRequired"), "neutral");
       return;

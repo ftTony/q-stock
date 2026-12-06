@@ -37,6 +37,21 @@ const LOCALE_LOADERS: Record<string, LocaleLoader> = {
   ms: asMessagesLoader(() => import("../../../messages/ms.json")),
 };
 
+/** One in-flight / resolved full-locale fetch per locale (shared across panels). */
+const localePromiseCache = new Map<
+  string,
+  Promise<AbstractIntlMessages>
+>();
+
+function loadLocaleMessages(locale: string): Promise<AbstractIntlMessages> {
+  const hit = localePromiseCache.get(locale);
+  if (hit) return hit;
+  const loader = LOCALE_LOADERS[locale] ?? LOCALE_LOADERS.en;
+  const promise = loader().then((mod) => mod.default);
+  localePromiseCache.set(locale, promise);
+  return promise;
+}
+
 function pick(
   all: AbstractIntlMessages,
   namespaces: readonly string[],
@@ -49,9 +64,19 @@ function pick(
   return out;
 }
 
+function parentHasAll(
+  parent: AbstractIntlMessages,
+  namespaces: readonly string[],
+): boolean {
+  return namespaces.every((ns) => parent[ns] !== undefined);
+}
+
 /**
  * Defers loading selected next-intl namespaces until a panel mounts.
  * Merges into the parent provider (nested NextIntlClientProvider replaces atomically).
+ *
+ * Skips the ~150KB full-locale fetch when the parent already has every requested
+ * namespace. Caches locale JSON so AI / shortcuts / SEO panels share one download.
  */
 export function LazyMergeMessages({
   namespaces,
@@ -65,21 +90,27 @@ export function LazyMergeMessages({
   const locale = useLocale();
   const parent = useMessages();
   const nsKey = namespaces.join(",");
-  const [extra, setExtra] = useState<AbstractIntlMessages | null>(null);
+  const alreadyPresent = parentHasAll(parent, namespaces);
+  const [extra, setExtra] = useState<AbstractIntlMessages | null>(() =>
+    alreadyPresent ? pick(parent, namespaces) : null,
+  );
 
   useEffect(() => {
+    if (alreadyPresent) {
+      setExtra(pick(parent, namespaces));
+      return;
+    }
     let cancelled = false;
-    const loader = LOCALE_LOADERS[locale] ?? LOCALE_LOADERS.en;
-    void loader().then((mod) => {
+    void loadLocaleMessages(locale).then((all) => {
       if (cancelled) return;
-      setExtra(pick(mod.default, namespaces));
+      setExtra(pick(all, namespaces));
     });
     return () => {
       cancelled = true;
     };
     // namespaces identity via nsKey
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nsKey covers namespaces
-  }, [locale, nsKey]);
+  }, [locale, nsKey, alreadyPresent, parent]);
 
   const messages = useMemo(() => {
     if (!extra) return null;

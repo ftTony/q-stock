@@ -141,6 +141,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const { data: session } = useSession();
   const signedIn = Boolean(session?.user);
   const openOrderTicket = useSymbolWorkbenchStore((s) => s.openOrderTicket);
+  const openOrderTicketAtLimit = useSymbolWorkbenchStore(
+    (s) => s.openOrderTicketAtLimit,
+  );
   const chartRef = useRef<CandleChartHandle>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<ChartContextMenuState>(null);
@@ -154,8 +157,20 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const onChartContextMenu = useCallback((e: ReactMouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setCtxMenu({ x: e.clientX, y: e.clientY });
+    const barClose = chartRef.current?.barCloseAtClientX(e.clientX) ?? null;
+    setCtxMenu({ x: e.clientX, y: e.clientY, barClose });
   }, []);
+
+  const onCtxOpenTrade = useCallback(
+    (barClose?: number | null) => {
+      if (barClose != null && barClose > 0) {
+        openOrderTicketAtLimit(barClose);
+        return;
+      }
+      openOrderTicket();
+    },
+    [openOrderTicket, openOrderTicketAtLimit],
+  );
 
   useEffect(() => {
     setChartSettings(readChartUiSettings());
@@ -324,7 +339,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         inWatchlist={inWatchlist}
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
-        onOpenTrade={canTrade ? openOrderTicket : undefined}
+        onOpenTrade={canTrade ? onCtxOpenTrade : undefined}
         drawingToolsOpen={chartSettings.showDrawingTools}
         onToggleDrawing={() => {
           const cur = readChartUiSettings();

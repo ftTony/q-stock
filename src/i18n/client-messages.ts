@@ -11,16 +11,12 @@ import type { AbstractIntlMessages } from "next-intl";
  * 规则：只有被 `"use client"` 组件用到的命名空间才需要下发。
  * 服务端组件里用 `getTranslations()` 取的文案不会进 HTML，无需下发。
  *
- * `scripts/check-i18n-scope.mjs` 会校验这份白名单与各页声明是否覆盖全部用法，
+ * `scripts/check-i18n-scope.ts` 会校验这份白名单与各页声明是否覆盖全部用法，
  * 漏配会在脚本里直接报错，而不是等运行时 `MISSING_MESSAGE`。
  */
 
 /**
- * AppShell 客户端子树用到的命名空间（含设置弹窗）。
- *
- * 说明：产品壳（MainAppShell）仍依赖 settings / alerts 等，而 `[locale]/layout`
- * 对营销与 App 共用一份外壳字典，所以这里暂时不能按营销页再瘦一档。
- * 若要继续压官网 HTML，需要 App 路由单独 ScopedMessages 补齐产品壳字典。
+ * App 壳首屏命名空间（不含设置弹窗 / 登录表单 / 引导等延后字典）。
  */
 export const SHELL_NAMESPACES = [
   "app",
@@ -28,23 +24,39 @@ export const SHELL_NAMESPACES = [
   "common",
   "market",
   "alerts",
-  "settings",
-  "paperRisk",
-  /** Settings → Trading embeds the trade-password settings form. */
-  "tradePassword",
-  "auth",
-  /** Settings → About embeds the full disclaimer copy. */
-  "disclaimer",
-  /** Product chrome spotlight onboarding. */
-  "pathGuide",
 ] as const;
 
 /**
- * @deprecated 设置已整包进 SHELL_NAMESPACES；保留空数组以兼容 check-i18n-scope。
+ * 设置弹窗打开时再加载（LazyMergeMessages）。
  */
-export const SHELL_SETTINGS_KEYS = [] as const;
+export const SHELL_SETTINGS_LAZY_NAMESPACES = [
+  "settings",
+  "disclaimer",
+  "tradePassword",
+  "paperRisk",
+] as const;
 
-function pick(all: AbstractIntlMessages, keys: readonly string[]): AbstractIntlMessages {
+/** 登录弹窗 / AuthLoginGate。 */
+export const SHELL_AUTH_LAZY_NAMESPACES = ["auth"] as const;
+
+/** 非个股 SpotlightTour。 */
+export const SHELL_PATH_GUIDE_LAZY_NAMESPACES = ["pathGuide"] as const;
+
+/**
+ * 首屏仍可能展示的 settings 键（凭证空态 CTA），非整包 settings。
+ */
+export const SHELL_SETTINGS_KEYS = [
+  "credsPromptTitle",
+  "credsPromptBody",
+  "credsPromptAction",
+  "credsPromptActionShort",
+  "credsPromptLater",
+] as const;
+
+function pick(
+  all: AbstractIntlMessages,
+  keys: readonly string[],
+): AbstractIntlMessages {
   const out: AbstractIntlMessages = {};
   for (const key of keys) {
     const value = all[key];
@@ -53,9 +65,26 @@ function pick(all: AbstractIntlMessages, keys: readonly string[]): AbstractIntlM
   return out;
 }
 
+function pickSettingsKeys(
+  all: AbstractIntlMessages,
+  keys: readonly string[],
+): AbstractIntlMessages | undefined {
+  const settings = all.settings;
+  if (!settings || typeof settings !== "object") return undefined;
+  const src = settings as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of keys) {
+    if (src[key] !== undefined) out[key] = src[key];
+  }
+  return Object.keys(out).length > 0 ? (out as AbstractIntlMessages) : undefined;
+}
+
 /** 外壳需要的最小字典。`[locale]/layout.tsx` 用它替代全量 messages。 */
 export function shellMessages(all: AbstractIntlMessages): AbstractIntlMessages {
-  return pick(all, SHELL_NAMESPACES);
+  const out = pick(all, SHELL_NAMESPACES);
+  const settingsSlice = pickSettingsKeys(all, SHELL_SETTINGS_KEYS);
+  if (settingsSlice) out.settings = settingsSlice;
+  return out;
 }
 
 /**

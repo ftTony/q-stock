@@ -146,6 +146,11 @@ type SymbolWorkbenchState = {
    * symbol. Survives `resetForIdentity` so the new page can open trade/alert.
    */
   pendingAfterNav: "trade" | "alert" | null;
+  /**
+   * Chart context → limit ticket: bump `nonce` so TradePanel re-applies even
+   * when the dock is already open.
+   */
+  ticketLimitPrefill: { price: number; nonce: number } | null;
 
   setIdentity: (identity: SymbolIdentity) => void;
   resetForIdentity: (identity: SymbolIdentity) => void;
@@ -172,6 +177,9 @@ type SymbolWorkbenchState = {
   ) => void;
   openTrade: () => void;
   openOrderTicket: () => void;
+  /** Open ticket as limit order seeded with `price` (e.g. chart K-line close). */
+  openOrderTicketAtLimit: (price: number) => void;
+  clearTicketLimitPrefill: () => void;
   openTradeDesk: () => void;
   openReview: (
     orderId: string | null | undefined,
@@ -214,6 +222,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   reviewFocusKey: 0,
   highlightOrderId: null,
   pendingAfterNav: null,
+  ticketLimitPrefill: null,
 
   setIdentity: (identity) => set({ identity }),
   resetForIdentity: (identity) => {
@@ -238,6 +247,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       planFocusKey: 0,
       reviewFocusKey: 0,
       highlightOrderId: null,
+      ticketLimitPrefill: null,
       // keep pendingAfterNav
     });
   },
@@ -373,6 +383,26 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       dock: "trade",
       dockReady: true,
     }),
+  openOrderTicketAtLimit: (price) => {
+    const p = Number(price);
+    if (!(p > 0)) {
+      get().openOrderTicket();
+      return;
+    }
+    set((state) => ({
+      aiOpen: false,
+      seoOpen: false,
+      mobilePlanOpen: false,
+      tradeDockView: "ticket",
+      dock: "trade",
+      dockReady: true,
+      ticketLimitPrefill: {
+        price: p,
+        nonce: (state.ticketLimitPrefill?.nonce ?? 0) + 1,
+      },
+    }));
+  },
+  clearTicketLimitPrefill: () => set({ ticketLimitPrefill: null }),
   openTradeDesk: () =>
     set({
       aiOpen: false,

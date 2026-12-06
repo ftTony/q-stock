@@ -33,6 +33,7 @@ export function buildPlaceOrderBody(opts: {
   takeProfit: string;
   invalidationPrice: string;
   tradePin?: string;
+  clientRequestId?: string;
 }): Record<string, unknown> {
   const stopForRisk =
     opts.orderType === "stop"
@@ -70,5 +71,6 @@ export function buildPlaceOrderBody(opts: {
   if (opts.orderType === "limit") body.limitPrice = Number(opts.limitPrice);
   if (opts.orderType === "stop") body.stopPrice = Number(opts.stopPrice);
   if (opts.tradePin) body.tradePin = opts.tradePin;
+  if (opts.clientRequestId) body.clientRequestId = opts.clientRequestId;
   return body;
 }

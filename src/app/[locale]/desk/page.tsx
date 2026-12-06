@@ -35,6 +35,8 @@ export default async function DeskRoute({ params }: Props) {
         "trading",
         "tradePassword",
         "paperRiskBar",
+        "orderRisk",
+        "strategies",
       ]}
     >
       <DeskPage />

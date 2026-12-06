@@ -33,6 +33,8 @@ export type PlaceOrderInput = {
   invalidationNote?: string | null;
   strategyId?: string | null;
   riskSnapshot?: Record<string, unknown> | null;
+  /** Idempotency key; same user + id returns the first order. */
+  clientRequestId?: string | null;
 };
 
 export function serializeOrder(order: PaperOrder) {
@@ -55,6 +57,7 @@ export function serializeOrder(order: PaperOrder) {
     invalidationNote: order.invalidationNote ?? null,
     strategyId: order.strategyId ?? null,
     riskSnapshot: order.riskSnapshot ?? null,
+    clientRequestId: order.clientRequestId ?? null,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
   };
@@ -140,6 +143,7 @@ function orderMeta(input: PlaceOrderInput): {
   invalidationNote: string | null;
   strategyId: string | null;
   riskSnapshot?: Prisma.InputJsonValue;
+  clientRequestId?: string;
 } {
   return {
     emotionTags: input.emotionTags ?? [],
@@ -149,7 +153,33 @@ function orderMeta(input: PlaceOrderInput): {
       input.riskSnapshot != null
         ? (input.riskSnapshot as Prisma.InputJsonValue)
         : undefined,
+    ...(input.clientRequestId
+      ? { clientRequestId: input.clientRequestId }
+      : {}),
   };
+}
+
+function isUniqueClientRequestConflict(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: string }).code === "P2002"
+  );
+}
+
+async function findByClientRequestId(
+  userId: string,
+  clientRequestId: string | null | undefined,
+  tx?: Prisma.TransactionClient,
+) {
+  if (!clientRequestId) return null;
+  const db = tx ?? prisma;
+  return db.paperOrder.findUnique({
+    where: {
+      userId_clientRequestId: { userId, clientRequestId },
+    },
+  });
 }
 
 export async function placeOrder(input: PlaceOrderInput) {
@@ -157,6 +187,12 @@ export async function placeOrder(input: PlaceOrderInput) {
 }
 
 async function placeOrderInner(input: PlaceOrderInput) {
+  const existing = await findByClientRequestId(
+    input.userId,
+    input.clientRequestId,
+  );
+  if (existing) return existing;
+
   const symbol = normalizeSymbol(input.symbol, input.assetType);
   // Indices have quotes but no tradable instrument — reject at the domain
   // layer so direct API calls can't open paper orders on SPX/HSI/SSEC etc.
@@ -200,14 +236,99 @@ async function placeOrderInner(input: PlaceOrderInput) {
       throw new TradingError("Invalid market price", "NO_QUOTE");
     }
 
-    return prisma.$transaction(async (tx) => {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        if (input.side === "buy") {
+          await assertBuyAffordableInTx(
+            tx,
+            input.userId,
+            input.accountType,
+            input.assetType,
+            qty * fillPrice,
+          );
+        } else {
+          const pos = await tx.paperPosition.findUnique({
+            where: {
+              userId_accountType_symbol_assetType: {
+                userId: input.userId,
+                accountType: input.accountType,
+                symbol,
+                assetType: input.assetType,
+              },
+            },
+          });
+          const held = pos ? Number(pos.qty) : 0;
+          if (held + 1e-8 < qty) {
+            throw new TradingError(
+              "Insufficient position",
+              "INSUFFICIENT_POSITION",
+            );
+          }
+        }
+
+        const order = await tx.paperOrder.create({
+          data: {
+            userId: input.userId,
+            accountType: input.accountType,
+            symbol,
+            assetType: input.assetType,
+            side: input.side,
+            type: "market",
+            qty,
+            status: "pending",
+            ...orderMeta(input),
+          },
+        });
+
+        await recordTradeNotify(tx, {
+          userId: input.userId,
+          orderId: order.id,
+          kind: "placed",
+          symbol,
+          assetType: input.assetType,
+          side: input.side,
+          qty,
+          price: fillPrice,
+        });
+
+        return applyFillInTx(tx, {
+          orderId: order.id,
+          userId: input.userId,
+          accountType: input.accountType,
+          symbol,
+          assetType: input.assetType,
+          side: input.side,
+          qty,
+          fillPrice,
+        });
+      });
+    } catch (err) {
+      if (isUniqueClientRequestConflict(err)) {
+        const hit = await findByClientRequestId(
+          input.userId,
+          input.clientRequestId,
+        );
+        if (hit) return hit;
+      }
+      throw err;
+    }
+  }
+
+  // Limit / stop: validate then park as pending (fill immediately if already triggered)
+  let order: PaperOrder;
+  try {
+    order = await prisma.$transaction(async (tx) => {
       if (input.side === "buy") {
+        const reservePrice =
+          input.type === "limit"
+            ? Number(input.limitPrice)
+            : Number(input.stopPrice);
         await assertBuyAffordableInTx(
           tx,
           input.userId,
           input.accountType,
           input.assetType,
-          qty * fillPrice,
+          qty * reservePrice,
         );
       } else {
         const pos = await tx.paperPosition.findUnique({
@@ -221,107 +342,51 @@ async function placeOrderInner(input: PlaceOrderInput) {
           },
         });
         const held = pos ? Number(pos.qty) : 0;
-        if (held + 1e-8 < qty) {
-          throw new TradingError("Insufficient position", "INSUFFICIENT_POSITION");
+        const pendingSells = await tx.paperOrder.findMany({
+          where: {
+            userId: input.userId,
+            accountType: input.accountType,
+            symbol,
+            assetType: input.assetType,
+            side: "sell",
+            status: "pending",
+          },
+        });
+        const reserved = pendingSells.reduce((s, o) => s + Number(o.qty), 0);
+        if (held - reserved + 1e-8 < qty) {
+          throw new TradingError(
+            "Insufficient position",
+            "INSUFFICIENT_POSITION",
+          );
         }
       }
 
-      const order = await tx.paperOrder.create({
+      return tx.paperOrder.create({
         data: {
           userId: input.userId,
           accountType: input.accountType,
           symbol,
           assetType: input.assetType,
           side: input.side,
-          type: "market",
+          type: input.type,
           qty,
+          limitPrice: input.type === "limit" ? input.limitPrice! : null,
+          stopPrice: input.type === "stop" ? input.stopPrice! : null,
           status: "pending",
           ...orderMeta(input),
         },
       });
-
-      await recordTradeNotify(tx, {
-        userId: input.userId,
-        orderId: order.id,
-        kind: "placed",
-        symbol,
-        assetType: input.assetType,
-        side: input.side,
-        qty,
-        price: fillPrice,
-      });
-
-      return applyFillInTx(tx, {
-        orderId: order.id,
-        userId: input.userId,
-        accountType: input.accountType,
-        symbol,
-        assetType: input.assetType,
-        side: input.side,
-        qty,
-        fillPrice,
-      });
     });
-  }
-
-  // Limit / stop: validate then park as pending (fill immediately if already triggered)
-  const order = await prisma.$transaction(async (tx) => {
-    if (input.side === "buy") {
-      const reservePrice =
-        input.type === "limit"
-          ? Number(input.limitPrice)
-          : Number(input.stopPrice);
-      await assertBuyAffordableInTx(
-        tx,
+  } catch (err) {
+    if (isUniqueClientRequestConflict(err)) {
+      const hit = await findByClientRequestId(
         input.userId,
-        input.accountType,
-        input.assetType,
-        qty * reservePrice,
+        input.clientRequestId,
       );
-    } else {
-      const pos = await tx.paperPosition.findUnique({
-        where: {
-          userId_accountType_symbol_assetType: {
-            userId: input.userId,
-            accountType: input.accountType,
-            symbol,
-            assetType: input.assetType,
-          },
-        },
-      });
-      const held = pos ? Number(pos.qty) : 0;
-      const pendingSells = await tx.paperOrder.findMany({
-        where: {
-          userId: input.userId,
-          accountType: input.accountType,
-          symbol,
-          assetType: input.assetType,
-          side: "sell",
-          status: "pending",
-        },
-      });
-      const reserved = pendingSells.reduce((s, o) => s + Number(o.qty), 0);
-      if (held - reserved + 1e-8 < qty) {
-        throw new TradingError("Insufficient position", "INSUFFICIENT_POSITION");
-      }
+      if (hit) return hit;
     }
-
-    return tx.paperOrder.create({
-      data: {
-        userId: input.userId,
-        accountType: input.accountType,
-        symbol,
-        assetType: input.assetType,
-        side: input.side,
-        type: input.type,
-        qty,
-        limitPrice: input.type === "limit" ? input.limitPrice! : null,
-        stopPrice: input.type === "stop" ? input.stopPrice! : null,
-        status: "pending",
-        ...orderMeta(input),
-      },
-    });
-  });
+    throw err;
+  }
 
   await recordTradeNotify(prisma, {
     userId: input.userId,

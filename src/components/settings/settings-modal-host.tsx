@@ -11,6 +11,11 @@ import {
   useLoginModal,
   useLoginModalStore,
 } from "@/components/auth/login-modal-context";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
+import {
+  SHELL_AUTH_LAZY_NAMESPACES,
+  SHELL_SETTINGS_LAZY_NAMESPACES,
+} from "@/i18n/client-messages";
 
 const SettingsModal = dynamic(
   () =>
@@ -30,14 +35,17 @@ const LoginModal = dynamic(
 
 function SettingsModalBridge() {
   const { open, setupKeys, section, closeSettings } = useSettingsModal();
+  if (!open) return null;
   return (
-    <SettingsModal
-      open={open}
-      setupKeys={setupKeys}
-      initialSection={section}
-      onClose={closeSettings}
-      onSetupKeysDone={closeSettings}
-    />
+    <LazyMergeMessages namespaces={SHELL_SETTINGS_LAZY_NAMESPACES}>
+      <SettingsModal
+        open={open}
+        setupKeys={setupKeys}
+        initialSection={section}
+        onClose={closeSettings}
+        onSetupKeysDone={closeSettings}
+      />
+    </LazyMergeMessages>
   );
 }
 
@@ -48,7 +56,12 @@ function LoginModalBridge() {
     setHostMounted(true);
     return () => setHostMounted(false);
   }, [setHostMounted]);
-  return <LoginModal open={open} onClose={closeLogin} />;
+  if (!open) return null;
+  return (
+    <LazyMergeMessages namespaces={SHELL_AUTH_LAZY_NAMESPACES}>
+      <LoginModal open={open} onClose={closeLogin} />
+    </LazyMergeMessages>
+  );
 }
 
 /** Providers + lazy modals for MainAppShell (settings + login). */

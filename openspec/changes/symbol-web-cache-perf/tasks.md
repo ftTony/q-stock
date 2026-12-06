@@ -14,6 +14,8 @@
 - [x] 3.1 Shrink symbol `page.tsx` shell namespaces
 - [x] 3.2 Nest LazyMergeMessages on AI / trading extras entry points
 - [x] 3.3 Smoke: open AI + trade + settings — no MISSING_MESSAGE (`check:i18n`)
+- [x] 3.4 Thin global `SHELL_NAMESPACES`; settings/auth/pathGuide via LazyMerge + `SHELL_SETTINGS_KEYS` slice
+- [x] 3.5 Defer symbol `strategies` / `seo` / `shortcuts` from CORE; target ≤30KB page messages (~27KB zh-CN)
 
 ## 4. Quote tick isolation
 

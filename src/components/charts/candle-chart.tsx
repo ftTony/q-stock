@@ -80,6 +80,8 @@ export type CandleChartHandle = {
     mode?: ChartCaptureMode,
   ) => void | Promise<"ok" | "unsupported" | "failed">;
   clearDrawings: () => void;
+  /** Nearest candle close under a viewport X (for chart context → limit ticket). */
+  barCloseAtClientX: (clientX: number) => number | null;
 };
 
 type KLineChartsModule = typeof import("klinecharts");
@@ -762,12 +764,37 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     });
   };
 
+  const barCloseAtClientX = (clientX: number): number | null => {
+    const chart = chartRef.current;
+    const el = containerRef.current;
+    if (!chart || !el) return null;
+    const localX = clientX - el.getBoundingClientRect().left;
+    try {
+      const raw = chart.convertFromPixel([{ x: localX }]) as
+        | { dataIndex?: number }
+        | Array<{ dataIndex?: number }>
+        | null
+        | undefined;
+      const point = Array.isArray(raw) ? raw[0] : raw;
+      const idx = point?.dataIndex;
+      if (typeof idx !== "number" || !Number.isFinite(idx)) return null;
+      const list = chart.getDataList?.() as
+        | Array<{ close?: number }>
+        | undefined;
+      const close = Number(list?.[idx]?.close);
+      return close > 0 ? close : null;
+    } catch {
+      return null;
+    }
+  };
+
   useImperativeHandle(
     ref,
     () => ({
       toggleFullscreen: () => void toggleFullscreen(),
       captureScreenshot,
       clearDrawings,
+      barCloseAtClientX,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stable imperative API
     [symbol, resolution],

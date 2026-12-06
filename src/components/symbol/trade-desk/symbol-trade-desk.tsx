@@ -18,8 +18,6 @@ import {
   TradeDeskPositions,
 } from "@/components/symbol/trade-desk/trade-desk-tables";
 import { useLiveSymbolLastPrice } from "@/components/symbol/hooks/use-live-symbol-last-price";
-import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
-import { SYMBOL_PAGE_TRADE_EXTRA_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { AssetType } from "@/lib/types";
 
 type DeskTab = "positions" | "orders" | "history" | "fills";
@@ -40,16 +38,9 @@ type Props = {
 /**
  * Trading desk: account + 持仓/订单/历史/成交.
  * Order ticket stays in the side dock ticket view.
+ * Trade i18n ships with symbol CORE (no LazyMerge full-JSON on open).
  */
-export function SymbolTradeDesk(props: Props) {
-  return (
-    <LazyMergeMessages namespaces={SYMBOL_PAGE_TRADE_EXTRA_NAMESPACES}>
-      <SymbolTradeDeskInner {...props} />
-    </LazyMergeMessages>
-  );
-}
-
-function SymbolTradeDeskInner({
+export function SymbolTradeDesk({
   symbol,
   assetType,
   lastPrice: lastPriceProp,
