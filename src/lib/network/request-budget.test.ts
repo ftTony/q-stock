@@ -45,4 +45,21 @@ describe("network request budget", () => {
     await Promise.all(jobs);
     expect(maxActive).toBe(4);
   });
+
+  it("rejects an aborted queued request immediately", async () => {
+    resetRequestBudgetForTest();
+    const blockers = Array.from({ length: 4 }, () =>
+      acquireRequestBudget(
+        () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
+      ),
+    );
+    const controller = new AbortController();
+    const queued = acquireRequestBudget(
+      () => Promise.resolve(),
+      controller.signal,
+    );
+    controller.abort();
+    await expect(queued).rejects.toMatchObject({ name: "AbortError" });
+    await Promise.all(blockers);
+  });
 });
