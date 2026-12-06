@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { eventToChord } from "@/lib/shortcuts/chord";
 import {
@@ -19,13 +19,18 @@ const GlobalSymbolSearchPalette = dynamic(
 );
 
 /**
- * App-wide search palette + Ctrl/Cmd+K (effective keymap `search` chord).
- * Mount once under MainAppShell.
+ * App-wide search palette + Ctrl/Cmd+K.
+ * Palette chunk loads only on first open — keeps symbol-page first paint light.
  */
 export function GlobalSymbolSearchHost() {
   const open = useGlobalSearchStore((s) => s.open);
   const openSearch = useGlobalSearchStore((s) => s.openSearch);
   const closeSearch = useGlobalSearchStore((s) => s.closeSearch);
+  const [paletteReady, setPaletteReady] = useState(false);
+
+  useEffect(() => {
+    if (open) setPaletteReady(true);
+  }, [open]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -45,6 +50,8 @@ export function GlobalSymbolSearchHost() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [openSearch]);
+
+  if (!paletteReady) return null;
 
   return (
     <GlobalSymbolSearchPalette open={open} onClose={closeSearch} />

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
 import {
-  peekCandleCache,
+  peekCandleCacheMeta,
   readCandleCache,
   writeCandleCache,
 } from "@/lib/symbol/candle-local-cache";
@@ -104,10 +104,12 @@ export function useSymbolCandlesQuery(
     resolution === "D" && opts?.initialBars?.length
       ? opts.initialBars
       : undefined;
-  const memoryBars = peekCandleCache(cacheParts) ?? undefined;
-  const initialBars = ssrBars ?? memoryBars;
+  const memoryHit = peekCandleCacheMeta(cacheParts);
+  const initialBars = ssrBars ?? memoryHit?.bars;
+  const initialUpdatedAt = ssrBars ? Date.now() : memoryHit?.savedAt;
+  const hasWarmBars = Boolean(initialBars && initialBars.length >= 2);
 
-  // Hydrate from IndexedDB before/while network so soft-nav back feels instant.
+  // Hydrate from IndexedDB so cold memory still paints before broker returns.
   useEffect(() => {
     if (!symbol.trim()) return;
     let cancelled = false;
@@ -120,11 +122,21 @@ export function useSymbolCandlesQuery(
     return () => {
       cancelled = true;
     };
-    // cacheParts fields are listed explicitly via key deps
     // eslint-disable-next-line react-hooks/exhaustive-deps -- key encodes cache identity
   }, [key, qc, symbol]);
 
   const intraday = isIntradayResolution(resolution);
+
+  // After cache paint: one soft network refresh (daily has no poll interval).
+  useEffect(() => {
+    if (!symbol.trim() || !hasWarmBars) return;
+    const delay = intraday ? 2800 : 1200;
+    const timer = window.setTimeout(() => {
+      void qc.refetchQueries({ queryKey: key, type: "active" });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [hasWarmBars, intraday, key, qc, symbol]);
+
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
@@ -143,11 +155,12 @@ export function useSymbolCandlesQuery(
     },
     enabled: Boolean(symbol.trim()),
     initialData: initialBars,
-    // Intraday history lags brokers — poll so push is not the only fill path.
+    initialDataUpdatedAt: initialUpdatedAt,
     staleTime: intraday ? 20_000 : 90_000,
     refetchInterval: intraday ? 45_000 : false,
-    refetchOnWindowFocus: intraday,
-    // Keep prior series while key flips so chart does not flash empty.
+    refetchOnWindowFocus: false,
+    // Fresh memory/SSR → skip blocking mount fetch; soft refresh runs above.
+    refetchOnMount: hasWarmBars ? false : true,
     placeholderData: (prev) => prev,
   });
 

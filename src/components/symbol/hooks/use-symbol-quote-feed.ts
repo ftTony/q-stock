@@ -28,7 +28,8 @@ export function useSymbolQuoteFeed(
   initialQuote: Quote | null = null,
 ) {
   const qc = useQueryClient();
-  const quoteKey = queryKeys.symbol.quote(assetType, symbol);
+  const sym = symbol.toUpperCase().trim();
+  const quoteKey = queryKeys.symbol.quote(assetType, sym);
   const setFromWs = useSymbolQuoteFeedStore((s) => s.setFromWs);
   const resetFeed = useSymbolQuoteFeedStore((s) => s.reset);
 
@@ -131,7 +132,7 @@ export function useSymbolQuoteFeed(
       if (
         !hit ||
         hit.price <= 0 ||
-        hit.symbol.toUpperCase() !== symbol.toUpperCase() ||
+        hit.symbol.toUpperCase() !== sym ||
         hit.assetType !== assetType
       ) {
         return;
@@ -139,7 +140,7 @@ export function useSymbolQuoteFeed(
       pendingQuoteRef.current = hit;
       scheduleQuoteFlush();
     },
-    [symbol, assetType, scheduleQuoteFlush],
+    [sym, assetType, scheduleQuoteFlush],
   );
 
   const {
@@ -147,7 +148,7 @@ export function useSymbolQuoteFeed(
     connected: wsConnected,
     degraded: wsDegraded,
     push: wsPush,
-  } = useQuoteChannels([{ type: "symbol", assetType, symbol }], onWsMessage);
+  } = useQuoteChannels([{ type: "symbol", assetType, symbol: sym }], onWsMessage);
 
   useEffect(() => {
     setFromWs({
@@ -160,7 +161,7 @@ export function useSymbolQuoteFeed(
 
   // Poll cadence lives only here — leaf `useLiveSymbolQuote` subscribers share
   // the cache without each scheduling their own interval.
-  useSymbolQuote(symbol, assetType, {
+  useSymbolQuote(sym, assetType, {
     initialQuote,
     refetchInterval: (query) => {
       const q = query.state.data?.quote;

@@ -64,7 +64,8 @@ export async function hydrateSymbolTabCaches(opts: {
     cancelled,
   } = opts;
 
-  const [companyHit, earningsHit, newsHit, pressHit] = await Promise.all([
+  // Chart-critical first: company + earnings. News/press wait for idle.
+  const [companyHit, earningsHit] = await Promise.all([
     readJsonCache<CompanyCachePayload>(
       companyCacheKey(assetType, symbol, locale),
       SYMBOL_JSON_TTL.company,
@@ -72,14 +73,6 @@ export async function hydrateSymbolTabCaches(opts: {
     readJsonCache<EarningsCachePayload>(
       earningsCacheKey(assetType, symbol),
       SYMBOL_JSON_TTL.earnings,
-    ),
-    readJsonCache<NewsCachePayload>(
-      newsCacheKey(assetType, symbol, locale),
-      SYMBOL_JSON_TTL.news,
-    ),
-    readJsonCache<PressCachePayload>(
-      pressCacheKey(assetType, symbol, locale),
-      SYMBOL_JSON_TTL.press,
     ),
   ]);
 
@@ -111,6 +104,27 @@ export async function hydrateSymbolTabCaches(opts: {
   if (refs.companyLoadedRef.current || refs.earningsLoadedRef.current) {
     refs.fundamentalsRevalidateRef.current = true;
   }
+
+  // News/press are not chart-critical — hydrate after idle so open stays snappy.
+  await new Promise<void>((resolve) => {
+    scheduleIdle(() => resolve(), 1800);
+  });
+
+  if (cancelled() || !isCurrentIdentity(requestIdentity)) return;
+
+  const [newsHit, pressHit] = await Promise.all([
+    readJsonCache<NewsCachePayload>(
+      newsCacheKey(assetType, symbol, locale),
+      SYMBOL_JSON_TTL.news,
+    ),
+    readJsonCache<PressCachePayload>(
+      pressCacheKey(assetType, symbol, locale),
+      SYMBOL_JSON_TTL.press,
+    ),
+  ]);
+
+  if (cancelled() || !isCurrentIdentity(requestIdentity)) return;
+
   if (newsHit?.news?.length) {
     dispatch({
       type: "set-news",

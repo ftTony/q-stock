@@ -175,7 +175,13 @@ export const SYMBOL_JSON_TTL = {
   press: 12 * 3600_000,
   optionsMeta: 3600_000,
   optionsChain: 20 * 60_000,
+  /** Short — quote bar reopen / search → symbol soft nav. */
+  quote: 60_000,
 } as const;
+
+export function quoteCacheKey(assetType: string, symbol: string): string {
+  return `quote:${assetType}:${symbol.toUpperCase()}`;
+}
 
 export function companyCacheKey(
   assetType: string,

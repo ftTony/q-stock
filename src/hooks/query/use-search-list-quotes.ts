@@ -9,6 +9,10 @@ import {
 import type { SearchHit } from "@/components/layout/global-symbol-search-shared";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
+import {
+  quoteCacheKey,
+  writeJsonCache,
+} from "@/lib/symbol/symbol-json-cache";
 import type { AssetType, Quote } from "@/lib/types";
 
 const LIST_CAP = 12;
@@ -57,7 +61,10 @@ function seedQuoteCache(
   for (const q of quotes) {
     if (!(q.price > 0)) continue;
     const sym = q.symbol.toUpperCase();
-    qc.setQueryData(queryKeys.symbol.quote(assetType, sym), { quote: q });
+    const payload = { quote: q };
+    qc.setQueryData(queryKeys.symbol.quote(assetType, sym), payload);
+    // Warm IDB so symbol-page reopen can paint before REST.
+    void writeJsonCache(quoteCacheKey(assetType, sym), payload);
   }
 }
 

@@ -209,10 +209,17 @@ async function pruneIfNeeded(): Promise<void> {
 export function peekCandleCache(
   parts: CandleCacheKeyParts,
 ): OhlcvBar[] | null {
+  return peekCandleCacheMeta(parts)?.bars ?? null;
+}
+
+/** Sync memory hit with savedAt — for React Query initialDataUpdatedAt. */
+export function peekCandleCacheMeta(
+  parts: CandleCacheKeyParts,
+): { bars: OhlcvBar[]; savedAt: number } | null {
   const key = candleCacheKey(parts);
   const rec = memory.get(key);
   if (!rec?.bars?.length || !isFresh(rec, parts.resolution)) return null;
-  return rec.bars;
+  return { bars: rec.bars, savedAt: rec.savedAt };
 }
 
 /** Async IDB (+ memory) read; stale entries are ignored. */

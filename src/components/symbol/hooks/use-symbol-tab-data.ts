@@ -88,6 +88,7 @@ export function useSymbolTabData({
     );
     if (cached?.length) {
       dispatch({ type: "set-earnings-metrics", metrics: cached });
+      return;
     }
     try {
       const res = await fetch(

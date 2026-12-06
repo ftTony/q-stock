@@ -22,12 +22,11 @@ export function useCompanyProfile(
   opts?: { enabled?: boolean },
 ) {
   const qc = useQueryClient();
+  const sym = symbol.toUpperCase().trim();
   const enabled =
-    (opts?.enabled ?? true) &&
-    Boolean(symbol.trim()) &&
-    assetType !== "crypto";
-  const key = queryKeys.symbol.company(assetType, symbol, locale);
-  const cacheKey = companyCacheKey(assetType, symbol, locale);
+    (opts?.enabled ?? true) && Boolean(sym) && assetType !== "crypto";
+  const key = queryKeys.symbol.company(assetType, sym, locale);
+  const cacheKey = companyCacheKey(assetType, sym, locale);
   const cached = peekJsonCache<CompanyData>(cacheKey, SYMBOL_JSON_TTL.company);
 
   useEffect(() => {
@@ -63,7 +62,7 @@ export function useCompanyProfile(
         return fromDisk;
       }
       const data = await fetchJson<CompanyData>(
-        `/api/company?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}&locale=${encodeURIComponent(locale)}`,
+        `/api/company?symbol=${encodeURIComponent(sym)}&assetType=${assetType}&locale=${encodeURIComponent(locale)}`,
       );
       if (data?.profile || data?.officers?.length) {
         void writeJsonCache(cacheKey, data);

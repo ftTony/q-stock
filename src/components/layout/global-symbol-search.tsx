@@ -1,15 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
-import { GlobalSymbolSearchMobileSheet } from "@/components/layout/global-symbol-search-mobile-sheet";
 import { SearchGlyph } from "@/components/layout/global-symbol-search-shared";
 import { useGlobalSymbolSearch } from "@/hooks/use-global-symbol-search";
 import { useMounted } from "@/hooks/use-mounted";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
 import { readEffectiveKeymap } from "@/lib/shortcuts/storage";
 import { useGlobalSearchStore } from "@/stores/global-search-store";
+
+const GlobalSymbolSearchMobileSheet = dynamic(
+  () =>
+    import("@/components/layout/global-symbol-search-mobile-sheet").then(
+      (m) => ({ default: m.GlobalSymbolSearchMobileSheet }),
+    ),
+  { ssr: false },
+);
 
 type Props = {
   className?: string;
@@ -36,7 +44,12 @@ export function GlobalSymbolSearch({
   const openSearch = useGlobalSearchStore((s) => s.openSearch);
 
   const [compactOpen, setCompactOpen] = useState(false);
+  const [sheetReady, setSheetReady] = useState(false);
   const search = useGlobalSymbolSearch(compactOnMobile && compactOpen);
+
+  useEffect(() => {
+    if (compactOpen) setSheetReady(true);
+  }, [compactOpen]);
 
   const isMac =
     mounted &&
@@ -106,7 +119,7 @@ export function GlobalSymbolSearch({
             <SearchGlyph className="h-4 w-4" />
           </button>
         </div>
-        {mounted ? (
+        {mounted && sheetReady ? (
           <GlobalSymbolSearchMobileSheet
             open={compactOpen}
             q={search.q}
