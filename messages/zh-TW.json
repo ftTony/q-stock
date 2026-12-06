@@ -601,7 +601,14 @@
     "chartIndicatorsMore": "更多",
     "chartOfflineEmpty": "網路不可用，暫無 K 線快取",
     "quoteOfflineEmpty": "網路不可用，暫無報價",
-    "networkRetry": "重試"
+    "networkRetry": "重試",
+    "chartCredentialsEmpty": "未設定行情憑證，無法載入 K 線",
+    "chartTimeoutEmpty": "請求逾時，請重試",
+    "chartFetchEmpty": "無法載入 K 線，請重試",
+    "quoteCredentialsEmpty": "未設定行情憑證，無法載入報價",
+    "quoteTimeoutEmpty": "報價請求逾時，請重試",
+    "quoteFetchEmpty": "無法載入報價，請重試",
+    "dataAsOf": "資料截至 {time}"
   },
   "company": {
     "na": "該資產暫無公司概況",

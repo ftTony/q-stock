@@ -2,6 +2,10 @@
 
 import { useMemo } from "react";
 import { useSymbolQuote } from "@/hooks/query/use-symbol-quote";
+import {
+  classifyDataFetchError,
+  type DataFetchKind,
+} from "@/lib/network/classify-data-fetch-error";
 import type { AssetType, Quote } from "@/lib/types";
 
 function quoteTimestamp(quote: Quote | null | undefined): Date | null {
@@ -23,6 +27,13 @@ export function useLiveSymbolQuote(symbol: string, assetType: AssetType) {
     refetchInterval: false,
   });
   const quote = query.data?.quote ?? null;
+  const hasPrice = Boolean(quote && quote.price > 0);
+  const isError = query.isError && !hasPrice;
+  const online =
+    typeof navigator === "undefined" ? true : navigator.onLine !== false;
+  const errorKind: DataFetchKind | null = isError
+    ? classifyDataFetchError(query.error, online)
+    : null;
   const updatedAt = useMemo(
     () =>
       quoteTimestamp(quote) ??
@@ -34,7 +45,8 @@ export function useLiveSymbolQuote(symbol: string, assetType: AssetType) {
     quote,
     updatedAt,
     isFetching: query.isFetching,
-    isError: query.isError && !(quote && quote.price > 0),
+    isError,
+    errorKind,
     refetchQuote: query.refetch,
   };
 }

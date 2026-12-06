@@ -601,7 +601,14 @@
     "chartIndicatorsMore": "更多",
     "chartOfflineEmpty": "网络不可用，暂无 K 线缓存",
     "quoteOfflineEmpty": "网络不可用，暂无报价",
-    "networkRetry": "重试"
+    "networkRetry": "重试",
+    "chartCredentialsEmpty": "未配置行情凭证，无法加载 K 线",
+    "chartTimeoutEmpty": "请求超时，请重试",
+    "chartFetchEmpty": "无法加载 K 线，请重试",
+    "quoteCredentialsEmpty": "未配置行情凭证，无法加载报价",
+    "quoteTimeoutEmpty": "报价请求超时，请重试",
+    "quoteFetchEmpty": "无法加载报价，请重试",
+    "dataAsOf": "数据截至 {time}"
   },
   "company": {
     "na": "该资产暂无公司概况",

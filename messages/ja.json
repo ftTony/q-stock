@@ -599,7 +599,14 @@
     "chartIndicatorsMore": "More",
     "chartOfflineEmpty": "オフライン — K線キャッシュなし",
     "quoteOfflineEmpty": "オフライン — 気配なし",
-    "networkRetry": "再試行"
+    "networkRetry": "再試行",
+    "chartCredentialsEmpty": "Market credentials missing — cannot load candles",
+    "chartTimeoutEmpty": "Request timed out — tap retry",
+    "chartFetchEmpty": "Could not load candles — tap retry",
+    "quoteCredentialsEmpty": "Market credentials missing — cannot load quote",
+    "quoteTimeoutEmpty": "Quote request timed out — tap retry",
+    "quoteFetchEmpty": "Could not load quote — tap retry",
+    "dataAsOf": "As of {time}"
   },
   "company": {
     "na": "この資産の会社概要はありません",

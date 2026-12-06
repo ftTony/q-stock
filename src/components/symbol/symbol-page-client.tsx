@@ -313,6 +313,7 @@ export function SymbolPageClient({
       loadingChart={s.loadingChart}
       loadingLabel={s.tCommon("loading")}
       candlesError={s.candlesError}
+      candlesErrorKind={s.candlesErrorKind}
       onRetryCandles={() => void s.refetchCandles()}
       bars={s.bars}
       assetType={assetType}

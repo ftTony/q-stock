@@ -599,7 +599,14 @@
     "chartIndicatorsMore": "More",
     "chartOfflineEmpty": "오프라인 — 캔들 캐시 없음",
     "quoteOfflineEmpty": "오프라인 — 시세 없음",
-    "networkRetry": "다시 시도"
+    "networkRetry": "다시 시도",
+    "chartCredentialsEmpty": "Market credentials missing — cannot load candles",
+    "chartTimeoutEmpty": "Request timed out — tap retry",
+    "chartFetchEmpty": "Could not load candles — tap retry",
+    "quoteCredentialsEmpty": "Market credentials missing — cannot load quote",
+    "quoteTimeoutEmpty": "Quote request timed out — tap retry",
+    "quoteFetchEmpty": "Could not load quote — tap retry",
+    "dataAsOf": "As of {time}"
   },
   "company": {
     "na": "이 자산에 대한 기업 정보가 없습니다",

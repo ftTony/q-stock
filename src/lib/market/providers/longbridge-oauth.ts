@@ -66,7 +66,7 @@ function normalizeLongbridgeOrigin(raw: string): string {
 
 /**
  * Longbridge OpenAPI HTTP origin (.com / .cn). Prefer explicit env; default
- * `.cn` so mainland networks that reset `.com` still work.
+ * `.com` — `.cn` is often filtered / unreachable.
  */
 export function getLongbridgeHttpUrl(): string {
   const explicit =
@@ -74,7 +74,7 @@ export function getLongbridgeHttpUrl(): string {
     process.env.LONGBRIDGE_HTTP_HOST?.trim() ||
     process.env.LONGBRIDGE_OAUTH_HOST?.trim();
   if (explicit) return normalizeLongbridgeOrigin(explicit);
-  return "https://openapi.longbridge.cn";
+  return "https://openapi.longbridge.com";
 }
 
 /** OAuth HTTP host — same origin as OpenAPI HTTP. */
@@ -82,7 +82,7 @@ export function getLongbridgeOAuthHost(): string {
   return getLongbridgeHttpUrl();
 }
 
-/** Quote websocket matching the HTTP region (.cn ↔ .cn). */
+/** Quote websocket matching the HTTP region (.com ↔ .com / .cn ↔ .cn). */
 export function getLongbridgeQuoteWsUrl(): string {
   const explicit = process.env.LONGBRIDGE_QUOTE_WS_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");

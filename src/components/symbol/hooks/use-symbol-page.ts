@@ -285,6 +285,8 @@ export function useSymbolPage(
     hasMoreCandles: candles.hasMoreCandles,
     loadMoreCandles: candles.loadMoreCandles,
     candlesError: candles.candlesError,
+    candlesErrorKind: candles.candlesErrorKind,
+    candlesUpdatedAt: candles.candlesUpdatedAt,
     alertPrice,
     setAlertPrice,
     alertCondition,

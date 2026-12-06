@@ -28,6 +28,7 @@ type Props = {
   loadingLabel: string;
   /** Empty + fetch failed (often offline / no cache). */
   candlesError?: boolean;
+  candlesErrorKind?: import("@/lib/network/classify-data-fetch-error").DataFetchKind | null;
   onRetryCandles?: () => void;
   bars: OhlcvBar[];
   assetType: AssetType;
@@ -60,6 +61,7 @@ export function SymbolPageChartSlot({
   loadingChart,
   loadingLabel,
   candlesError = false,
+  candlesErrorKind = null,
   onRetryCandles,
   bars,
   assetType,
@@ -97,6 +99,7 @@ export function SymbolPageChartSlot({
         loadingChart={loadingChart}
         loadingLabel={loadingLabel}
         candlesError={candlesError}
+        candlesErrorKind={candlesErrorKind}
         onRetryCandles={onRetryCandles}
         bars={bars}
         assetType={assetType}
@@ -126,6 +129,7 @@ export function SymbolPageChartSlot({
       loadingChart,
       loadingLabel,
       candlesError,
+      candlesErrorKind,
       onRetryCandles,
       bars,
       assetType,

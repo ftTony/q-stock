@@ -30,14 +30,28 @@
 - **监听：** `navigator.onLine` + `online` / `offline`（`useNetworkOnline`）  
   与报价条「实时/延迟/已断开」芯片不同：芯片跟 **WS**，条跟 **浏览器网络**。
 
-### 2.2 主路径空态 + 重试
+### 2.2 主路径空态 + 重试（错误分流）
 
 | 区域 | 条件 | UI |
 |---|---|---|
-| K 线 | `bars.length === 0` 且（`candlesError` 或离线） | `symbol.chartOfflineEmpty` + 重试 → `refetchCandles` |
-| 报价条 | 无 quote 且（`quoteError` 或离线） | `symbol.quoteOfflineEmpty` + 重试 → `refetchQuote` |
+| K 线 | 无 bars 且失败/离线 | 按 `DataFetchKind` 文案 + 重试 → `refetchCandles` |
+| 报价条 | 无 quote 且失败/离线 | 同上 + 重试 → `refetchQuote` |
 
-有缓存时仍正常画图/出价，不打断；仅「没数据又拉不到」才空态。
+`classifyDataFetchError` 分流：
+
+| kind | 含义 | 文案 key（图表 / 报价） |
+|---|---|---|
+| `offline` | 浏览器断网 | `chartOfflineEmpty` / `quoteOfflineEmpty` |
+| `credentials` | 503 / `NO_CREDENTIALS` | `chartCredentialsEmpty` / … → 可走凭证空态组件 |
+| `timeout` | 超时 / Failed to fetch | `chartTimeoutEmpty` / `quoteTimeoutEmpty` |
+| `generic` | 其它 | `chartFetchEmpty` / `quoteFetchEmpty` |
+
+有缓存时仍正常画图/出价；缺 key 时英文 fallback（`DATA_FETCH_EMPTY_EN`）。
+
+### 2.2b 缓存「截至」时间
+
+- 有报价且（浏览器离线 **或** feed 为 delayed/offline）时，报价条状态芯片旁显示 `dataAsOf`（如「数据截至 10:12」）。
+- 时间来自 quote `timestamp` 或 RQ `dataUpdatedAt`。
 
 ### 2.3 恢复同步
 
@@ -48,7 +62,12 @@
    - 仅 `type: "active"` 且 key 为当前 `symbol` 的 `quote` / `candles`
 3. WS：原有 `useQuoteChannels` 重连；降级时 HTTP 轮询加密（约 5s）。
 
-### 2.4 并发边界（刻意不做的）
+### 2.4 历史 K 线（左滑）与软刷新
+
+- **问题：** 软刷新 / 分时轮询用「最近窗口」整表替换，会冲掉 `loadMore` 拉到的更早 K 线，表现为拖不动历史。
+- **修复：** `mergeCandleBars` — 保留 `time < next[0]` 的旧棒；`loadMore` 瞬时失败不再把 `hasMore` 永久关掉。
+
+### 2.5 并发边界（刻意不做的）
 
 - **不做** 恢复时全量 `invalidateQueries()`。
 - 搜索列表 quotes：`refetchOnReconnect: false`，避免热门列表批量重打。
@@ -64,12 +83,16 @@
 | `components/layout/network-status-banner.tsx` | 离线 / 同步条 |
 | `components/layout/network-status-banner-host.tsx` | idle / 离线再挂载 |
 | `lib/network/refetch-symbol-on-reconnect.ts` | scoped refetch |
+| `lib/network/classify-data-fetch-error.ts` | 错误分流 |
+| `lib/network/data-fetch-empty-label.ts` | 空态 key / 英文 fallback |
+| `lib/symbol/merge-candle-bars.ts` | 软刷新保留历史 |
 | `lib/query/client.ts` | `refetchOnReconnect: true` |
-| `hooks/query/use-symbol-candles-query.ts` | `candlesError` |
-| `components/symbol/hooks/use-live-symbol-quote.ts` | `isError` / `refetchQuote` |
-| `components/symbol/chart/symbol-chart-section.tsx` | 离线空态 |
-| `components/symbol/quote/symbol-quote-bar.tsx` | 离线报价空态 |
-| `messages/*.json` | `networkOfflineBanner` 等 |
+| `hooks/query/use-symbol-candles-query.ts` | merge + `candlesErrorKind` |
+| `components/symbol/hooks/use-live-symbol-quote.ts` | `errorKind` / `updatedAt` |
+| `components/symbol/chart/symbol-chart-section.tsx` | 分流空态 |
+| `components/symbol/quote/symbol-quote-bar.tsx` | 分流空态 + as-of |
+| `components/symbol/quote/symbol-feed-status.tsx` | 可选 asOf |
+| `messages/*.json` | banner / empty / dataAsOf |
 
 ---
 
@@ -86,10 +109,12 @@
 
 ## 5. 手工验收
 
-1. DevTools → Network → Offline：顶栏出现断网条；有缓存的标的仍显示价/图。  
+1. DevTools → Network → Offline：顶栏出现断网条；有缓存的标的仍显示价/图，芯片旁有「数据截至」。  
 2. 冷标的（无缓存）Offline：图表/报价空态 +「重试」。  
 3. 恢复 Online：条变为「正在同步…」约 2.8s；Network 仅见当前标的 quotes/candles（无搜索批量风暴）。  
-4. 正常进个股：首屏瀑布中 banner chunk 应在 idle 之后（或 Offline 时才提前）。
+4. 正常进个股：首屏瀑布中 banner chunk 应在 idle 之后（或 Offline 时才提前）。  
+5. 日线/分时向左拖：应继续加载更早 K 线；软刷新后历史不应被截断。  
+6. 断凭证 / 模拟超时：空态文案应分别为凭证类与超时类，而非一律「离线」。
 
 ---
 

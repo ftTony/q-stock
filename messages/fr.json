@@ -599,7 +599,14 @@
     "chartIndicatorsMore": "More",
     "chartOfflineEmpty": "Offline — no candle cache for this symbol",
     "quoteOfflineEmpty": "Offline — no quote available",
-    "networkRetry": "Retry"
+    "networkRetry": "Retry",
+    "chartCredentialsEmpty": "Market credentials missing — cannot load candles",
+    "chartTimeoutEmpty": "Request timed out — tap retry",
+    "chartFetchEmpty": "Could not load candles — tap retry",
+    "quoteCredentialsEmpty": "Market credentials missing — cannot load quote",
+    "quoteTimeoutEmpty": "Quote request timed out — tap retry",
+    "quoteFetchEmpty": "Could not load quote — tap retry",
+    "dataAsOf": "As of {time}"
   },
   "company": {
     "na": "Aucun profil d'entreprise pour cet actif",

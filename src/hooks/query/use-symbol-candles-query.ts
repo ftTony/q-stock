@@ -5,10 +5,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
 import {
+  classifyDataFetchError,
+  type DataFetchKind,
+} from "@/lib/network/classify-data-fetch-error";
+import {
   peekCandleCacheMeta,
   readCandleCache,
   writeCandleCache,
 } from "@/lib/symbol/candle-local-cache";
+import { mergeCandleBars } from "@/lib/symbol/merge-candle-bars";
 import {
   isIntradayResolution,
   type AssetType,
@@ -137,6 +142,8 @@ export function useSymbolCandlesQuery(
     return () => window.clearTimeout(timer);
   }, [hasWarmBars, intraday, key, qc, symbol]);
 
+  const maxBars = intraday ? MAX_BARS_INTRADAY : MAX_BARS_DAILY;
+
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
@@ -147,11 +154,19 @@ export function useSymbolCandlesQuery(
         }),
       );
       const next = data.bars ?? [];
-      setHasMoreCandles(next.length > 0 && data.hasMore !== false);
-      if (next.length) {
-        void writeCandleCache(cacheParts, next);
+      const prev = qc.getQueryData<OhlcvBar[]>(key);
+      const merged = mergeCandleBars(prev, next, maxBars);
+      // Soft refresh must not clear "has more" if we still hold older history
+      // or the API says more exists — otherwise left-pan stops forever.
+      if (data.hasMore === false && merged.length <= next.length) {
+        setHasMoreCandles(false);
+      } else if (next.length > 0) {
+        setHasMoreCandles(true);
       }
-      return next;
+      if (merged.length) {
+        void writeCandleCache(cacheParts, merged);
+      }
+      return merged;
     },
     enabled: Boolean(symbol.trim()),
     initialData: initialBars,
@@ -208,29 +223,32 @@ export function useSymbolCandlesQuery(
           setHasMoreCandles(false);
           return [];
         }
-        const maxBars = intra ? MAX_BARS_INTRADAY : MAX_BARS_DAILY;
         let mergedOut: OhlcvBar[] = [];
         qc.setQueryData<OhlcvBar[]>(key, (prev = []) => {
           const byTime = new Map<number, OhlcvBar>();
           for (const b of older) byTime.set(b.time, b);
           for (const b of prev) byTime.set(b.time, b);
           const merged = [...byTime.values()].sort((a, b) => a.time - b.time);
+          const capped =
+            merged.length > maxBars
+              ? merged.slice(merged.length - maxBars)
+              : merged;
           if (
             older.length < 5 ||
             data.hasMore === false ||
-            merged.length >= maxBars
+            capped.length >= maxBars
           ) {
             setHasMoreCandles(false);
           }
-          mergedOut = merged;
-          return merged;
+          mergedOut = capped;
+          return capped;
         });
         if (mergedOut.length) {
           void writeCandleCache(cacheParts, mergedOut);
         }
         return older;
       } catch {
-        setHasMoreCandles(false);
+        // Transient network errors must not permanently disable left-pan.
         return [];
       } finally {
         setLoadingMoreCandles(false);
@@ -249,10 +267,19 @@ export function useSymbolCandlesQuery(
       qc,
       key,
       cacheParts,
+      maxBars,
     ],
   );
 
   const bars = query.data ?? EMPTY_BARS;
+  const candlesError = query.isError && bars.length === 0;
+  const candlesErrorKind: DataFetchKind | null = candlesError
+    ? classifyDataFetchError(
+        query.error,
+        typeof navigator === "undefined" ? true : navigator.onLine !== false,
+      )
+    : null;
+
   return {
     bars,
     // Overlay while fetching a period with no bars yet (avoids empty remount flash).
@@ -262,6 +289,9 @@ export function useSymbolCandlesQuery(
     loadMoreCandles,
     /** Soft pull when live ticks jump ahead of REST history. */
     refetchCandles: query.refetch,
-    candlesError: query.isError && bars.length === 0,
+    candlesError,
+    candlesErrorKind,
+    /** Cache / last successful fetch time (ms) — for offline "as of" labels. */
+    candlesUpdatedAt: query.dataUpdatedAt || null,
   };
 }
