@@ -598,7 +598,10 @@
     "chartCtxClearDrawings": "移除畫線",
     "chartCtxClearIndicators": "移除指標",
     "chartCtxSettings": "設定",
-    "chartIndicatorsMore": "更多"
+    "chartIndicatorsMore": "更多",
+    "chartOfflineEmpty": "網路不可用，暫無 K 線快取",
+    "quoteOfflineEmpty": "網路不可用，暫無報價",
+    "networkRetry": "重試"
   },
   "company": {
     "na": "該資產暫無公司概況",
@@ -1315,7 +1318,9 @@
     "globalSearchPreviewSparkEmpty": "暫無走勢資料",
     "globalSearchPreviewSparkInterval": "{symbol} · 近期走勢",
     "globalSearchPreviewBriefLoading": "載入簡介…",
-    "globalSearchPreviewBriefEmpty": "暫無公司簡介"
+    "globalSearchPreviewBriefEmpty": "暫無公司簡介",
+    "networkOfflineBanner": "網路已中斷，正在顯示快取資料",
+    "networkOnlineSyncing": "網路已恢復，正在同步行情…"
   },
   "about": {
     "title": "關於我",

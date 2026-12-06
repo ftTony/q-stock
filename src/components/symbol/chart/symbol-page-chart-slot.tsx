@@ -26,6 +26,9 @@ type Props = {
   onFlagsChange: (updater: (f: IndicatorFlags) => IndicatorFlags) => void;
   loadingChart: boolean;
   loadingLabel: string;
+  /** Empty + fetch failed (often offline / no cache). */
+  candlesError?: boolean;
+  onRetryCandles?: () => void;
   bars: OhlcvBar[];
   assetType: AssetType;
   symbol: string;
@@ -56,6 +59,8 @@ export function SymbolPageChartSlot({
   onFlagsChange,
   loadingChart,
   loadingLabel,
+  candlesError = false,
+  onRetryCandles,
   bars,
   assetType,
   symbol,
@@ -91,6 +96,8 @@ export function SymbolPageChartSlot({
         onFlagToggle={onFlagToggle}
         loadingChart={loadingChart}
         loadingLabel={loadingLabel}
+        candlesError={candlesError}
+        onRetryCandles={onRetryCandles}
         bars={bars}
         assetType={assetType}
         symbol={symbol}
@@ -118,6 +125,8 @@ export function SymbolPageChartSlot({
       onFlagToggle,
       loadingChart,
       loadingLabel,
+      candlesError,
+      onRetryCandles,
       bars,
       assetType,
       symbol,

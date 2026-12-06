@@ -312,6 +312,8 @@ export function SymbolPageClient({
       onFlagsChange={s.setFlags}
       loadingChart={s.loadingChart}
       loadingLabel={s.tCommon("loading")}
+      candlesError={s.candlesError}
+      onRetryCandles={() => void s.refetchCandles()}
       bars={s.bars}
       assetType={assetType}
       symbol={symbol}

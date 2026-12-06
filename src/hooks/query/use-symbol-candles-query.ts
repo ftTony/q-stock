@@ -262,5 +262,6 @@ export function useSymbolCandlesQuery(
     loadMoreCandles,
     /** Soft pull when live ticks jump ahead of REST history. */
     refetchCandles: query.refetch,
+    candlesError: query.isError && bars.length === 0,
   };
 }

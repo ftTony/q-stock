@@ -598,7 +598,10 @@
     "chartCtxClearDrawings": "移除画线",
     "chartCtxClearIndicators": "移除指标",
     "chartCtxSettings": "设置",
-    "chartIndicatorsMore": "更多"
+    "chartIndicatorsMore": "更多",
+    "chartOfflineEmpty": "网络不可用，暂无 K 线缓存",
+    "quoteOfflineEmpty": "网络不可用，暂无报价",
+    "networkRetry": "重试"
   },
   "company": {
     "na": "该资产暂无公司概况",
@@ -1356,7 +1359,9 @@
     "globalSearchPreviewSparkEmpty": "暂无走势数据",
     "globalSearchPreviewSparkInterval": "{symbol} · 近期走势",
     "globalSearchPreviewBriefLoading": "加载简介…",
-    "globalSearchPreviewBriefEmpty": "暂无公司简介"
+    "globalSearchPreviewBriefEmpty": "暂无公司简介",
+    "networkOfflineBanner": "网络已断开，正在显示缓存数据",
+    "networkOnlineSyncing": "网络已恢复，正在同步行情…"
   },
   "about": {
     "title": "关于我",

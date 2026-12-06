@@ -596,7 +596,10 @@
     "chartCtxClearDrawings": "描画を削除",
     "chartCtxClearIndicators": "指標を削除",
     "chartCtxSettings": "設定",
-    "chartIndicatorsMore": "More"
+    "chartIndicatorsMore": "More",
+    "chartOfflineEmpty": "オフライン — K線キャッシュなし",
+    "quoteOfflineEmpty": "オフライン — 気配なし",
+    "networkRetry": "再試行"
   },
   "company": {
     "na": "この資産の会社概要はありません",
@@ -1311,7 +1314,9 @@
     "globalSearchPreviewSparkEmpty": "チャートなし",
     "globalSearchPreviewSparkInterval": "{symbol} · 直近の推移",
     "globalSearchPreviewBriefLoading": "概要を読込中…",
-    "globalSearchPreviewBriefEmpty": "会社概要なし"
+    "globalSearchPreviewBriefEmpty": "会社概要なし",
+    "networkOfflineBanner": "オフラインです。キャッシュを表示中",
+    "networkOnlineSyncing": "回線復帰 — 同期中…"
   },
   "about": {
     "title": "運営者について",

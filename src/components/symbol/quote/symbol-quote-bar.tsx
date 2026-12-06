@@ -13,6 +13,7 @@ import {
 import { SymbolShareMenu } from "@/components/symbol/quote/symbol-share-menu";
 import { SymbolQuoteInlineStats } from "@/components/symbol/quote/symbol-quote-inline-stats";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-panel";
+import { useNetworkOnline } from "@/hooks/use-network-online";
 import { primaryQuoteDisplay } from "@/lib/market/extended-hours";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
@@ -77,10 +78,17 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   const t = useTranslations("symbol");
   const tRail = useTranslations("symbolRail");
   const locale = useLocale();
-  const { quote: liveQuote } = useLiveSymbolQuote(symbol, assetType);
+  const online = useNetworkOnline();
+  const {
+    quote: liveQuote,
+    isError: quoteError,
+    refetchQuote,
+  } = useLiveSymbolQuote(symbol, assetType);
   const quote = quoteProp !== undefined ? quoteProp : liveQuote;
   const feedFromStore = useSymbolQuoteFeedStore((s) => s.status);
   const feedStatus = feedStatusProp ?? feedFromStore;
+  const showQuoteOffline =
+    !quote && (quoteError || !online);
   const chipName = boundRuleName ? ruleChipLabel(boundRuleName) : null;
   const showTabs = Boolean(tabs?.length && onTabChange && tab);
 
@@ -210,6 +218,21 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
               </>
             ) : quote ? (
               <span className="aw-caption">{t("quoteExtendedUnavailable")}</span>
+            ) : showQuoteOffline ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span className="aw-caption truncate">
+                  {t.has("quoteOfflineEmpty")
+                    ? t("quoteOfflineEmpty")
+                    : "Offline — no quote available"}
+                </span>
+                <button
+                  type="button"
+                  className="qt-btn qt-btn-ghost h-6 shrink-0 px-1.5 text-[11px]"
+                  onClick={() => void refetchQuote()}
+                >
+                  {t.has("networkRetry") ? t("networkRetry") : "Retry"}
+                </button>
+              </span>
             ) : (
               <span className="aw-caption">—</span>
             )}

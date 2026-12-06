@@ -30,5 +30,11 @@ export function useLiveSymbolQuote(symbol: string, assetType: AssetType) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- raw timestamp
     [quote?.timestamp, query.dataUpdatedAt],
   );
-  return { quote, updatedAt, isFetching: query.isFetching };
+  return {
+    quote,
+    updatedAt,
+    isFetching: query.isFetching,
+    isError: query.isError && !(quote && quote.price > 0),
+    refetchQuote: query.refetch,
+  };
 }

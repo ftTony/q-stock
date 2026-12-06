@@ -598,7 +598,10 @@
     "chartCtxClearDrawings": "Clear drawings",
     "chartCtxClearIndicators": "Clear indicators",
     "chartCtxSettings": "Settings",
-    "chartIndicatorsMore": "More"
+    "chartIndicatorsMore": "More",
+    "chartOfflineEmpty": "Offline — no candle cache for this symbol",
+    "quoteOfflineEmpty": "Offline — no quote available",
+    "networkRetry": "Retry"
   },
   "company": {
     "na": "No company profile available for this asset",
@@ -1356,7 +1359,9 @@
     "globalSearchPreviewSparkEmpty": "No chart data",
     "globalSearchPreviewSparkInterval": "{symbol} · Recent trend",
     "globalSearchPreviewBriefLoading": "Loading profile…",
-    "globalSearchPreviewBriefEmpty": "No company brief"
+    "globalSearchPreviewBriefEmpty": "No company brief",
+    "networkOfflineBanner": "You are offline. Showing cached data.",
+    "networkOnlineSyncing": "Back online — syncing quotes…"
   },
   "about": {
     "title": "About me",

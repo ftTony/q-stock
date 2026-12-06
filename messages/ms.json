@@ -596,7 +596,10 @@
     "chartCtxClearDrawings": "Buang lukisan",
     "chartCtxClearIndicators": "Buang penunjuk",
     "chartCtxSettings": "Tetapan",
-    "chartIndicatorsMore": "More"
+    "chartIndicatorsMore": "More",
+    "chartOfflineEmpty": "Offline — no candle cache for this symbol",
+    "quoteOfflineEmpty": "Offline — no quote available",
+    "networkRetry": "Retry"
   },
   "company": {
     "na": "Tiada profil syarikat untuk aset ini",
@@ -1311,7 +1314,9 @@
     "globalSearchPreviewSparkEmpty": "No chart data",
     "globalSearchPreviewSparkInterval": "{symbol} · Recent trend",
     "globalSearchPreviewBriefLoading": "Loading profile…",
-    "globalSearchPreviewBriefEmpty": "No company brief"
+    "globalSearchPreviewBriefEmpty": "No company brief",
+    "networkOfflineBanner": "You are offline. Showing cached data.",
+    "networkOnlineSyncing": "Back online — syncing quotes…"
   },
   "about": {
     "title": "Tentang penulis",

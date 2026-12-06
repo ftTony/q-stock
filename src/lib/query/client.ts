@@ -8,6 +8,8 @@ export function makeQueryClient() {
         staleTime: 30_000,
         gcTime: 5 * 60_000,
         refetchOnWindowFocus: false,
+        /** Browser back online — refresh stale queries without a full remount. */
+        refetchOnReconnect: true,
         retry: 1,
       },
       mutations: {
