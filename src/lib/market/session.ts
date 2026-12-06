@@ -10,6 +10,111 @@ export type EquitySession = {
   anyOpen: boolean;
 };
 
+export type VenueSessionStatus =
+  | { kind: "open"; phase: "regular" | "pre" | "post" | "overnight" }
+  | { kind: "closed"; reason: "weekend" | "holiday" | "lunch" | "outside_hours" }
+  | { kind: "early_close"; closeMinutes: number }
+  | { kind: "unknown" };
+
+const US_HOLIDAYS_2026 = new Set([
+  "2026-01-01",
+  "2026-01-19",
+  "2026-02-16",
+  "2026-04-03",
+  "2026-05-25",
+  "2026-06-19",
+  "2026-09-07",
+  "2026-11-27",
+  "2026-12-25",
+]);
+
+const US_EARLY_CLOSES_2026 = new Map([
+  ["2026-07-03", 13 * 60],
+  ["2026-11-26", 13 * 60],
+]);
+
+const US_HOLIDAYS_2027 = new Set([
+  "2027-01-01",
+  "2027-01-18",
+  "2027-02-15",
+  "2027-03-26",
+  "2027-05-31",
+  "2027-06-18",
+  "2027-07-05",
+  "2027-09-06",
+  "2027-11-26",
+]);
+
+const US_EARLY_CLOSES_2027 = new Map([
+  ["2027-11-25", 13 * 60],
+  ["2027-12-24", 13 * 60],
+  ["2027-12-31", 13 * 60],
+]);
+
+function usDate(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+export function getVenueSessionStatus(
+  assetType: AssetType,
+  now = new Date(),
+): VenueSessionStatus {
+  if (assetType === "crypto") {
+    return { kind: "open", phase: "regular" };
+  }
+  if (assetType === "hk") {
+    const { weekday, minutes } = zonedClock(now, "Asia/Hong_Kong");
+    if (!isWeekday(weekday)) return { kind: "closed", reason: "weekend" };
+    if (minutes >= 12 * 60 && minutes < 13 * 60) {
+      return { kind: "closed", reason: "lunch" };
+    }
+    if (minutes >= 9 * 60 + 30 && minutes < 16 * 60) {
+      return { kind: "open", phase: "regular" };
+    }
+    return { kind: "closed", reason: "outside_hours" };
+  }
+  if (assetType === "cn") {
+    const { weekday, minutes } = zonedClock(now, "Asia/Shanghai");
+    if (!isWeekday(weekday)) return { kind: "closed", reason: "weekend" };
+    if (minutes >= 11 * 60 + 30 && minutes < 13 * 60) {
+      return { kind: "closed", reason: "lunch" };
+    }
+    if (
+      (minutes >= 9 * 60 + 30 && minutes < 11 * 60 + 30) ||
+      (minutes >= 13 * 60 && minutes < 15 * 60)
+    ) {
+      return { kind: "open", phase: "regular" };
+    }
+    return { kind: "closed", reason: "outside_hours" };
+  }
+
+  const date = usDate(now);
+  const holidays =
+    date.startsWith("2026-") ? US_HOLIDAYS_2026 : US_HOLIDAYS_2027;
+  if (holidays.has(date)) return { kind: "closed", reason: "holiday" };
+  const earlyClose =
+    date.startsWith("2026-")
+      ? US_EARLY_CLOSES_2026.get(date)
+      : US_EARLY_CLOSES_2027.get(date);
+  if (earlyClose !== undefined) {
+    const { minutes } = zonedClock(now, "America/New_York");
+    if (minutes >= 4 * 60 && minutes < earlyClose) {
+      return { kind: "early_close", closeMinutes: earlyClose };
+    }
+  }
+
+  const phase = getUsMarketPhase(now);
+  if (phase === "regular" || phase === "pre" || phase === "post" || phase === "overnight") {
+    return { kind: "open", phase };
+  }
+  return { kind: "closed", reason: "weekend" };
+}
+
 /** Regular session for this asset: crypto always live; equities by venue clock. */
 export function isAssetSessionOpen(
   assetType: AssetType,
