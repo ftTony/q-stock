@@ -32,6 +32,9 @@ export function useSymbolQuoteFeed(
   const quoteKey = queryKeys.symbol.quote(assetType, sym);
   const setFromWs = useSymbolQuoteFeedStore((s) => s.setFromWs);
   const resetFeed = useSymbolQuoteFeedStore((s) => s.reset);
+  const setValidQuote = useSymbolQuoteFeedStore((s) => s.setValidQuote);
+  const refreshFreshness = useSymbolQuoteFeedStore((s) => s.refreshFreshness);
+  const setOffline = useSymbolQuoteFeedStore((s) => s.setOffline);
 
   const pendingQuoteRef = useRef<Quote | null>(null);
   const quoteRafRef = useRef<number | null>(null);
@@ -66,6 +69,11 @@ export function useSymbolQuoteFeed(
     pendingQuoteRef.current = null;
     if (!incoming) return;
     lastQuoteFlushRef.current = performance.now();
+    setValidQuote({
+      timestamp: incoming.timestamp,
+      receivedAt: Date.now(),
+      source: "ws",
+    });
     qc.setQueryData(
       quoteKey,
       (prev: { quote?: Quote | null } | undefined) => {
@@ -107,7 +115,7 @@ export function useSymbolQuoteFeed(
         };
       },
     );
-  }, [qc, quoteKey]);
+  }, [qc, quoteKey, setValidQuote]);
 
   const scheduleQuoteFlush = useCallback(() => {
     if (quoteRafRef.current != null || quoteTimerRef.current != null) return;
@@ -161,7 +169,7 @@ export function useSymbolQuoteFeed(
 
   // Poll cadence lives only here — leaf `useLiveSymbolQuote` subscribers share
   // the cache without each scheduling their own interval.
-  useSymbolQuote(sym, assetType, {
+  const quoteQuery = useSymbolQuote(sym, assetType, {
     initialQuote,
     refetchInterval: (query) => {
       const q = query.state.data?.quote;
@@ -178,4 +186,36 @@ export function useSymbolQuoteFeed(
       });
     },
   });
+
+  useEffect(() => {
+    if (
+      quoteQuery.isFetchedAfterMount &&
+      quoteQuery.data?.quote &&
+      quoteQuery.data.quote.price > 0
+    ) {
+      setValidQuote({
+        timestamp: quoteQuery.data.quote.timestamp,
+        receivedAt: quoteQuery.dataUpdatedAt || Date.now(),
+        source: "rest",
+      });
+    }
+  }, [
+    quoteQuery.isFetchedAfterMount,
+    quoteQuery.data?.quote,
+    quoteQuery.dataUpdatedAt,
+    setValidQuote,
+  ]);
+
+  useEffect(() => {
+    const syncOnline = () => setOffline(navigator.onLine === false);
+    syncOnline();
+    window.addEventListener("online", syncOnline);
+    window.addEventListener("offline", syncOnline);
+    const timer = window.setInterval(refreshFreshness, 15_000);
+    return () => {
+      window.removeEventListener("online", syncOnline);
+      window.removeEventListener("offline", syncOnline);
+      window.clearInterval(timer);
+    };
+  }, [refreshFreshness, setOffline]);
 }
