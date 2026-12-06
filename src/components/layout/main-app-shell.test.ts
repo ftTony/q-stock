@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
 vi.mock("next-intl", () => ({
   useLocale: () => "zh-CN",
   useTranslations: () => (key: string) => key,
+  useMessages: () => ({}),
 }));
 
 vi.mock("@/i18n/routing", () => ({
