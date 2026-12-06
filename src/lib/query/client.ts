@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { networkRetryDelayMs } from "@/lib/network/request-budget";
 
 /** Browser QueryClient defaults tuned for a 1GB / 1-core host (short cache, few retries). */
 export function makeQueryClient() {
@@ -10,7 +11,16 @@ export function makeQueryClient() {
         refetchOnWindowFocus: false,
         /** Browser back online — refresh stale queries without a full remount. */
         refetchOnReconnect: true,
-        retry: 1,
+        retry: 2,
+        retryDelay: (attemptIndex, error) => {
+          const retryAfter =
+            error && typeof error === "object" && "retryAfterMs" in error
+              ? Number(error.retryAfterMs)
+              : 0;
+          return retryAfter > 0
+            ? retryAfter
+            : networkRetryDelayMs(attemptIndex);
+        },
       },
       mutations: {
         retry: 0,
