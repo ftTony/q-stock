@@ -60,6 +60,8 @@ type SnapshotRow = {
   overnight_volume?: number;
   overnight_change_val?: number;
   overnight_change_rate?: number;
+  equity_valid?: boolean;
+  suspension?: boolean;
 };
 
 type KlineRow = {
@@ -182,6 +184,11 @@ function mapFutuSnapshot(
   const base = {
     symbol: normalized,
     assetType,
+    marketStatus: snap.suspension
+      ? ("halted" as const)
+      : snap.equity_valid === false
+        ? ("suspended" as const)
+        : ("open" as const),
     price,
     change,
     percentChange: prev ? (change / prev) * 100 : 0,

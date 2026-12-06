@@ -10,6 +10,10 @@ import {
 import { withUserMarket } from "@/lib/market/with-user-market";
 import { computeIndicators } from "@/lib/indicators";
 import {
+  filterIntradayBarsByVenue,
+  sanitizeCandleSeries,
+} from "@/lib/symbol/candle-integrity";
+import {
   isIntradayResolution,
   parseAssetType,
   type CandleResolution,
@@ -102,6 +106,22 @@ export async function GET(req: Request) {
             unavailable: "intraday",
           });
         }
+        if (!bars.length) {
+          return NextResponse.json({
+            bars: [],
+            indicators: undefined,
+            resolution,
+            from,
+            to,
+            hasMore: false,
+            unavailable: "intraday",
+          });
+        }
+        bars = filterIntradayBarsByVenue(
+          sanitizeCandleSeries(bars),
+          assetType,
+          extendedHours,
+        );
         if (!bars.length) {
           return NextResponse.json({
             bars: [],

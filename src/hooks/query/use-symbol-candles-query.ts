@@ -14,6 +14,7 @@ import {
   writeCandleCache,
 } from "@/lib/symbol/candle-local-cache";
 import { mergeCandleBars } from "@/lib/symbol/merge-candle-bars";
+import { sanitizeCandleSeries } from "@/lib/symbol/candle-integrity";
 import {
   isIntradayResolution,
   type AssetType,
@@ -153,9 +154,13 @@ export function useSymbolCandlesQuery(
           adjust,
         }),
       );
-      const next = data.bars ?? [];
+      const next = sanitizeCandleSeries(data.bars ?? []);
       const prev = qc.getQueryData<OhlcvBar[]>(key);
-      const merged = mergeCandleBars(prev, next, maxBars);
+      const merged = mergeCandleBars(prev, next, maxBars, {
+        onConflict: (conflict) => {
+          console.warn("[candles] conflicting OHLC at timestamp", conflict.time);
+        },
+      });
       // Soft refresh must not clear "has more" if we still hold older history
       // or the API says more exists — otherwise left-pan stops forever.
       if (data.hasMore === false && merged.length <= next.length) {

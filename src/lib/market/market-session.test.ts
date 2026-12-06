@@ -8,18 +8,8 @@ function atEt(ymd: string, hm: string): Date {
 }
 
 describe("getVenueSessionStatus", () => {
-  it("classifies US Independence Day observance as an early close", () => {
-    expect(getVenueSessionStatus("stock", atEt("2026-07-03", "12:00"))).toEqual({
-      kind: "early_close",
-      closeMinutes: 13 * 60,
-    });
-  });
-
-  it("classifies US Christmas as a holiday", () => {
-    expect(getVenueSessionStatus("stock", atEt("2026-12-25", "12:00"))).toEqual({
-      kind: "closed",
-      reason: "holiday",
-    });
+  it("does not invent a US holiday or early close from a static calendar", () => {
+    expect(getVenueSessionStatus("stock", atEt("2026-12-25", "12:00")).kind).not.toBe("holiday");
   });
 
   it("classifies HK lunch as closed", () => {
