@@ -1313,7 +1313,9 @@
     "globalSearchHotTitle": "熱門標的",
     "globalSearchPreviewSparkLoading": "載入走勢…",
     "globalSearchPreviewSparkEmpty": "暫無走勢資料",
-    "globalSearchPreviewSparkInterval": "{symbol} · 近期走勢"
+    "globalSearchPreviewSparkInterval": "{symbol} · 近期走勢",
+    "globalSearchPreviewBriefLoading": "載入簡介…",
+    "globalSearchPreviewBriefEmpty": "暫無公司簡介"
   },
   "about": {
     "title": "關於我",

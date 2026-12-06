@@ -19,18 +19,24 @@ export function useSymbolQuote(
     enabled?: boolean;
     refetchInterval?: RefetchInterval;
     initialQuote?: Quote | null;
+    /** Prefer cache; skip remount refetch (search preview). */
+    cacheOnlyMount?: boolean;
   },
 ) {
   const initial = opts?.initialQuote;
+  const sym = symbol.toUpperCase().trim();
   return useQuery({
-    queryKey: queryKeys.symbol.quote(assetType, symbol),
-    enabled: opts?.enabled ?? true,
+    queryKey: queryKeys.symbol.quote(assetType, sym),
+    enabled: (opts?.enabled ?? true) && Boolean(sym),
     refetchInterval: opts?.refetchInterval,
+    staleTime: 30_000,
     initialData:
       initial && initial.price > 0 ? { quote: initial } : undefined,
+    refetchOnMount: opts?.cacheOnlyMount ? false : undefined,
+    refetchOnWindowFocus: opts?.cacheOnlyMount ? false : undefined,
     queryFn: () =>
       fetchJson<QuotePayload>(
-        `/api/quotes?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
+        `/api/quotes?symbol=${encodeURIComponent(sym)}&assetType=${assetType}`,
       ),
   });
 }

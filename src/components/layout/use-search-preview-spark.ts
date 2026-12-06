@@ -49,16 +49,24 @@ export function useSearchPreviewSpark(
       symbol,
       resolution: "D",
     });
+    // Memory hit → paint and skip network (TTL already enforced by peek).
     if (peeked && peeked.length >= 2) {
       setCloses(closesFromBars(peeked));
       setLoading(false);
-    } else if (dailyPeek && dailyPeek.length >= 2) {
+      return () => {
+        alive = false;
+      };
+    }
+    if (dailyPeek && dailyPeek.length >= 2) {
       setCloses(closesFromBars(dailyPeek));
       setLoading(false);
-    } else {
-      setCloses(null);
-      setLoading(true);
+      return () => {
+        alive = false;
+      };
     }
+
+    setCloses(null);
+    setLoading(true);
 
     void loadSearchPreviewCloses(
       { assetType, symbol },

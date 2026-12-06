@@ -50,7 +50,18 @@ export function useCompanyProfile(
     staleTime: 6 * 3600_000,
     gcTime: 24 * 3600_000,
     initialData: cached ?? undefined,
+    // Treat memory hit as fresh so remounts don't re-hit the network.
+    initialDataUpdatedAt: cached ? Date.now() : undefined,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
+      const fromDisk = await readJsonCache<CompanyData>(
+        cacheKey,
+        SYMBOL_JSON_TTL.company,
+      );
+      if (fromDisk?.profile || fromDisk?.officers?.length) {
+        return fromDisk;
+      }
       const data = await fetchJson<CompanyData>(
         `/api/company?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}&locale=${encodeURIComponent(locale)}`,
       );

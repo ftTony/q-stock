@@ -1,6 +1,7 @@
 "use client";
 
 import type { Ref } from "react";
+import { useLocale } from "next-intl";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
 import { IconHeart } from "@/components/ui/icon-heart";
 import {
@@ -9,6 +10,8 @@ import {
   SearchSpinner,
   type SearchHit,
 } from "@/components/layout/global-symbol-search-shared";
+import type { SearchListQuote } from "@/hooks/query/use-search-list-quotes";
+import { formatPrice } from "@/lib/format-number";
 
 type Props = {
   results: SearchHit[];
@@ -18,6 +21,8 @@ type Props = {
   refreshing: boolean;
   watchedKeys: ReadonlySet<string>;
   watchPendingKey: string | null;
+  /** Optional live quotes for list rows (palette). */
+  quotesByKey?: ReadonlyMap<string, SearchListQuote>;
   labels: {
     searching: string;
     empty: string;
@@ -44,6 +49,7 @@ export function GlobalSymbolSearchResults({
   refreshing,
   watchedKeys,
   watchPendingKey,
+  quotesByKey,
   labels,
   onActiveChange,
   onSelect,
@@ -53,9 +59,11 @@ export function GlobalSymbolSearchResults({
   listRef,
   className = "",
 }: Props) {
-  const rowPad = dense
-    ? "gap-2 py-[6px] pl-3 pr-8"
-    : "gap-2.5 py-2 pl-4 pr-10";
+  const locale = useLocale();
+  /** Identity | price | pct — price & change as two columns. */
+  const rowGrid = dense
+    ? "grid-cols-[auto_minmax(0,1fr)_4.25rem_3.5rem] gap-x-2 py-[6px] pl-3 pr-8"
+    : "grid-cols-[auto_minmax(0,1fr)_4.75rem_3.75rem] gap-x-2.5 py-2 pl-4 pr-10";
   const heartBox = dense ? "h-6 w-6 right-0.5" : "h-7 w-7 right-1.5";
 
   return (
@@ -76,7 +84,9 @@ export function GlobalSymbolSearchResults({
       ) : results.length === 0 && !busy ? (
         <div
           className={`px-3 text-[var(--muted)] ${
-            dense ? "py-3 text-[11px] leading-relaxed" : "py-8 text-center text-[13px]"
+            dense
+              ? "py-3 text-[11px] leading-relaxed"
+              : "py-8 text-center text-[13px]"
           }`}
         >
           {labels.empty}
@@ -96,8 +106,16 @@ export function GlobalSymbolSearchResults({
           >
             {results.map((r, i) => {
               const watchKey = `${r.assetType}:${r.symbol}`;
+              const quoteKey = `${r.assetType}:${r.symbol.toUpperCase()}`;
               const inWatchlist = watchedKeys.has(watchKey);
               const watchPending = watchPendingKey === watchKey;
+              const q = quotesByKey?.get(quoteKey);
+              const up = (q?.percentChange ?? 0) >= 0;
+              const tone = q
+                ? up
+                  ? "text-[var(--up)]"
+                  : "text-[var(--down)]"
+                : "text-[var(--muted)]";
               return (
                 <li
                   key={watchKey}
@@ -108,13 +126,13 @@ export function GlobalSymbolSearchResults({
                   <button
                     type="button"
                     data-active={i === active}
-                    className={`flex w-full items-center text-left transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))] data-[active=true]:bg-[var(--brand-soft)] ${rowPad}`}
+                    className={`grid w-full items-center text-left transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))] data-[active=true]:bg-[var(--brand-soft)] ${rowGrid}`}
                     onMouseMove={() => onActiveChange(i)}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => onSelect(r)}
                   >
                     <MarketBadge assetType={r.assetType} />
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0">
                       <span
                         className={`block truncate font-semibold tabular-nums leading-tight text-[var(--foreground)] ${
                           dense ? "text-[12px]" : "text-[13px]"
@@ -131,6 +149,26 @@ export function GlobalSymbolSearchResults({
                           {r.description}
                         </span>
                       ) : null}
+                    </span>
+                    <span
+                      className={`truncate text-right tabular-nums font-medium leading-none ${
+                        dense ? "text-[11px]" : "text-[12px]"
+                      } ${tone}`}
+                    >
+                      {q
+                        ? formatPrice(q.price, q.price >= 1000 ? 2 : 3, {
+                            locale,
+                          })
+                        : "—"}
+                    </span>
+                    <span
+                      className={`truncate text-right tabular-nums leading-none ${
+                        dense ? "text-[10px]" : "text-[11px]"
+                      } ${tone}`}
+                    >
+                      {q
+                        ? `${up ? "+" : ""}${q.percentChange.toFixed(2)}%`
+                        : "—"}
                     </span>
                   </button>
                   <button

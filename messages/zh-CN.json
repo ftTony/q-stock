@@ -1354,7 +1354,9 @@
     "globalSearchHotTitle": "热门标的",
     "globalSearchPreviewSparkLoading": "加载走势…",
     "globalSearchPreviewSparkEmpty": "暂无走势数据",
-    "globalSearchPreviewSparkInterval": "{symbol} · 近期走势"
+    "globalSearchPreviewSparkInterval": "{symbol} · 近期走势",
+    "globalSearchPreviewBriefLoading": "加载简介…",
+    "globalSearchPreviewBriefEmpty": "暂无公司简介"
   },
   "about": {
     "title": "关于我",

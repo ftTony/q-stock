@@ -1309,7 +1309,9 @@
     "globalSearchHotTitle": "Popular",
     "globalSearchPreviewSparkLoading": "チャート読込中…",
     "globalSearchPreviewSparkEmpty": "チャートなし",
-    "globalSearchPreviewSparkInterval": "{symbol} · 直近の推移"
+    "globalSearchPreviewSparkInterval": "{symbol} · 直近の推移",
+    "globalSearchPreviewBriefLoading": "概要を読込中…",
+    "globalSearchPreviewBriefEmpty": "会社概要なし"
   },
   "about": {
     "title": "運営者について",

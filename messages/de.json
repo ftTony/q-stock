@@ -1309,7 +1309,9 @@
     "globalSearchHotTitle": "Popular",
     "globalSearchPreviewSparkLoading": "Loading chart…",
     "globalSearchPreviewSparkEmpty": "No chart data",
-    "globalSearchPreviewSparkInterval": "{symbol} · Recent trend"
+    "globalSearchPreviewSparkInterval": "{symbol} · Recent trend",
+    "globalSearchPreviewBriefLoading": "Loading profile…",
+    "globalSearchPreviewBriefEmpty": "No company brief"
   },
   "about": {
     "title": "Über den Autor",
