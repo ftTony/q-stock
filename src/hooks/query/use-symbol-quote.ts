@@ -12,6 +12,7 @@ import {
   writeJsonCache,
 } from "@/lib/symbol/symbol-json-cache";
 import type { AssetType, Quote } from "@/lib/types";
+import { mergeQuoteIntegrity } from "@/lib/market/quote-integrity";
 
 type QuotePayload = { quote?: Quote | null };
 
@@ -56,8 +57,18 @@ export function useSymbolQuote(
     void readJsonCache<QuotePayload>(diskKey, SYMBOL_JSON_TTL.quote).then(
       (hit) => {
         if (cancelled || !hit?.quote || !(hit.quote.price > 0)) return;
+        const cacheQuote = hit.quote;
         qc.setQueryData<QuotePayload>(key, (prev) =>
-          prev?.quote && prev.quote.price > 0 ? prev : hit,
+          prev?.quote && prev.quote.price > 0
+            ? {
+                quote:
+                  mergeQuoteIntegrity(prev.quote, cacheQuote, "cache") ??
+                  prev.quote,
+              }
+            : {
+                quote:
+                  mergeQuoteIntegrity(null, cacheQuote, "cache") ?? null,
+              },
         );
       },
     );
@@ -80,7 +91,12 @@ export function useSymbolQuote(
         `/api/quotes?symbol=${encodeURIComponent(sym)}&assetType=${assetType}`,
       );
       if (data?.quote && data.quote.price > 0) {
-        void writeJsonCache(diskKey, data);
+        const prev = qc.getQueryData<QuotePayload>(key)?.quote ?? null;
+        const merged = mergeQuoteIntegrity(prev, data.quote, "rest");
+        const next =
+          merged ? { quote: merged } : data.quote ? { quote: data.quote } : data;
+        void writeJsonCache(diskKey, next);
+        return next;
       }
       return data;
     },

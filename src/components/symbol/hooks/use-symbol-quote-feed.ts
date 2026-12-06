@@ -13,6 +13,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { useSymbolQuoteFeedStore } from "@/stores/symbol-quote-feed-store";
 import type { ServerMessage } from "@/lib/market/stream/protocol";
 import type { AssetType, Quote } from "@/lib/types";
+import { mergeQuoteIntegrity } from "@/lib/market/quote-integrity";
 
 /** Weekend/after-hours poll: prices are frozen, so refresh sparingly. */
 const CLOSED_MARKET_POLL_MS = 5 * 60_000;
@@ -78,10 +79,12 @@ export function useSymbolQuoteFeed(
       quoteKey,
       (prev: { quote?: Quote | null } | undefined) => {
         const previous = prev?.quote;
-        if (quoteTickEqual(previous, incoming)) return prev;
+        const merged = mergeQuoteIntegrity(previous ?? null, incoming, "ws");
+        if (!merged) return prev;
+        if (quoteTickEqual(previous, merged)) return prev;
         return {
           quote: {
-            ...incoming,
+            ...merged,
             ...(incoming.name?.trim() || previous?.name
               ? { name: incoming.name?.trim() || previous?.name }
               : {}),
