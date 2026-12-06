@@ -47,6 +47,7 @@ export const SYMBOL_PAGE_TRADE_EXTRA_NAMESPACES = [
 
 /** Plan rail, SEO about drawer, shortcuts help / layout settings. */
 export const SYMBOL_PAGE_PANEL_NAMESPACES = [
+  "strategies",
   "seo",
   "shortcuts",
 ] as const;
