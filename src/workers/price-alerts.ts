@@ -277,6 +277,21 @@ async function tick() {
   await tickWatchlistClosePush(prisma);
   await tickSeoSitemap();
   await tickEquitySnapshots();
+  await tickTradingCalendarWarm();
+}
+
+async function tickTradingCalendarWarm() {
+  try {
+    const {
+      ensureTradingCalendarWarm,
+      defaultTradingCalendarWindow,
+      EQUITY_TRADE_MARKETS,
+    } = await import("../lib/market/providers/futu-trading-days");
+    const { fromYmd, toYmd } = defaultTradingCalendarWindow();
+    await ensureTradingCalendarWarm(EQUITY_TRADE_MARKETS, fromYmd, toYmd);
+  } catch (err) {
+    console.error("[trading-calendar] warm failed", err);
+  }
 }
 
 async function main() {

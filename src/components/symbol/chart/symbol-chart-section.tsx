@@ -131,6 +131,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   onLoadMore,
   loadingMore,
   hasMore,
+  onHistoryGap,
   inWatchlist,
   watchBusy,
   onToggleWatchlist,

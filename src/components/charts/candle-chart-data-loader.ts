@@ -15,6 +15,31 @@ type GetBarsArgs = {
   ) => void;
 };
 
+/**
+ * How many of the newest REST bars are absent from the canvas series.
+ * Soft-refetch can fill a multi-hour hole while subscribeBar only painted the
+ * tip — caller should reload via setPeriod when this crosses a small threshold.
+ */
+export function countMissingRecentBars(
+  canvasTimestampsMs: Array<number | undefined>,
+  restBars: Pick<OhlcvBar, "time">[],
+  recentCount = 120,
+): number {
+  if (!restBars.length) return 0;
+  const onCanvas = new Set<number>();
+  for (const ts of canvasTimestampsMs) {
+    if (typeof ts === "number" && Number.isFinite(ts) && ts > 0) {
+      onCanvas.add(ts);
+    }
+  }
+  const recent = restBars.slice(-recentCount);
+  let missing = 0;
+  for (const bar of recent) {
+    if (!onCanvas.has(bar.time * 1000)) missing += 1;
+  }
+  return missing;
+}
+
 /** KLineChart v10 dataLoader — forward = older (left), backward = newer. */
 export function createCandleGetBars(deps: {
   barsRef: { current: OhlcvBar[] };

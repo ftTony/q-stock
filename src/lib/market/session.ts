@@ -1,6 +1,11 @@
-/** Equity regular-session helpers (no holiday calendar — weekends + clock only). */
+/**
+ * Equity regular-session helpers.
+ * Clock + weekday by default; Futu trading-days overlay when warmed
+ * (`session-calendar.ts`) so holidays / half-days are not mis-labeled open.
+ */
 
 import type { AssetType } from "@/lib/types";
+import { applyTradingCalendarToStatus } from "@/lib/market/session-calendar";
 
 export type EquitySession = {
   usOpen: boolean;
@@ -16,9 +21,9 @@ export type VenueSessionStatus =
   | { kind: "early_close"; closeMinutes: number }
   | { kind: "unknown" };
 
-export function getVenueSessionStatus(
+function clockVenueSessionStatus(
   assetType: AssetType,
-  now = new Date(),
+  now: Date,
 ): VenueSessionStatus {
   if (assetType === "crypto") {
     return { kind: "open", phase: "regular" };
@@ -50,21 +55,33 @@ export function getVenueSessionStatus(
   }
 
   const phase = getUsMarketPhase(now);
-  if (phase === "regular" || phase === "pre" || phase === "post" || phase === "overnight") {
+  if (
+    phase === "regular" ||
+    phase === "pre" ||
+    phase === "post" ||
+    phase === "overnight"
+  ) {
     return { kind: "open", phase };
   }
   return { kind: "closed", reason: "weekend" };
 }
 
-/** Regular session for this asset: crypto always live; equities by venue clock. */
+export function getVenueSessionStatus(
+  assetType: AssetType,
+  now = new Date(),
+): VenueSessionStatus {
+  const clock = clockVenueSessionStatus(assetType, now);
+  return applyTradingCalendarToStatus(assetType, now, clock);
+}
+
+/** Regular session for this asset: crypto always live; equities by venue + calendar. */
 export function isAssetSessionOpen(
   assetType: AssetType,
   now = new Date(),
 ): boolean {
   if (assetType === "crypto") return true;
-  if (assetType === "hk") return isHkRegularSessionOpen(now);
-  if (assetType === "cn") return isCnRegularSessionOpen(now);
-  return isUsRegularSessionOpen(now);
+  const status = getVenueSessionStatus(assetType, now);
+  return status.kind === "open" && status.phase === "regular";
 }
 
 /**
@@ -134,11 +151,9 @@ function isWeekday(weekday: string) {
   return weekday !== "Sat" && weekday !== "Sun";
 }
 
-/** US regular: Mon–Fri 09:30–16:00 America/New_York */
+/** US regular: Mon–Fri 09:30–16:00 America/New_York (calendar holiday → false). */
 export function isUsRegularSessionOpen(now = new Date()): boolean {
-  const { weekday, minutes } = zonedClock(now, "America/New_York");
-  if (!isWeekday(weekday)) return false;
-  return minutes >= 9 * 60 + 30 && minutes < 16 * 60;
+  return isAssetSessionOpen("stock", now);
 }
 
 /** True when unix-sec bar open falls in US regular session (ET). */
@@ -200,20 +215,12 @@ export function isUsMidnightWindow(
 
 /** HK continuous: Mon–Fri 09:30–12:00 & 13:00–16:00 Asia/Hong_Kong */
 export function isHkRegularSessionOpen(now = new Date()): boolean {
-  const { weekday, minutes } = zonedClock(now, "Asia/Hong_Kong");
-  if (!isWeekday(weekday)) return false;
-  const morning = minutes >= 9 * 60 + 30 && minutes < 12 * 60;
-  const afternoon = minutes >= 13 * 60 && minutes < 16 * 60;
-  return morning || afternoon;
+  return isAssetSessionOpen("hk", now);
 }
 
 /** A-share: Mon–Fri 09:30–11:30 & 13:00–15:00 Asia/Shanghai */
 export function isCnRegularSessionOpen(now = new Date()): boolean {
-  const { weekday, minutes } = zonedClock(now, "Asia/Shanghai");
-  if (!isWeekday(weekday)) return false;
-  const morning = minutes >= 9 * 60 + 30 && minutes < 11 * 60 + 30;
-  const afternoon = minutes >= 13 * 60 && minutes < 15 * 60;
-  return morning || afternoon;
+  return isAssetSessionOpen("cn", now);
 }
 
 export function getEquitySession(now = new Date()): EquitySession {

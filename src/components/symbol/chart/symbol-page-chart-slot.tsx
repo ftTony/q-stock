@@ -71,6 +71,7 @@ export function SymbolPageChartSlot({
   onLoadMore,
   loadingMore,
   hasMore,
+  onHistoryGap,
   inWatchlist,
   watchBusy,
   onToggleWatchlist,
@@ -109,6 +110,7 @@ export function SymbolPageChartSlot({
         onLoadMore={onLoadMore}
         loadingMore={loadingMore}
         hasMore={hasMore}
+        onHistoryGap={onHistoryGap}
         inWatchlist={inWatchlist}
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
@@ -139,6 +141,7 @@ export function SymbolPageChartSlot({
       onLoadMore,
       loadingMore,
       hasMore,
+      onHistoryGap,
       inWatchlist,
       watchBusy,
       onToggleWatchlist,

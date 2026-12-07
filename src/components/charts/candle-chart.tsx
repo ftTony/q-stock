@@ -19,6 +19,7 @@ import {
 } from "@/components/charts/candle-chart-overlays";
 import { syncCandleIndicators } from "@/components/charts/candle-chart-indicators";
 import { createCandleGetBars } from "@/components/charts/candle-chart-data-loader";
+import { useCandleChartRestSync } from "@/components/charts/use-candle-chart-rest-sync";
 import { createChartFormatDate } from "@/components/charts/candle-chart-date-format";
 import {
   chartGroupSign,
@@ -538,6 +539,27 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     syncCorporateEvents(chart, corporateEventsRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reloadKey is the trigger
   }, [reloadKey, ready]);
+
+  useCandleChartRestSync({
+    chartRef,
+    ready,
+    bars,
+    symbol,
+    resolution,
+    resolvePricePrecision,
+    reloadOverlays: (chart) => {
+      syncTradeMarkers(
+        chart as ChartInstance,
+        chartSettingsRef.current.showTradeMarkers
+          ? tradeMarkersRef.current
+          : [],
+      );
+      syncCorporateEvents(
+        chart as ChartInstance,
+        corporateEventsRef.current,
+      );
+    },
+  });
 
   const tradeMarkersKey = useMemo(
     () =>

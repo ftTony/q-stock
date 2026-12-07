@@ -38,6 +38,13 @@ export function intervalSeconds(resolution: CandleResolution): number {
 }
 
 /**
+ * Gaps larger than this are session breaks (weekend / overnight), not a few
+ * missed minutes. Live ticks must not invent a new bar across them — that
+ * paints a Fri→Mon cliff on a categorical x-axis. Wait for REST history.
+ */
+export const LIVE_BAR_SESSION_GAP_MS = 2 * 60 * 60 * 1000;
+
+/**
  * True when the live tick bucket is more than one interval ahead of the last
  * REST/canvas bar. Ticks alone cannot invent the skipped minutes — caller
  * should refetch `/api/candles` history to fill the gap.
@@ -55,6 +62,18 @@ export function liveBarHistoryGap(
     return true;
   }
   return bucketMs - lastBar.timestamp > span * 1000;
+}
+
+/** True when the tick sits across a weekend / multi-hour session break. */
+export function liveBarSessionBreak(
+  lastBar: LastBar | null,
+  quoteTimestampSec: number,
+  resolution: CandleResolution,
+): boolean {
+  const span = intervalSeconds(resolution);
+  if (!span || !lastBar || !(lastBar.timestamp > 0)) return false;
+  const bucketMs = Math.floor(quoteTimestampSec / span) * span * 1000;
+  return bucketMs - lastBar.timestamp > LIVE_BAR_SESSION_GAP_MS;
 }
 
 /**
@@ -103,6 +122,15 @@ export function quoteToLiveBar(
 
   const bucketMs = Math.floor(tsSec / span) * span * 1000;
   if (lastBar && bucketMs < lastBar.timestamp) return null;
+  // Do not invent the first bar after a weekend/overnight hole — REST must
+  // fill history first; otherwise the chart draws a cliff next to Friday.
+  if (
+    lastBar &&
+    bucketMs > lastBar.timestamp &&
+    bucketMs - lastBar.timestamp > LIVE_BAR_SESSION_GAP_MS
+  ) {
+    return null;
+  }
 
   const vol = Number(quote.volume ?? 0);
   const hasVol = Number.isFinite(vol) && vol > 0;

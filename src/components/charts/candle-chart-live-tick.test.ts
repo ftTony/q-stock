@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   liveBarHistoryGap,
+  liveBarSessionBreak,
   quoteToLiveBar,
   tickSessionVisible,
   type LastBar,
@@ -101,6 +102,54 @@ describe("quoteToLiveBar", () => {
     );
     expect(update!.bar.timestamp).toBe(Math.floor(ts / 300) * 300 * 1000);
   });
+
+  it("does not invent a new bar across a weekend/session break", () => {
+    // Fri last bar → Mon morning tick (~66h later)
+    const friClose = Math.floor(
+      new Date("2026-12-04T07:59:00Z").getTime() / 1000,
+    );
+    const monOpen = Math.floor(
+      new Date("2026-12-07T03:19:00Z").getTime() / 1000,
+    );
+    const update = quoteToLiveBar(
+      quote({ price: 341, timestamp: monOpen, volume: 2_000 }),
+      source("1", "hk"),
+      {
+        timestamp: friClose * 1000,
+        open: 340,
+        high: 340.5,
+        low: 339,
+        close: 340.2,
+        volume: 800,
+      },
+      1_000,
+    );
+    expect(update).toBeNull();
+  });
+
+  it("still appends across a short lunch gap under 2 hours", () => {
+    const beforeLunch = Math.floor(
+      new Date("2026-12-07T03:59:00Z").getTime() / 1000,
+    );
+    const afterLunch = beforeLunch + 65 * 60;
+    const update = quoteToLiveBar(
+      quote({ price: 342, timestamp: afterLunch, volume: 1_500 }),
+      source("1", "hk"),
+      {
+        timestamp: beforeLunch * 1000,
+        open: 341,
+        high: 341.5,
+        low: 340.8,
+        close: 341.2,
+        volume: 400,
+      },
+      1_200,
+    );
+    expect(update).not.toBeNull();
+    expect(update!.bar.timestamp).toBe(
+      Math.floor(afterLunch / 60) * 60 * 1000,
+    );
+  });
 });
 
 describe("liveBarHistoryGap", () => {
@@ -116,6 +165,24 @@ describe("liveBarHistoryGap", () => {
 
   it("is true when there is no last bar yet", () => {
     expect(liveBarHistoryGap(null, BASE_TS, "1")).toBe(true);
+  });
+});
+
+describe("liveBarSessionBreak", () => {
+  it("flags a weekend-sized hole", () => {
+    const fri = Math.floor(new Date("2026-12-04T07:59:00Z").getTime() / 1000);
+    const mon = Math.floor(new Date("2026-12-07T03:19:00Z").getTime() / 1000);
+    expect(
+      liveBarSessionBreak(
+        { ...lastBar, timestamp: fri * 1000 },
+        mon,
+        "1",
+      ),
+    ).toBe(true);
+  });
+
+  it("does not flag a 65-minute lunch gap", () => {
+    expect(liveBarSessionBreak(lastBar, BASE_TS + 65 * 60, "1")).toBe(false);
   });
 });
 

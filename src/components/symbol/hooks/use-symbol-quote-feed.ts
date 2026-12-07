@@ -8,7 +8,7 @@ import {
   useQuoteChannels,
 } from "@/hooks/use-quote-socket";
 import { quoteTickEqual } from "@/lib/market/quote-tick";
-import { getUsMarketPhase } from "@/lib/market/session";
+import { getVenueSessionStatus } from "@/lib/market/session";
 import { queryKeys } from "@/lib/query/keys";
 import { useSymbolQuoteFeedStore } from "@/stores/symbol-quote-feed-store";
 import type { ServerMessage } from "@/lib/market/stream/protocol";
@@ -177,10 +177,17 @@ export function useSymbolQuoteFeed(
     refetchInterval: (query) => {
       const q = query.state.data?.quote;
       const hasPrice = q != null && q.price > 0;
-      const phase = assetType === "stock" ? getUsMarketPhase() : "regular";
-      if (phase === "pre" || phase === "post") return 15_000;
+      const status = getVenueSessionStatus(assetType);
+      if (status.kind === "closed" || status.kind === "early_close") {
+        return CLOSED_MARKET_POLL_MS;
+      }
+      if (
+        status.kind === "open" &&
+        (status.phase === "pre" || status.phase === "post")
+      ) {
+        return 15_000;
+      }
       if (!hasPrice) return 30_000;
-      if (phase === "closed") return CLOSED_MARKET_POLL_MS;
       return quotePollIntervalMs({
         enabled: wsEnabled,
         connected: wsConnected,

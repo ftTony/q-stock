@@ -155,6 +155,7 @@ export function useSymbolCandlesQuery(
           extendedHours: includeExtendedHours,
           adjust,
         }),
+        { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
       );
       const next = sanitizeCandleSeries(data.bars ?? []);
       const prev = qc.getQueryData<OhlcvBar[]>(key);
@@ -183,7 +184,14 @@ export function useSymbolCandlesQuery(
     refetchOnWindowFocus: false,
     // Fresh memory/SSR → skip blocking mount fetch; soft refresh runs above.
     refetchOnMount: hasWarmBars ? false : true,
-    placeholderData: (prev) => prev,
+    // Never reuse bars across resolutions: daily midnights under a minute
+    // period paint the whole x-axis as `00:00` while 1m/T is still loading.
+    placeholderData: (previousData, previousQuery) => {
+      if (!previousData?.length || !previousQuery) return undefined;
+      const prevResolution = previousQuery.queryKey[4];
+      if (prevResolution !== resolution) return undefined;
+      return previousData;
+    },
   });
 
   const loadMoreCandles = useCallback(
@@ -224,6 +232,7 @@ export function useSymbolCandlesQuery(
             extendedHours: includeExtendedHours,
             adjust,
           }),
+          { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
         );
         const older = data.bars ?? [];
         if (!older.length) {
