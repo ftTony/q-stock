@@ -155,7 +155,6 @@ export function useSymbolCandlesQuery(
           extendedHours: includeExtendedHours,
           adjust,
         }),
-        { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
       );
       const next = sanitizeCandleSeries(data.bars ?? []);
       const prev = qc.getQueryData<OhlcvBar[]>(key);
@@ -225,7 +224,6 @@ export function useSymbolCandlesQuery(
             extendedHours: includeExtendedHours,
             adjust,
           }),
-          { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
         );
         const older = data.bars ?? [];
         if (!older.length) {
