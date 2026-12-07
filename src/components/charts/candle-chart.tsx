@@ -244,6 +244,16 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     () => resolveChartTimeZone(assetType, clockMode),
     [assetType, clockMode],
   );
+  const resolutionRef = useRef(resolution);
+  resolutionRef.current = resolution;
+  /** Drive axis/tooltip dates from our resolution — not chart.getPeriod(). */
+  const chartFormatDate = useCallback(
+    () =>
+      createChartFormatDate(locale, () =>
+        periodFromResolution(resolutionRef.current).type,
+      ),
+    [locale],
+  );
   const quoteHeaderLabelsRef = useRef(quoteHeaderLabels);
   quoteHeaderLabelsRef.current = quoteHeaderLabels;
 
@@ -298,7 +308,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         // Default exchange zone; footer clock toggle flips to local via setTimezone.
         timezone: resolveChartTimeZone(assetType, clockMode),
         // Locale-aware axis/tooltip dates (e.g. MM/DD/YYYY for English).
-        formatter: { formatDate: createChartFormatDate(locale) },
+        formatter: { formatDate: chartFormatDate() },
         // Locale-aware price grouping/decimal (e.g. 1.234,56 for German).
         thousandsSeparator: {
           sign: chartGroupSign(locale),
@@ -433,13 +443,13 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     if (!ready || !chartRef.current) return;
     chartRef.current.setTimezone(chartTimeZone);
     chartRef.current.setFormatter?.({
-      formatDate: createChartFormatDate(locale),
+      formatDate: chartFormatDate(),
     });
     chartRef.current.setThousandsSeparator?.({
       sign: chartGroupSign(locale),
       format: createChartThousandsFormat(locale),
     });
-  }, [locale, chartTimeZone, ready]);
+  }, [locale, chartTimeZone, ready, chartFormatDate]);
 
   // Period / symbol change: setPeriod reloads via dataLoader (barsRef is current).
   // Also re-fire when bars go from empty → data without remounting the chart.
