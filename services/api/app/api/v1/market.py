@@ -107,13 +107,13 @@ async def candles(
     store = await market_store_for_user(db, user)
     now = int(time.time())
     to_ts = to if to and to <= now else now
-    # Default history windows mirror TS route.ts (capped for the 1GB host).
+    # Default history windows mirror TS (weekend-spanning intraday lookback).
+    from app.services.market.candle_integrity import default_intraday_from
+
     if from_ and from_ < to_ts:
         frm = from_
-    elif resolution in {"T", "1"}:
-        frm = to_ts - 2 * 24 * 3600
-    elif resolution == "5":
-        frm = to_ts - 5 * 24 * 3600
+    elif resolution in {"T", "1", "5"}:
+        frm = default_intraday_from(resolution, to_ts)
     elif resolution == "Y":
         frm = to_ts - 20 * 365 * 24 * 3600
     elif resolution in {"M", "Q"}:

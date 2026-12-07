@@ -14,6 +14,8 @@ import type { AssetType } from "@/lib/types";
 export type ChartContextMenuState = {
   x: number;
   y: number;
+  /** Candle close under the click (limit ticket seed). */
+  barClose?: number | null;
 } | null;
 
 type Props = {
@@ -24,8 +26,8 @@ type Props = {
   inWatchlist: boolean;
   watchBusy?: boolean;
   onToggleWatchlist: () => void | Promise<void>;
-  /** Open paper-trade ticket (hidden for indices). */
-  onOpenTrade?: () => void;
+  /** Open paper-trade ticket (hidden for indices). Optional bar close → limit. */
+  onOpenTrade?: (barClose?: number | null) => void;
   /** Toggle the left drawing strip (settings gate). */
   onToggleDrawing?: () => void;
   /** Current strip visibility — drives menu label. */
@@ -237,7 +239,7 @@ export function SymbolChartContextMenu({
         <MenuItem
           label={t("tradeDock")}
           onClick={() => {
-            onOpenTrade();
+            onOpenTrade(open.barClose);
             onClose();
           }}
         />

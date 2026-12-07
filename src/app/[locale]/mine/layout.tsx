@@ -18,7 +18,16 @@ export async function generateMetadata({
 
 export default async function MineLayout({ children }: Props) {
   return (
-    <ScopedMessages namespaces={["settings", "paperRisk", "nav", "minePage"]}>
+    <ScopedMessages
+      namespaces={[
+        "settings",
+        "paperRisk",
+        "disclaimer",
+        "tradePassword",
+        "nav",
+        "minePage",
+      ]}
+    >
       <div className="settings-ui">{children}</div>
     </ScopedMessages>
   );

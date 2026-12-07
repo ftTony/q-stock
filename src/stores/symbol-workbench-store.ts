@@ -6,6 +6,10 @@ import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
 import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import type { MobileSegment } from "@/components/symbol/mobile/symbol-mobile-quick-actions";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
+import {
+  patchSymbolViewPrefs,
+  readSymbolViewPrefs,
+} from "@/lib/symbol/symbol-view-prefs";
 
 export type SymbolIdentity = {
   symbol: string;
@@ -142,6 +146,11 @@ type SymbolWorkbenchState = {
    * symbol. Survives `resetForIdentity` so the new page can open trade/alert.
    */
   pendingAfterNav: "trade" | "alert" | null;
+  /**
+   * Chart context → limit ticket: bump `nonce` so TradePanel re-applies even
+   * when the dock is already open.
+   */
+  ticketLimitPrefill: { price: number; nonce: number } | null;
 
   setIdentity: (identity: SymbolIdentity) => void;
   resetForIdentity: (identity: SymbolIdentity) => void;
@@ -168,6 +177,9 @@ type SymbolWorkbenchState = {
   ) => void;
   openTrade: () => void;
   openOrderTicket: () => void;
+  /** Open ticket as limit order seeded with `price` (e.g. chart K-line close). */
+  openOrderTicketAtLimit: (price: number) => void;
+  clearTicketLimitPrefill: () => void;
   openTradeDesk: () => void;
   openReview: (
     orderId: string | null | undefined,
@@ -210,15 +222,21 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   reviewFocusKey: 0,
   highlightOrderId: null,
   pendingAfterNav: null,
+  ticketLimitPrefill: null,
 
   setIdentity: (identity) => set({ identity }),
-  resetForIdentity: (identity) =>
+  resetForIdentity: (identity) => {
+    const prefs = readSymbolViewPrefs(identity.assetType, identity.symbol);
+    const tab = prefs.tab ?? "chart";
+    const stackTab = prefs.stackTab ?? "news";
+    const newsFeedTab =
+      tab === "press" || stackTab === "press" ? "press" : "news";
     set({
       identity,
-      tab: "chart",
-      stackTab: "news",
-      newsFeedTab: "news",
-      mobileSegment: "chart",
+      tab,
+      stackTab,
+      newsFeedTab,
+      mobileSegment: tab as MobileSegment,
       aiOpen: false,
       seoOpen: false,
       dock: null,
@@ -229,8 +247,10 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       planFocusKey: 0,
       reviewFocusKey: 0,
       highlightOrderId: null,
+      ticketLimitPrefill: null,
       // keep pendingAfterNav
-    }),
+    });
+  },
   queueAfterNav: (action) => set({ pendingAfterNav: action }),
   takeAfterNav: () => {
     const next = get().pendingAfterNav;
@@ -260,22 +280,36 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     writeLayoutPrefs(DEFAULT_SYMBOL_LAYOUT);
     set(DEFAULT_SYMBOL_LAYOUT);
   },
-  setTab: (tab) =>
+  setTab: (tab) => {
+    const { identity } = get();
+    if (identity.symbol) {
+      patchSymbolViewPrefs(identity.assetType, identity.symbol, { tab });
+    }
     set({
       tab,
       newsFeedTab: tab === "press" ? "press" : "news",
-    }),
-  setStackTab: (stackTab) =>
+    });
+  },
+  setStackTab: (stackTab) => {
+    const { identity } = get();
+    const tabPatch =
+      stackTab === "press" || stackTab === "comments"
+        ? (stackTab as SymbolTab)
+        : stackTab === "earnings" || stackTab === "profile"
+          ? ("fundamentals" as SymbolTab)
+          : undefined;
+    if (identity.symbol) {
+      patchSymbolViewPrefs(identity.assetType, identity.symbol, {
+        stackTab,
+        ...(tabPatch ? { tab: tabPatch } : {}),
+      });
+    }
     set({
       stackTab,
       newsFeedTab: stackTab === "press" ? "press" : "news",
-      ...(stackTab === "press" ||
-      stackTab === "comments"
-        ? { tab: stackTab as SymbolTab }
-        : stackTab === "earnings" || stackTab === "profile"
-          ? { tab: "fundamentals" as SymbolTab }
-          : {}),
-    }),
+      ...(tabPatch ? { tab: tabPatch } : {}),
+    });
+  },
   setNewsFeedTab: (newsFeedTab) => set({ newsFeedTab }),
   setMobileSegment: (mobileSegment) => set({ mobileSegment }),
   setAiOpen: (open) =>
@@ -349,6 +383,26 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       dock: "trade",
       dockReady: true,
     }),
+  openOrderTicketAtLimit: (price) => {
+    const p = Number(price);
+    if (!(p > 0)) {
+      get().openOrderTicket();
+      return;
+    }
+    set((state) => ({
+      aiOpen: false,
+      seoOpen: false,
+      mobilePlanOpen: false,
+      tradeDockView: "ticket",
+      dock: "trade",
+      dockReady: true,
+      ticketLimitPrefill: {
+        price: p,
+        nonce: (state.ticketLimitPrefill?.nonce ?? 0) + 1,
+      },
+    }));
+  },
+  clearTicketLimitPrefill: () => set({ ticketLimitPrefill: null }),
   openTradeDesk: () =>
     set({
       aiOpen: false,

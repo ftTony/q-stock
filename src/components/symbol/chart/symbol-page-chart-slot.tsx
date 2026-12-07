@@ -26,6 +26,10 @@ type Props = {
   onFlagsChange: (updater: (f: IndicatorFlags) => IndicatorFlags) => void;
   loadingChart: boolean;
   loadingLabel: string;
+  /** Empty + fetch failed (often offline / no cache). */
+  candlesError?: boolean;
+  candlesErrorKind?: import("@/lib/network/classify-data-fetch-error").DataFetchKind | null;
+  onRetryCandles?: () => void;
   bars: OhlcvBar[];
   assetType: AssetType;
   symbol: string;
@@ -35,6 +39,7 @@ type Props = {
   onLoadMore: (earliestTime: number) => Promise<OhlcvBar[]>;
   loadingMore: boolean;
   hasMore: boolean;
+  onHistoryGap?: () => void;
   inWatchlist: boolean;
   watchBusy: boolean;
   onToggleWatchlist: () => void;
@@ -55,6 +60,9 @@ export function SymbolPageChartSlot({
   onFlagsChange,
   loadingChart,
   loadingLabel,
+  candlesError = false,
+  candlesErrorKind = null,
+  onRetryCandles,
   bars,
   assetType,
   symbol,
@@ -63,6 +71,7 @@ export function SymbolPageChartSlot({
   onLoadMore,
   loadingMore,
   hasMore,
+  onHistoryGap,
   inWatchlist,
   watchBusy,
   onToggleWatchlist,
@@ -90,6 +99,9 @@ export function SymbolPageChartSlot({
         onFlagToggle={onFlagToggle}
         loadingChart={loadingChart}
         loadingLabel={loadingLabel}
+        candlesError={candlesError}
+        candlesErrorKind={candlesErrorKind}
+        onRetryCandles={onRetryCandles}
         bars={bars}
         assetType={assetType}
         symbol={symbol}
@@ -98,6 +110,7 @@ export function SymbolPageChartSlot({
         onLoadMore={onLoadMore}
         loadingMore={loadingMore}
         hasMore={hasMore}
+        onHistoryGap={onHistoryGap}
         inWatchlist={inWatchlist}
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
@@ -117,6 +130,9 @@ export function SymbolPageChartSlot({
       onFlagToggle,
       loadingChart,
       loadingLabel,
+      candlesError,
+      candlesErrorKind,
+      onRetryCandles,
       bars,
       assetType,
       symbol,
@@ -125,6 +141,7 @@ export function SymbolPageChartSlot({
       onLoadMore,
       loadingMore,
       hasMore,
+      onHistoryGap,
       inWatchlist,
       watchBusy,
       onToggleWatchlist,

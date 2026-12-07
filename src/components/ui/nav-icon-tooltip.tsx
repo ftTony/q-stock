@@ -8,7 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-type Side = "left" | "right";
+type Side = "left" | "right" | "top" | "bottom";
 
 type TooltipPosition = {
   top: number;
@@ -16,7 +16,9 @@ type TooltipPosition = {
 };
 
 export function getNavTooltipPosition(
-  anchor: Pick<DOMRect, "top" | "left" | "right" | "height">,
+  anchor: Pick<DOMRect, "top" | "left" | "right" | "height"> & {
+    width?: number;
+  },
   tooltipSize: { width: number; height: number },
   viewportSize: { width: number; height: number },
   side: Side,
@@ -31,20 +33,22 @@ export function getNavTooltipPosition(
     edge,
     viewportSize.height - tooltipSize.height - edge,
   );
-  const preferredLeft =
+  const horizontal =
     side === "right"
       ? anchor.right + gap
-      : anchor.left - tooltipSize.width - gap;
+      : side === "left"
+        ? anchor.left - tooltipSize.width - gap
+        : anchor.left + (anchor.width ?? anchor.right - anchor.left) / 2 - tooltipSize.width / 2;
+  const vertical =
+    side === "bottom"
+      ? anchor.top + anchor.height + gap
+      : side === "top"
+        ? anchor.top - tooltipSize.height - gap
+        : anchor.top + anchor.height / 2 - tooltipSize.height / 2;
 
   return {
-    top: Math.max(
-      edge,
-      Math.min(
-        anchor.top + anchor.height / 2 - tooltipSize.height / 2,
-        maxTop,
-      ),
-    ),
-    left: Math.max(edge, Math.min(preferredLeft, maxLeft)),
+    top: Math.max(edge, Math.min(vertical, maxTop)),
+    left: Math.max(edge, Math.min(horizontal, maxLeft)),
   };
 }
 

@@ -18,9 +18,14 @@ const GROUP_ORDER: ShortcutGroupId[] = ["nav", "chart", "discipline"];
 type Props = {
   /** Bump to re-read keymap after external reset. */
   revision?: number;
+  /** When true, omit the in-list “reset all” (footer owns it). */
+  hideResetAll?: boolean;
 };
 
-export function SymbolShortcutsSettings({ revision = 0 }: Props) {
+export function SymbolShortcutsSettings({
+  revision = 0,
+  hideResetAll = false,
+}: Props) {
   const t = useTranslations("shortcuts");
   const [map, setMap] = useState<ShortcutKeymap>(() => readEffectiveKeymap());
   const [recording, setRecording] = useState<ShortcutActionId | null>(null);
@@ -134,13 +139,15 @@ export function SymbolShortcutsSettings({ revision = 0 }: Props) {
           </section>
         );
       })}
-      <button
-        type="button"
-        className="text-[12px] text-[var(--brand-text)] hover:underline"
-        onClick={onResetAll}
-      >
-        {t("resetAll")}
-      </button>
+      {hideResetAll ? null : (
+        <button
+          type="button"
+          className="text-[12px] text-[var(--brand-text)] hover:underline"
+          onClick={onResetAll}
+        >
+          {t("resetAll")}
+        </button>
+      )}
     </div>
   );
 }

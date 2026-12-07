@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { KLineData } from "klinecharts";
 import type { OhlcvBar } from "@/lib/types";
 import { usePreference } from "@/components/providers/preference-provider";
 import type { DrawingTool } from "@/components/charts/chart-drawing-icons";
@@ -18,6 +19,7 @@ import {
 } from "@/components/charts/candle-chart-overlays";
 import { syncCandleIndicators } from "@/components/charts/candle-chart-indicators";
 import { createCandleGetBars } from "@/components/charts/candle-chart-data-loader";
+import { useCandleChartRestSync } from "@/components/charts/use-candle-chart-rest-sync";
 import { createChartFormatDate } from "@/components/charts/candle-chart-date-format";
 import {
   chartGroupSign,
@@ -61,8 +63,17 @@ import {
   type CorporatePopupState,
 } from "@/components/charts/candle-chart-corporate-popup";
 import { useCandleChartBrand } from "@/components/charts/use-candle-chart-brand";
+import {
+  liveBarHistoryGap,
+  quoteToLiveBar,
+  type LastBar,
+} from "@/components/charts/candle-chart-live-tick";
+import { useQuoteChannels } from "@/hooks/use-quote-socket";
+import { useQuoteDisplayClockMode } from "@/hooks/use-quote-display-clock-mode";
+import type { ServerMessage } from "@/lib/market/stream/protocol";
 import { isAssetSessionOpen } from "@/lib/market/session";
-import type { AssetType, Quote } from "@/lib/types";
+import { resolveChartTimeZone } from "@/lib/quote-display-clock";
+import type { AssetType, CandleResolution, Quote } from "@/lib/types";
 
 export type { DrawingTool, IndicatorFlags, ChartTradeMarker, QuoteHeaderLabels, ChartCorporateMarker };
 
@@ -72,6 +83,8 @@ export type CandleChartHandle = {
     mode?: ChartCaptureMode,
   ) => void | Promise<"ok" | "unsupported" | "failed">;
   clearDrawings: () => void;
+  /** Nearest candle close under a viewport X (for chart context → limit ticket). */
+  barCloseAtClientX: (clientX: number) => number | null;
 };
 
 type KLineChartsModule = typeof import("klinecharts");
@@ -115,6 +128,17 @@ type CandleChartProps = {
   quoteRef?: { current: Quote | null | undefined };
   /** Localized labels for the exported quote header (locale-stable). */
   quoteHeaderLabels?: QuoteHeaderLabels;
+  /**
+   * Subscribe to quote WS ticks and merge the newest print into the last bar
+   * via klinecharts `dataLoader.subscribeBar`. Enable only on the primary
+   * symbol chart (desk/multi panes stay REST-driven).
+   */
+  liveTicks?: { enabled: boolean; includeExtendedHours: boolean };
+  /**
+   * Live tick jumped more than one bar ahead of REST history — refetch
+   * `/api/candles` so completed minutes between last bar and now are filled.
+   */
+  onHistoryGap?: () => void;
   onLoadMore?: (earliestTime: number) => Promise<OhlcvBar[] | void> | void;
   loadingMore?: boolean;
   hasMore?: boolean;
@@ -150,6 +174,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       assetType = "stock",
       quoteRef,
       quoteHeaderLabels,
+      liveTicks,
+      onHistoryGap,
       onLoadMore,
       loadingMore = false,
       hasMore = true,
@@ -173,7 +199,15 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const chartRef = useRef<ChartInstance | null>(null);
   const kcRef = useRef<KLineChartsModule | null>(null);
   const barsRef = useRef(bars);
+  /** klinecharts `subscribeBar` callback — writes one bar into the live pane. */
+  const liveBarCallbackRef = useRef<((data: KLineData) => void) | null>(null);
+  /** Previous cumulative quote volume — used to derive per-bar volume delta. */
+  const lastTickVolumeRef = useRef<number | null>(null);
   const hasMoreRef = useRef(hasMore);
+  /** Throttle REST backfill when live ticks skip completed minutes. */
+  const historyGapAtRef = useRef(0);
+  const onHistoryGapRef = useRef(onHistoryGap);
+  onHistoryGapRef.current = onHistoryGap;
   const onLoadMoreRef = useRef(onLoadMore);
   const flagsRef = useRef(flags);
   const tradeMarkersRef = useRef(tradeMarkers);
@@ -206,6 +240,21 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     logoSrcRef,
     tipLabelsRef,
   } = useCandleChartBrand();
+  const clockMode = useQuoteDisplayClockMode();
+  const chartTimeZone = useMemo(
+    () => resolveChartTimeZone(assetType, clockMode),
+    [assetType, clockMode],
+  );
+  const resolutionRef = useRef(resolution);
+  resolutionRef.current = resolution;
+  /** Drive axis/tooltip dates from our resolution — not chart.getPeriod(). */
+  const chartFormatDate = useCallback(
+    () =>
+      createChartFormatDate(locale, () =>
+        periodFromResolution(resolutionRef.current).type,
+      ),
+    [locale],
+  );
   const quoteHeaderLabelsRef = useRef(quoteHeaderLabels);
   quoteHeaderLabelsRef.current = quoteHeaderLabels;
 
@@ -257,9 +306,10 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           noDrawingStrip: !showDrawingToolsRef.current,
           corporateDetailFor: (ts) => corporateDetailForRef.current(ts),
         }) as never,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        // Default exchange zone; footer clock toggle flips to local via setTimezone.
+        timezone: resolveChartTimeZone(assetType, clockMode),
         // Locale-aware axis/tooltip dates (e.g. MM/DD/YYYY for English).
-        formatter: { formatDate: createChartFormatDate(locale) },
+        formatter: { formatDate: chartFormatDate() },
         // Locale-aware price grouping/decimal (e.g. 1.234,56 for German).
         thousandsSeparator: {
           sign: chartGroupSign(locale),
@@ -278,6 +328,12 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           onLoadMoreRef,
           chartTypeRef,
         }),
+        subscribeBar: ({ callback }) => {
+          liveBarCallbackRef.current = callback;
+        },
+        unsubscribeBar: () => {
+          liveBarCallbackRef.current = null;
+        },
       });
 
       chart.setSymbol({
@@ -302,17 +358,99 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- remount on resetKey
   }, [resetKey]);
 
-  // Locale change: re-apply date + number formatters without remounting.
+  /**
+   * Live tick → last bar. Only the primary symbol chart opts in; desk / multi
+   * panes stay REST-driven. The callback comes from klinecharts and paints
+   * directly on the canvas — no React state, no chart remount per print.
+   */
+  const liveTickEnabled = Boolean(liveTicks?.enabled && symbol);
+  const liveChannels = useMemo(
+    () =>
+      liveTickEnabled
+        ? [{ type: "symbol" as const, assetType, symbol }]
+        : null,
+    [liveTickEnabled, assetType, symbol],
+  );
+
+  // Reset the volume baseline whenever the series identity changes — a stale
+  // cumulative value from the previous symbol would poison the first delta.
+  useEffect(() => {
+    lastTickVolumeRef.current = null;
+  }, [symbol, assetType, resolution, resetKey]);
+
+  const onLiveQuote = useCallback(
+    (msg: ServerMessage) => {
+      if (msg.op !== "quote") return;
+      const quote = msg.quote;
+      if (
+        !quote ||
+        !(quote.price > 0) ||
+        quote.symbol.toUpperCase() !== symbol.toUpperCase() ||
+        quote.assetType !== assetType
+      ) {
+        return;
+      }
+      const apply = liveBarCallbackRef.current;
+      if (!apply) return;
+      const last = chartRef.current?.getDataList?.().at(-1) ?? null;
+      const lastBar: LastBar | null = last
+        ? {
+            timestamp: Number(last.timestamp) || 0,
+            open: Number(last.open),
+            high: Number(last.high),
+            low: Number(last.low),
+            close: Number(last.close),
+            volume: Number(last.volume) || 0,
+          }
+        : null;
+      const quoteTs =
+        Number.isFinite(quote.timestamp) && quote.timestamp > 0
+          ? quote.timestamp
+          : Date.now() / 1000;
+      if (
+        liveBarHistoryGap(
+          lastBar,
+          quoteTs,
+          resolution as CandleResolution,
+        )
+      ) {
+        const now = Date.now();
+        if (now - historyGapAtRef.current > 20_000) {
+          historyGapAtRef.current = now;
+          onHistoryGapRef.current?.();
+        }
+      }
+      const update = quoteToLiveBar(
+        quote,
+        {
+          resolution: resolution as CandleResolution,
+          assetType,
+          includeExtendedHours: Boolean(liveTicks?.includeExtendedHours),
+        },
+        lastBar,
+        lastTickVolumeRef.current,
+      );
+      if (!update) return;
+      lastTickVolumeRef.current = update.nextVolume;
+      apply(update.bar);
+    },
+    [symbol, assetType, resolution, liveTicks?.includeExtendedHours],
+  );
+
+  useQuoteChannels(liveChannels, onLiveQuote);
+
+  // Locale / display-clock: re-apply timezone + formatters without remounting.
   useEffect(() => {
     if (!ready || !chartRef.current) return;
+    chartRef.current.setTimezone(chartTimeZone);
     chartRef.current.setFormatter?.({
-      formatDate: createChartFormatDate(locale),
+      formatDate: chartFormatDate(),
     });
     chartRef.current.setThousandsSeparator?.({
       sign: chartGroupSign(locale),
       format: createChartThousandsFormat(locale),
     });
-  }, [locale, ready]);
+  }, [locale, chartTimeZone, ready, chartFormatDate]);
 
   // Period / symbol change: setPeriod reloads via dataLoader (barsRef is current).
   // Also re-fire when bars go from empty → data without remounting the chart.
@@ -401,6 +539,27 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     syncCorporateEvents(chart, corporateEventsRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reloadKey is the trigger
   }, [reloadKey, ready]);
+
+  useCandleChartRestSync({
+    chartRef,
+    ready,
+    bars,
+    symbol,
+    resolution,
+    resolvePricePrecision,
+    reloadOverlays: (chart) => {
+      syncTradeMarkers(
+        chart as ChartInstance,
+        chartSettingsRef.current.showTradeMarkers
+          ? tradeMarkersRef.current
+          : [],
+      );
+      syncCorporateEvents(
+        chart as ChartInstance,
+        corporateEventsRef.current,
+      );
+    },
+  });
 
   const tradeMarkersKey = useMemo(
     () =>
@@ -646,12 +805,37 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     });
   };
 
+  const barCloseAtClientX = (clientX: number): number | null => {
+    const chart = chartRef.current;
+    const el = containerRef.current;
+    if (!chart || !el) return null;
+    const localX = clientX - el.getBoundingClientRect().left;
+    try {
+      const raw = chart.convertFromPixel([{ x: localX }]) as
+        | { dataIndex?: number }
+        | Array<{ dataIndex?: number }>
+        | null
+        | undefined;
+      const point = Array.isArray(raw) ? raw[0] : raw;
+      const idx = point?.dataIndex;
+      if (typeof idx !== "number" || !Number.isFinite(idx)) return null;
+      const list = chart.getDataList?.() as
+        | Array<{ close?: number }>
+        | undefined;
+      const close = Number(list?.[idx]?.close);
+      return close > 0 ? close : null;
+    } catch {
+      return null;
+    }
+  };
+
   useImperativeHandle(
     ref,
     () => ({
       toggleFullscreen: () => void toggleFullscreen(),
       captureScreenshot,
       clearDrawings,
+      barCloseAtClientX,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stable imperative API
     [symbol, resolution],

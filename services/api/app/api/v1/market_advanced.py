@@ -105,6 +105,38 @@ async def short_interest(
     return await adv.get_short(symbol, asset_type, store=store, count=count)
 
 
+@router.get("/session")
+async def market_session(
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
+) -> dict:
+    """Equity open/closed snapshot with Futu trading-days when warmed."""
+    from app.services.market.trading_calendar import (
+        EQUITY_TRADE_MARKETS,
+        default_trading_calendar_window,
+        ensure_trading_calendar_warm,
+    )
+    from app.services.market.venue_session import (
+        get_equity_session,
+        get_venue_session_status,
+    )
+
+    store = await _store(db, user)
+    from_ymd, to_ymd = default_trading_calendar_window()
+    await ensure_trading_calendar_warm(
+        EQUITY_TRADE_MARKETS, from_ymd, to_ymd, store=store
+    )
+    equity = get_equity_session()
+    return {
+        **equity,
+        "venues": {
+            "stock": get_venue_session_status("stock"),
+            "hk": get_venue_session_status("hk"),
+            "cn": get_venue_session_status("cn"),
+        },
+    }
+
+
 @router.get("/options")
 async def options(
     symbol: str = Query(...),

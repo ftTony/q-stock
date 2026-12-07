@@ -75,6 +75,8 @@ const createSchema = z.object({
   riskSnapshot: z.record(z.string(), z.unknown()).optional().nullable(),
   /** 6-digit trade PIN; required when the user has enabled a trade password. */
   tradePin: z.string().regex(/^\d{6}$/).optional().nullable(),
+  /** Idempotency key — retries with the same id return the first order. */
+  clientRequestId: z.string().min(8).max(64).optional().nullable(),
 });
 
 export async function POST(req: Request) {
@@ -90,11 +92,13 @@ export async function POST(req: Request) {
 
   try {
     // Trade password is verified server-side; never trust the client flag.
-    const { tradePin, accountType, ...orderInput } = parsed.data;
+    const { tradePin, accountType, clientRequestId, ...orderInput } =
+      parsed.data;
     await assertTradePasswordFromRequest(req, session.user.id, tradePin);
     const order = await placeOrder({
       userId: session.user.id,
       accountType: accountType ?? "cash",
+      clientRequestId: clientRequestId ?? null,
       ...orderInput,
     });
     return NextResponse.json(

@@ -26,6 +26,8 @@ function fmtScaled(n: number, div: number) {
   });
 }
 
+type EmptyKind = "empty" | "upstream";
+
 export function SymbolFundsPanel({
   symbol,
   assetType,
@@ -37,13 +39,13 @@ export function SymbolFundsPanel({
   const locale = useLocale();
   const zh = locale.startsWith("zh");
   const [data, setData] = useState<CapitalSnapshot | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [emptyKind, setEmptyKind] = useState<EmptyKind | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setEmptyKind(null);
     void (async () => {
       try {
         const res = await fetch(
@@ -52,18 +54,16 @@ export function SymbolFundsPanel({
         const json = await res.json();
         if (cancelled) return;
         if (json.unavailable || !json.inflow) {
-          setUnavailable(true);
           setData(null);
-          setDetail(typeof json.detail === "string" ? json.detail : null);
+          setEmptyKind(json.reason === "upstream" ? "upstream" : "empty");
         } else {
-          setUnavailable(false);
-          setDetail(null);
+          setEmptyKind(null);
           setData(json as CapitalSnapshot);
         }
       } catch {
         if (!cancelled) {
-          setUnavailable(true);
-          setDetail(null);
+          setData(null);
+          setEmptyKind("upstream");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -90,26 +90,23 @@ export function SymbolFundsPanel({
     return <RailPanelSkeleton rows={4} />;
   }
 
-  if (unavailable || !data || !summary || !(summary.total > 0)) {
+  if (emptyKind || !data || !summary || !(summary.total > 0)) {
     return (
       <div className="space-y-2 py-6 text-center">
         <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.224px]">
           {t("fundsTitle")}
         </p>
         <p className="mx-auto max-w-md text-[12px] leading-[1.47] tracking-[-0.12px] text-[var(--muted)]">
-          {t("fundsEmpty")}
+          {emptyKind === "upstream" ? t("fundsUpstream") : t("fundsEmpty")}
         </p>
-        {detail ? (
-          <p className="mx-auto max-w-lg break-all text-[12px] tracking-[-0.12px] text-[var(--muted)] opacity-80">
-            {detail}
-          </p>
+        {emptyKind === "empty" ? (
+          <Link
+            href="/advanced-quotes"
+            className="inline-block text-[12px] text-[var(--brand-text)] hover:underline"
+          >
+            {t("advancedQuotesLink")} →
+          </Link>
         ) : null}
-        <Link
-          href="/advanced-quotes"
-          className="inline-block text-[12px] text-[var(--brand-text)] hover:underline"
-        >
-          {t("advancedQuotesLink")} →
-        </Link>
       </div>
     );
   }

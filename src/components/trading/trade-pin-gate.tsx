@@ -14,9 +14,8 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TradePasswordDialog } from "@/components/trading/trade-password-dialog";
-import {
-  fetchJson,
-} from "@/lib/query/fetch-json";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
+import { fetchJson } from "@/lib/query/fetch-json";
 import {
   useSetTradePassword,
   useResetTradePassword,
@@ -28,8 +27,13 @@ import {
   clearCachedTradePin,
   readCachedTradePin,
 } from "@/lib/trading/trade-pin-cache";
+import { SHELL_SETTINGS_LAZY_NAMESPACES } from "@/i18n/client-messages";
 
 export const TRADE_PIN_CANCELLED = "TRADE_PIN_CANCELLED";
+
+const TRADE_PIN_I18N = SHELL_SETTINGS_LAZY_NAMESPACES.filter(
+  (n) => n === "tradePassword",
+);
 
 export function isTradePinCancelled(err: unknown): boolean {
   return (
@@ -60,22 +64,178 @@ type QueueItem = {
   reject: (err: unknown) => void;
 };
 
+type DialogMode = "enter" | "set" | "forgot";
+
+type DialogProps = {
+  open: boolean;
+  dialogMode: DialogMode;
+  busy: boolean;
+  error: string | null;
+  setError: (v: string | null) => void;
+  setBusy: (v: boolean) => void;
+  setDialogMode: (m: DialogMode) => void;
+  queueRef: React.MutableRefObject<QueueItem[]>;
+  pump: () => void;
+  onCancel: () => void;
+};
+
+/** Localized PIN sheet — only mounted when open (LazyMerge tradePassword). */
+function TradePinGateDialog({
+  open,
+  dialogMode,
+  busy,
+  error,
+  setError,
+  setBusy,
+  setDialogMode,
+  queueRef,
+  pump,
+  onCancel,
+}: DialogProps) {
+  const t = useTranslations("tradePassword");
+  const setMut = useSetTradePassword();
+  const resetMut = useResetTradePassword();
+  const verifyMut = useVerifyLoginPassword();
+
+  const onSubmit = useCallback(
+    async (pin: string, loginPassword?: string) => {
+      const item = queueRef.current[0];
+      if (!item) return;
+      setBusy(true);
+      setError(null);
+      try {
+        if (item.setFirst) {
+          await setMut.mutateAsync({ pin });
+        } else if (dialogMode === "forgot") {
+          await resetMut.mutateAsync({
+            loginPassword: loginPassword ?? "",
+            pin,
+          });
+        }
+        const result = await item.run(pin);
+        cacheTradePin(pin);
+        queueRef.current.shift();
+        item.resolve(result as never);
+        pump();
+      } catch (err) {
+        const code = (err as Error & { code?: string }).code;
+        if (code === "INVALID_TRADE_PASSWORD") {
+          clearCachedTradePin();
+          setBusy(false);
+          setError(t("errCurrent"));
+          return;
+        }
+        if (item.setFirst || dialogMode === "forgot") {
+          setBusy(false);
+          setError(
+            code === "INVALID_LOGIN_PASSWORD"
+              ? t("errLoginPassword")
+              : t("saveFailed"),
+          );
+          return;
+        }
+        queueRef.current.shift();
+        item.reject(err);
+        pump();
+      }
+    },
+    [
+      queueRef,
+      setBusy,
+      setError,
+      setMut,
+      resetMut,
+      dialogMode,
+      pump,
+      t,
+    ],
+  );
+
+  return (
+    <TradePasswordDialog
+      open={open}
+      mode={dialogMode}
+      title={
+        dialogMode === "set"
+          ? t("setTitleDialog")
+          : dialogMode === "forgot"
+            ? t("forgotTitle")
+            : t("title_dialog")
+      }
+      hint={
+        dialogMode === "set"
+          ? t("setHintDialog")
+          : dialogMode === "forgot"
+            ? t("forgotHint1")
+            : t("gateHint")
+      }
+      step2Hint={t("forgotHint2")}
+      stepLabels={[t("stepVerify"), t("stepNew"), t("stepConfirm")]}
+      verifyLabel={t("nextStep")}
+      prevLabel={t("prevStep")}
+      nextLabel={t("nextStep")}
+      doneLabel={t("done")}
+      onVerifyLogin={
+        dialogMode === "forgot"
+          ? (lp) =>
+              (async () => {
+                try {
+                  await verifyMut.mutateAsync(lp);
+                  setError(null);
+                } catch (err) {
+                  const code = (err as Error & { code?: string }).code;
+                  setError(
+                    code === "INVALID_LOGIN_PASSWORD"
+                      ? t("errLoginPassword")
+                      : code === "NO_LOGIN_PASSWORD"
+                        ? t("errNoLoginPassword")
+                        : t("saveFailed"),
+                  );
+                  throw err;
+                }
+              })()
+          : undefined
+      }
+      submitLabel={
+        dialogMode === "set"
+          ? t("setSubmit")
+          : dialogMode === "forgot"
+            ? t("resetSubmit")
+            : t("gateSubmit")
+      }
+      cancelLabel={t("cancel")}
+      errorLabel={t("errCurrent")}
+      mismatchLabel={t("errMismatch")}
+      newPinLabel={t("newPin")}
+      confirmPinLabel={t("confirmPin")}
+      loginPasswordLabel={t("loginPassword")}
+      forgotLinkLabel={t("forgotLink")}
+      onForgot={
+        dialogMode === "enter"
+          ? () => {
+              setError(null);
+              setDialogMode("forgot");
+            }
+          : undefined
+      }
+      busy={busy}
+      error={error}
+      onCancel={onCancel}
+      onSubmit={onSubmit}
+    />
+  );
+}
+
 /**
  * Global gate for every trading/account **write** action.
  *
- * The screen flow is: click action → trade-password sheet → (on success) the
- * mutation itself runs. It owns a single dialog instance and a FIFO queue so
- * overlapping mutations never stack dialogs. Read queries are intentionally
- * not gated — only state-changing operations need a PIN.
+ * `tradePassword` copy loads only when the PIN sheet opens (not in shell).
  */
 export function TradePinGateProvider({ children }: { children: ReactNode }) {
-  const t = useTranslations("tradePassword");
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const qc = useQueryClient();
 
-  // Subscribe to the shared status query so enabling/disabling the password
-  // in settings (which invalidates this key) is reflected immediately.
   const statusQuery = useQuery({
     queryKey: queryKeys.trading.tradePassword,
     enabled: signedIn,
@@ -87,21 +247,14 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dialogMode, setDialogMode] = useState<"enter" | "set" | "forgot">(
-    "enter",
-  );
-  const setMut = useSetTradePassword();
-  const resetMut = useResetTradePassword();
-  const verifyMut = useVerifyLoginPassword();
+  const [dialogMode, setDialogMode] = useState<DialogMode>("enter");
 
   const queueRef = useRef<QueueItem[]>([]);
 
-  // Password turned off (or status refreshed to disabled): drop any cached PIN.
   useEffect(() => {
     if (statusQuery.data && !statusQuery.data.enabled) clearCachedTradePin();
   }, [statusQuery.data]);
 
-  /** Resolve the current enabled flag, fetching on demand if still unknown. */
   const resolveEnabled = useCallback(async (): Promise<boolean> => {
     if (statusQuery.data) return Boolean(statusQuery.data.enabled);
     if (!signedIn) return false;
@@ -136,13 +289,8 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
     async <T,>(run: (pin: string) => Promise<T>): Promise<T> => {
       if (!signedIn) return run("");
       const needsPin = await resolveEnabled();
-      // No password configured yet: the user must create one (6 digits)
-      // before the gated action can proceed.
       const setFirst = !needsPin;
 
-      // Recently verified: skip the dialog and run directly. If the cached
-      // PIN has been invalidated server-side, drop it and fall through to
-      // the normal prompt flow.
       if (!setFirst) {
         const cached = readCachedTradePin();
         if (cached) {
@@ -173,51 +321,6 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
     [resolveEnabled, pump, signedIn],
   );
 
-  const onSubmit = useCallback(
-    async (pin: string, loginPassword?: string) => {
-      const item = queueRef.current[0];
-      if (!item) return;
-      setBusy(true);
-      setError(null);
-      try {
-        if (item.setFirst) {
-          // First-time setup: persist the new PIN before running the action.
-          await setMut.mutateAsync({ pin });
-        } else if (dialogMode === "forgot") {
-          // Forgotten PIN: verify login password, set the new PIN, then run.
-          await resetMut.mutateAsync({ loginPassword: loginPassword ?? "", pin });
-        }
-        const result = await item.run(pin);
-        // Success: start/refresh the short no-reprompt window.
-        cacheTradePin(pin);
-        queueRef.current.shift();
-        item.resolve(result as never);
-        pump();
-      } catch (err) {
-        const code = (err as Error & { code?: string }).code;
-        if (code === "INVALID_TRADE_PASSWORD") {
-          // Stale PIN — drop the cache and keep the dialog open for a retry.
-          clearCachedTradePin();
-          setBusy(false);
-          setError(t("errCurrent"));
-          return;
-        }
-        if (item.setFirst || dialogMode === "forgot") {
-          // Setup/reset failed — let the user retry.
-          setBusy(false);
-          setError(
-            code === "INVALID_LOGIN_PASSWORD" ? t("errLoginPassword") : t("saveFailed"),
-          );
-          return;
-        }
-        queueRef.current.shift();
-        item.reject(err);
-        pump();
-      }
-    },
-    [pump, t, setMut, resetMut, dialogMode],
-  );
-
   const onCancel = useCallback(() => {
     const item = queueRef.current.shift();
     if (item) {
@@ -235,77 +338,22 @@ export function TradePinGateProvider({ children }: { children: ReactNode }) {
   return (
     <GateContext.Provider value={value}>
       {children}
-      <TradePasswordDialog
-        open={open}
-        mode={dialogMode}
-        title={
-          dialogMode === "set"
-            ? t("setTitleDialog")
-            : dialogMode === "forgot"
-              ? t("forgotTitle")
-              : t("title_dialog")
-        }
-        hint={
-          dialogMode === "set"
-            ? t("setHintDialog")
-            : dialogMode === "forgot"
-              ? t("forgotHint1")
-              : t("gateHint")
-        }
-        step2Hint={t("forgotHint2")}
-        stepLabels={[t("stepVerify"), t("stepNew"), t("stepConfirm")]}
-        verifyLabel={t("nextStep")}
-        prevLabel={t("prevStep")}
-        nextLabel={t("nextStep")}
-        doneLabel={t("done")}
-        onVerifyLogin={
-          dialogMode === "forgot"
-            ? (lp) =>
-                (async () => {
-                  try {
-                    await verifyMut.mutateAsync(lp);
-                    setError(null);
-                  } catch (err) {
-                    const code = (err as Error & { code?: string }).code;
-                    setError(
-                      code === "INVALID_LOGIN_PASSWORD"
-                        ? t("errLoginPassword")
-                        : code === "NO_LOGIN_PASSWORD"
-                          ? t("errNoLoginPassword")
-                          : t("saveFailed"),
-                    );
-                    throw err;
-                  }
-                })()
-            : undefined
-        }
-        submitLabel={
-          dialogMode === "set"
-            ? t("setSubmit")
-            : dialogMode === "forgot"
-              ? t("resetSubmit")
-              : t("gateSubmit")
-        }
-        cancelLabel={t("cancel")}
-        errorLabel={t("errCurrent")}
-        mismatchLabel={t("errMismatch")}
-        newPinLabel={t("newPin")}
-        confirmPinLabel={t("confirmPin")}
-        loginPasswordLabel={t("loginPassword")}
-        forgotLinkLabel={t("forgotLink")}
-        onForgot={
-          dialogMode === "enter"
-            ? () => {
-                setError(null);
-                setDialogMode("forgot");
-              }
-            : undefined
-        }
-        busy={busy}
-        error={error}
-        onCancel={onCancel}
-        onSubmit={onSubmit}
-      />
+      {open ? (
+        <LazyMergeMessages namespaces={TRADE_PIN_I18N}>
+          <TradePinGateDialog
+            open={open}
+            dialogMode={dialogMode}
+            busy={busy}
+            error={error}
+            setError={setError}
+            setBusy={setBusy}
+            setDialogMode={setDialogMode}
+            queueRef={queueRef}
+            pump={pump}
+            onCancel={onCancel}
+          />
+        </LazyMergeMessages>
+      ) : null}
     </GateContext.Provider>
   );
 }

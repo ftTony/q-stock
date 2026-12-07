@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from app.services.market import longbridge
+from app.services.market.book_empty import empty_reason
 
 log = logging.getLogger(__name__)
 
@@ -18,18 +19,29 @@ async def get_depth(
     levels: int = 10,
 ) -> dict[str, Any]:
     if asset_type == "crypto":
-        return {"bids": [], "asks": [], "unavailable": True, "degraded": True}
-    try:
-        book = await longbridge.lb_depth(store, symbol, asset_type, levels)
-        return book
-    except Exception as exc:  # noqa: BLE001
-        log.warning("[depth] %s", exc)
         return {
             "bids": [],
             "asks": [],
             "unavailable": True,
             "degraded": True,
-            "detail": str(exc),
+            "reason": "empty_book",
+        }
+    try:
+        book = await longbridge.lb_depth(store, symbol, asset_type, levels)
+        return book
+    except Exception as exc:  # noqa: BLE001
+        msg = str(exc)
+        reason = empty_reason(msg)
+        if reason == "upstream":
+            log.warning("[depth] upstream connect")
+        else:
+            log.warning("[depth] %s", msg)
+        return {
+            "bids": [],
+            "asks": [],
+            "unavailable": True,
+            "degraded": True,
+            "reason": reason,
         }
 
 
@@ -41,17 +53,27 @@ async def get_trades(
     count: int = 50,
 ) -> dict[str, Any]:
     if asset_type == "crypto":
-        return {"trades": [], "unavailable": True, "degraded": True}
-    try:
-        trades = await longbridge.lb_trades(store, symbol, asset_type, count)
-        return {"trades": trades}
-    except Exception as exc:  # noqa: BLE001
-        log.warning("[trades] %s", exc)
         return {
             "trades": [],
             "unavailable": True,
             "degraded": True,
-            "detail": str(exc),
+            "reason": "empty_book",
+        }
+    try:
+        trades = await longbridge.lb_trades(store, symbol, asset_type, count)
+        return {"trades": trades}
+    except Exception as exc:  # noqa: BLE001
+        msg = str(exc)
+        reason = empty_reason(msg)
+        if reason == "upstream":
+            log.warning("[trades] upstream connect")
+        else:
+            log.warning("[trades] %s", msg)
+        return {
+            "trades": [],
+            "unavailable": True,
+            "degraded": True,
+            "reason": reason,
         }
 
 
@@ -62,13 +84,26 @@ async def get_capital(
     store: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if asset_type == "crypto":
-        return {"unavailable": True, "degraded": True}
+        return {
+            "unavailable": True,
+            "degraded": True,
+            "reason": "empty_book",
+        }
     try:
         data = await longbridge.lb_capital(store, symbol, asset_type)
         return {**data, "source": "longbridge"}
     except Exception as exc:  # noqa: BLE001
-        log.warning("[capital] %s", exc)
-        return {"unavailable": True, "degraded": True, "detail": str(exc)}
+        msg = str(exc)
+        reason = empty_reason(msg)
+        if reason == "upstream":
+            log.warning("[capital] upstream connect")
+        else:
+            log.warning("[capital] %s", msg)
+        return {
+            "unavailable": True,
+            "degraded": True,
+            "reason": reason,
+        }
 
 
 async def get_short(
@@ -79,17 +114,27 @@ async def get_short(
     count: int = 30,
 ) -> dict[str, Any]:
     if asset_type in {"crypto", "cn"}:
-        return {"rows": [], "unavailable": True, "degraded": True}
-    try:
-        rows = await longbridge.lb_short(store, symbol, asset_type, count)
-        return {"rows": rows[: min(60, count)]}
-    except Exception as exc:  # noqa: BLE001
-        log.warning("[short] %s", exc)
         return {
             "rows": [],
             "unavailable": True,
             "degraded": True,
-            "detail": str(exc),
+            "reason": "empty_book",
+        }
+    try:
+        rows = await longbridge.lb_short(store, symbol, asset_type, count)
+        return {"rows": rows[: min(60, count)]}
+    except Exception as exc:  # noqa: BLE001
+        msg = str(exc)
+        reason = empty_reason(msg)
+        if reason == "upstream":
+            log.warning("[short] upstream connect")
+        else:
+            log.warning("[short] %s", msg)
+        return {
+            "rows": [],
+            "unavailable": True,
+            "degraded": True,
+            "reason": reason,
         }
 
 

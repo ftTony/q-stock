@@ -13,6 +13,11 @@ import {
 import { SymbolShareMenu } from "@/components/symbol/quote/symbol-share-menu";
 import { SymbolQuoteInlineStats } from "@/components/symbol/quote/symbol-quote-inline-stats";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-panel";
+import { useNetworkOnline } from "@/hooks/use-network-online";
+import {
+  DATA_FETCH_EMPTY_EN,
+  quoteEmptyKey,
+} from "@/lib/network/data-fetch-empty-label";
 import { primaryQuoteDisplay } from "@/lib/market/extended-hours";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
@@ -77,10 +82,43 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   const t = useTranslations("symbol");
   const tRail = useTranslations("symbolRail");
   const locale = useLocale();
-  const { quote: liveQuote } = useLiveSymbolQuote(symbol, assetType);
+  const online = useNetworkOnline();
+  const {
+    quote: liveQuote,
+    updatedAt,
+    errorKind,
+    refetchQuote,
+  } = useLiveSymbolQuote(symbol, assetType);
   const quote = quoteProp !== undefined ? quoteProp : liveQuote;
   const feedFromStore = useSymbolQuoteFeedStore((s) => s.status);
   const feedStatus = feedStatusProp ?? feedFromStore;
+  const quoteEmptyKind =
+    errorKind ?? (!quote && !online ? ("offline" as const) : null);
+  const showQuoteEmpty = !quote && Boolean(quoteEmptyKind);
+  const quoteEmptyLabel = quoteEmptyKind
+    ? (() => {
+        const key = quoteEmptyKey(quoteEmptyKind);
+        return t.has(key)
+          ? t(key)
+          : DATA_FETCH_EMPTY_EN[quoteEmptyKind].quote;
+      })()
+    : null;
+  const asOfLabel =
+    quote &&
+    updatedAt &&
+    (feedStatus === "offline" || feedStatus === "delayed" || !online)
+      ? t.has("dataAsOf")
+        ? t("dataAsOf", {
+            time: updatedAt.toLocaleTimeString(locale, {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          })
+        : `As of ${updatedAt.toLocaleTimeString(locale, {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}`
+      : null;
   const chipName = boundRuleName ? ruleChipLabel(boundRuleName) : null;
   const showTabs = Boolean(tabs?.length && onTabChange && tab);
 
@@ -210,6 +248,19 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
               </>
             ) : quote ? (
               <span className="aw-caption">{t("quoteExtendedUnavailable")}</span>
+            ) : showQuoteEmpty ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <span className="aw-caption truncate">
+                  {quoteEmptyLabel ?? "—"}
+                </span>
+                <button
+                  type="button"
+                  className="qt-btn qt-btn-ghost h-6 shrink-0 px-1.5 text-[11px]"
+                  onClick={() => void refetchQuote()}
+                >
+                  {t.has("networkRetry") ? t("networkRetry") : "Retry"}
+                </button>
+              </span>
             ) : (
               <span className="aw-caption">—</span>
             )}
@@ -270,7 +321,9 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
         <div className="aw-quote-actions relative z-10 flex shrink-0 items-center gap-0.5 pl-1 sm:gap-1 sm:pl-2 lg:gap-2 lg:pl-3">
           {/* H5 only: tap to float search over the price row; desktop keeps its topbar search. */}
           <GlobalSymbolSearch compactOnMobile className="lg:hidden" />
-          {feedStatus ? <SymbolFeedStatus kind={feedStatus} /> : null}
+          {feedStatus ? (
+            <SymbolFeedStatus kind={feedStatus} asOf={asOfLabel} />
+          ) : null}
           {onOpenAbout && aboutLabel ? (
             <button
               type="button"

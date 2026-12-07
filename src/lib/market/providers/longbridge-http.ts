@@ -9,8 +9,6 @@ import {
 import { getLongbridgeHttpUrl } from "@/lib/market/providers/longbridge-oauth";
 import { resolveLongbridgeCreds } from "@/lib/market/resolve-market-creds";
 
-const HOST = getLongbridgeHttpUrl();
-
 function hasLongbridgeCreds(): boolean {
   return Boolean(resolveLongbridgeCreds());
 }
@@ -63,7 +61,8 @@ async function longbridgeHttpGetAppKey<T>(
   const query = buildQuery(params);
   const ts = String(Math.floor(Date.now() / 1000));
   const signature = signGet(path, query, ts, key, secret, token);
-  const url = query ? `${HOST}${path}?${query}` : `${HOST}${path}`;
+  const host = getLongbridgeHttpUrl();
+  const url = query ? `${host}${path}?${query}` : `${host}${path}`;
 
   const res = await fetch(url, {
     headers: {
@@ -88,7 +87,8 @@ async function longbridgeHttpGetBearer<T>(
   accessToken: string,
 ): Promise<T> {
   const query = buildQuery(params);
-  const url = query ? `${HOST}${path}?${query}` : `${HOST}${path}`;
+  const host = getLongbridgeHttpUrl();
+  const url = query ? `${host}${path}?${query}` : `${host}${path}`;
   const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${accessToken}`,

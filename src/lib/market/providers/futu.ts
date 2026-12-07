@@ -60,6 +60,8 @@ type SnapshotRow = {
   overnight_volume?: number;
   overnight_change_val?: number;
   overnight_change_rate?: number;
+  equity_valid?: boolean;
+  suspension?: boolean;
 };
 
 type KlineRow = {
@@ -78,6 +80,18 @@ function msToSec(ms?: number): number {
 
 function toDateYmd(unixSec: number): string {
   return new Date(unixSec * 1000).toISOString().slice(0, 10);
+}
+
+/** Calendar-day arithmetic on `YYYY-MM-DD` (UTC), used for Futu `end` bounds. */
+function addDaysYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+/** Futu minute/second ktypes: `end` is exclusive at that day's 00:00. */
+function isMinuteOrSecondKtype(ktype: number): boolean {
+  return ktype === 1 || ktype === 6;
 }
 
 function futuNameFields(snap: SnapshotRow): {
@@ -182,6 +196,11 @@ function mapFutuSnapshot(
   const base = {
     symbol: normalized,
     assetType,
+    marketStatus: snap.suspension
+      ? ("halted" as const)
+      : snap.equity_valid === false
+        ? ("suspended" as const)
+        : ("open" as const),
     price,
     change,
     percentChange: prev ? (change / prev) * 100 : 0,
@@ -344,34 +363,50 @@ async function fetchKlines(
   assertEquity(assetType);
   const normalized = normalizeSymbol(symbol, assetType);
   const code = toFutuSymbol(normalized, assetType);
-  const key = `futu:candle:v2:${ktype}:${adjust}:${normalized}:${from}:${to}`;
+  // v4: minute K omits `start` and walks backward from exclusive `end`.
+  const key = `futu:candle:v4:${ktype}:${adjust}:${normalized}:${from}:${to}`;
 
   const ttl =
     ktype === 1 || ktype === 6 ? 30_000 : ktype === 2 ? 60_000 : 120_000;
   return cachedFetch(key, ttl, async () => {
     const path = `/api/v1.0/quote/${encodeURIComponent(code)}/history-kline`;
     const byTime = new Map<number, OhlcvBar>();
+    const minuteK = isMinuteOrSecondKtype(ktype);
+    // Minute/second: `end` is exclusive at that day's 00:00 (market TZ). Pass
+    // the next calendar day. Daily+ include the end day as-is.
     let endYmd = toDateYmd(to);
+    if (minuteK) endYmd = addDaysYmd(endYmd, 1);
     const startYmd = toDateYmd(from);
+    // With `start` set, Futu walks the range from the oldest side first — a
+    // multi-day 1m window never reaches "now". Omit `start` for minute K and
+    // page backward via `next_time` until we cover `from`.
+    let cursorMs = 0;
 
     for (let page = 0; page < KLINE_MAX_PAGES; page++) {
+      const query: Record<string, string | number> = {
+        ktype,
+        // Futu rehab: 0 = no adjust, 1 = forward (前复权), 2 = backward (后复权).
+        autype: adjust === "none" ? 0 : adjust === "backward" ? 2 : 1,
+        num: KLINE_PAGE_SIZE,
+      };
+      if (minuteK) {
+        if (cursorMs > 0) query.next_time = cursorMs;
+        else query.end = endYmd;
+      } else {
+        query.start = startYmd;
+        query.end = endYmd;
+      }
+
       const { data, nextTime, hasMore } = await futuRequest<{
         kline_list?: KlineRow[];
         next_time?: number;
-      }>("GET", path, {
-        query: {
-          start: startYmd,
-          end: endYmd,
-          ktype,
-          // Futu rehab: 0 = no adjust, 1 = forward (前复权), 2 = backward (后复权).
-          autype: adjust === "none" ? 0 : adjust === "backward" ? 2 : 1,
-          num: KLINE_PAGE_SIZE,
-        },
-      });
+      }>("GET", path, { query });
 
       const rows = data.kline_list ?? [];
+      let oldestOnPage = Number.POSITIVE_INFINITY;
       for (const k of rows) {
         const time = msToSec(k.time_key);
+        if (time < oldestOnPage) oldestOnPage = time;
         if (time < from || time > to) continue;
         byTime.set(time, {
           time,
@@ -383,13 +418,24 @@ async function fetchKlines(
         });
       }
 
+      if (minuteK) {
+        const cursor = nextTime ?? Number(data.next_time ?? 0);
+        const coveredFrom = Number.isFinite(oldestOnPage) && oldestOnPage <= from;
+        const more =
+          !coveredFrom &&
+          (hasMore === true || (cursor > 0 && rows.length >= KLINE_PAGE_SIZE));
+        if (!more || !cursor) break;
+        cursorMs = cursor;
+        continue;
+      }
+
       const cursor = nextTime ?? Number(data.next_time ?? 0);
       const more =
         hasMore === true ||
         (cursor > 0 && rows.length >= KLINE_PAGE_SIZE);
       if (!more || !cursor) break;
 
-      // Paginate backward: next_time → next page's end
+      // Daily+: paginate backward via next_time as the next page's end day.
       const nextEnd = toDateYmd(msToSec(cursor));
       if (nextEnd >= endYmd || nextEnd < startYmd) break;
       endYmd = nextEnd;

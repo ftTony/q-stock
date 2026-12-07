@@ -6,6 +6,7 @@ import {
   DrawingToolIcon,
   type DrawingTool,
 } from "@/components/charts/chart-drawing-icons";
+import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
 export type IndicatorFlags = {
   ma: boolean;
@@ -28,11 +29,11 @@ const DRAWING_TOOLS: { id: DrawingTool; labelKey: string }[] = [
 ];
 
 const INDICATOR_KEYS = [
-  ["ma", "MA"],
-  ["ema", "EMA"],
-  ["boll", "BOLL"],
-  ["rsi", "RSI"],
-  ["macd", "MACD"],
+  ["ma", "MA", "indicatorNameMa"],
+  ["ema", "EMA", "indicatorNameEma"],
+  ["boll", "BOLL", "indicatorNameBoll"],
+  ["rsi", "RSI", "indicatorNameRsi"],
+  ["macd", "MACD", "indicatorNameMacd"],
 ] as const;
 
 type Props = {
@@ -186,19 +187,23 @@ export function CandleChartOverlays({
             {indicatorsLabel ? (
               <span className="px-1 text-[var(--muted)]">{indicatorsLabel}</span>
             ) : null}
-            {INDICATOR_KEYS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onFlagToggle(key)}
-                className={`rounded-md border px-2 py-0.5 ${
-                  flags[key]
-                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                    : "border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
-                }`}
-              >
-                {label}
-              </button>
+            {INDICATOR_KEYS.map(([key, label, nameKey]) => (
+              <NavIconTooltip key={key} label={t(nameKey)} side="bottom" >
+                <button
+                  type="button"
+                  onClick={() => onFlagToggle(key)}
+                  aria-label={t(nameKey)}
+                  title={t(nameKey)}
+                  aria-pressed={flags[key]}
+                  className={`rounded-md border px-2 py-0.5 ${
+                    flags[key]
+                      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
+                      : "border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              </NavIconTooltip>
             ))}
           </div>
         </div>

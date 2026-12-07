@@ -8,6 +8,8 @@ import {
   AUTH_LOGIN_CTA_COMPACT,
   AUTH_LOGIN_CTA_DEFAULT,
 } from "@/components/auth/auth-login-cta";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
+import { SHELL_AUTH_LAZY_NAMESPACES } from "@/i18n/client-messages";
 
 export { AUTH_LOGIN_CTA_COMPACT, AUTH_LOGIN_CTA_DEFAULT };
 
@@ -71,8 +73,7 @@ export function AuthLoginArt({
   );
 }
 
-/** Centered sign-in prompt for account-only surfaces. */
-export function AuthLoginGate(props: {
+type AuthLoginGateProps = {
   className?: string;
   title?: string;
   body?: string;
@@ -84,12 +85,13 @@ export function AuthLoginGate(props: {
    * desktop keeps the prior bordered panel card.
    */
   fill?: boolean;
-}) {
+};
+
+function AuthLoginGateInner(props: AuthLoginGateProps) {
   const tNav = useTranslations("nav");
   const tAuth = useTranslations("auth");
   const loginModal = useLoginModalOptional();
-  // Defaults use shell `auth` so account surfaces (settings / mine) do not
-  // pull the watchlist dictionary; callers that need watchlist copy pass props.
+  // Defaults use `auth` namespace; callers that need watchlist copy pass props.
   const title = props.title ?? tAuth("loginTitle");
   const body = props.body ?? "";
   const hint = props.hint ?? "";
@@ -167,5 +169,14 @@ export function AuthLoginGate(props: {
     >
       {inner}
     </div>
+  );
+}
+
+/** Centered sign-in prompt — loads `auth` copy on mount (not in shell). */
+export function AuthLoginGate(props: AuthLoginGateProps) {
+  return (
+    <LazyMergeMessages namespaces={SHELL_AUTH_LAZY_NAMESPACES}>
+      <AuthLoginGateInner {...props} />
+    </LazyMergeMessages>
   );
 }

@@ -18,7 +18,9 @@ export async function generateMetadata({
 
 export default async function PrivateLayout({ children }: Props) {
   return (
-    <ScopedMessages namespaces={["settings", "paperRisk"]}>
+    <ScopedMessages
+      namespaces={["settings", "paperRisk", "disclaimer", "tradePassword"]}
+    >
       <div className="settings-ui">{children}</div>
     </ScopedMessages>
   );

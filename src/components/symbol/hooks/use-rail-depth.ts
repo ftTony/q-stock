@@ -13,6 +13,7 @@ import {
   useQuoteChannels,
 } from "@/hooks/use-quote-socket";
 import type { DepthBook, TradeTick } from "@/lib/market/book-types";
+import { expectLiveDepthBook } from "@/lib/market/session";
 import type {
   ServerMessage,
   StreamChannel,
@@ -31,11 +32,8 @@ const PUSH_STALE_MS = 15_000;
  */
 const MIN_FLUSH_MS = 100;
 
-function reasonOf(data: { detail?: unknown }): string | null {
-  return typeof data.detail === "string" && data.detail.trim()
-    ? data.detail.trim()
-    : null;
-}
+/** Why the rail shows an empty book/tape (maps to i18n; never broker stack text). */
+export type DepthEmptyReason = "closed_session" | "empty_book";
 
 function tickKey(t: TradeTick) {
   return `${t.time}-${t.price}-${t.volume}-${t.direction}`;
@@ -64,11 +62,13 @@ type PendingWs = {
   clearStatus?: boolean;
 };
 
+type LoadState = "ok" | "empty" | "locked";
+
 /**
  * Rail depth + time&sales.
  * Primary: quote-ws → preferred broker push (depth + trades channels).
  * Fallback: REST /api/market/depth|trades when push is unavailable or stale.
- * WS paints are rAF + 100ms coalesced to protect the main thread.
+ * Off-hours: skip REST (closed_session empty); WS still subscribed if push recovers.
  */
 export function useRailDepth(
   mode: "book" | "ticks" | "split",
@@ -79,7 +79,9 @@ export function useRailDepth(
   const [trades, setTrades] = useState<TradeTick[]>([]);
   const [unavailable, setUnavailable] = useState(false);
   const [locked, setLocked] = useState(false);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [emptyReason, setEmptyReason] = useState<DepthEmptyReason | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const gotWsRef = useRef(false);
   const lastWsBookAtRef = useRef(0);
@@ -131,7 +133,7 @@ export function useRailDepth(
         setUnavailable(false);
         setLocked(false);
         setLoading(false);
-        setDetail(null);
+        setEmptyReason(null);
       }
     });
   }, []);
@@ -216,7 +218,7 @@ export function useRailDepth(
     setTrades([]);
     setUnavailable(false);
     setLocked(false);
-    setDetail(null);
+    setEmptyReason(null);
     setLoading(true);
   }, [mode, symbol, assetType, cancelFlush]);
 
@@ -225,6 +227,7 @@ export function useRailDepth(
   useEffect(() => {
     if (!equity) {
       setUnavailable(true);
+      setEmptyReason("empty_book");
       setLoading(false);
       return;
     }
@@ -233,38 +236,42 @@ export function useRailDepth(
     let timer: ReturnType<typeof setTimeout> | null = null;
     let stopPoll = false;
 
-    async function loadBook(): Promise<"ok" | "empty" | "locked"> {
+    async function loadBook(): Promise<LoadState> {
       const res = await fetch(
         `/api/market/depth?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
       );
       const data = await res.json();
       if (data.code === "ADVANCED_QUOTES_REQUIRED" || res.status === 403) {
         setBook(null);
-        setDetail(reasonOf(data));
         return "locked";
       }
-      if (data.unavailable || (!data.bids?.length && !data.asks?.length)) {
+      if (
+        data.unavailable ||
+        data.reason === "empty_book" ||
+        (!data.bids?.length && !data.asks?.length)
+      ) {
         setBook(null);
-        setDetail(reasonOf(data));
         return "empty";
       }
       setBook({ bids: data.bids ?? [], asks: data.asks ?? [] });
       return "ok";
     }
 
-    async function loadTicks(): Promise<"ok" | "empty" | "locked"> {
+    async function loadTicks(): Promise<LoadState> {
       const res = await fetch(
         `/api/market/trades?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
       );
       const data = await res.json();
       if (data.code === "ADVANCED_QUOTES_REQUIRED" || res.status === 403) {
         setTrades([]);
-        setDetail((prev) => prev ?? reasonOf(data));
         return "locked";
       }
-      if (data.unavailable || !data.trades?.length) {
+      if (
+        data.unavailable ||
+        data.reason === "empty_book" ||
+        !data.trades?.length
+      ) {
         setTrades([]);
-        setDetail((prev) => prev ?? reasonOf(data));
         return "empty";
       }
       setTrades((data.trades as TradeTick[]).slice(0, MAX_TICKS));
@@ -272,6 +279,23 @@ export function useRailDepth(
     }
 
     async function load() {
+      const expectLive = expectLiveDepthBook(assetType);
+      /**
+       * Off continuous auction: brokers rarely have L2. Skip REST (avoids
+       * 30–60s Connect timeouts) and keep listening for WS if push recovers.
+       */
+      if (!expectLive) {
+        if (cancelled) return;
+        setBook(null);
+        setTrades([]);
+        setLocked(false);
+        setEmptyReason("closed_session");
+        setUnavailable(mode !== "split");
+        setLoading(false);
+        stopPoll = true;
+        return;
+      }
+
       const depthPushFresh =
         pushLive &&
         gotWsRef.current &&
@@ -288,14 +312,26 @@ export function useRailDepth(
           const isLocked = bookState === "locked" || tickState === "locked";
           if (isLocked) stopPoll = true;
           setLocked(isLocked);
-          if (bookState === "ok" && tickState === "ok") setDetail(null);
+
           const failed =
             (wantBook && bookState !== "ok") ||
             (wantTicks && tickState !== "ok");
+
+          if (isLocked) {
+            setEmptyReason(null);
+          } else if (failed) {
+            setEmptyReason("empty_book");
+          } else {
+            setEmptyReason(null);
+          }
+
           setUnavailable(failed && mode !== "split");
           if (mode === "split") setUnavailable(false);
         } catch {
-          if (!cancelled) setUnavailable(true);
+          if (!cancelled) {
+            setUnavailable(true);
+            setEmptyReason("empty_book");
+          }
         } finally {
           if (!cancelled) setLoading(false);
         }
@@ -314,7 +350,7 @@ export function useRailDepth(
       timer = setTimeout(() => void load(), wait);
     }
 
-    if (pushLive) {
+    if (pushLive && expectLiveDepthBook(assetType)) {
       // Give the preferred broker push time to deliver its first depth frame.
       timer = setTimeout(() => {
         if (cancelled) return;
@@ -342,5 +378,5 @@ export function useRailDepth(
     push,
   ]);
 
-  return { book, trades, unavailable, locked, detail, loading };
+  return { book, trades, unavailable, locked, emptyReason, loading };
 }

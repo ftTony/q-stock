@@ -16,6 +16,7 @@ import {
   useGlobalSymbolSearch,
   type SearchMarketFilter,
 } from "@/hooks/use-global-symbol-search";
+import { useSearchListQuotes } from "@/hooks/query/use-search-list-quotes";
 import { useMounted } from "@/hooks/use-mounted";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
 import { readEffectiveKeymap } from "@/lib/shortcuts/storage";
@@ -58,6 +59,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
   );
   const showingHot = search.trimmed.length === 0;
   const listHits = showingHot ? hotHits : search.results;
+  const listQuotes = useSearchListQuotes(listHits, open);
 
   useEffect(() => {
     search.setActive((i) =>
@@ -111,9 +113,6 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
 
   const activeHit =
     listHits[search.active] ?? (listHits.length ? listHits[0] : null);
-  const activeKey = activeHit
-    ? `${activeHit.assetType}:${activeHit.symbol}`
-    : null;
 
   if (!mounted || !open) return null;
 
@@ -129,7 +128,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={msg("globalSearchLabel", "globalSearchPlaceholder")}
-        className="settings-ui relative z-10 flex max-h-[min(78dvh,34rem)] w-full max-w-[46rem] flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_16px_48px_rgba(15,23,42,0.18)]"
+        className="settings-ui relative z-10 flex max-h-[min(78dvh,34rem)] w-full max-w-[40rem] flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_16px_48px_rgba(15,23,42,0.18)]"
       >
         <div className="shrink-0 border-b border-[var(--aw-hairline,var(--border))] px-3 pt-3 sm:px-4">
           <label className="relative flex h-9 items-center">
@@ -217,7 +216,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
         </div>
 
         <div className="flex min-h-0 flex-1">
-          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto border-r border-[var(--aw-hairline,var(--border))] qt-scroll">
+          <div className="min-h-0 min-w-0 w-[min(100%,19.5rem)] shrink overflow-y-auto qt-scroll sm:w-[19.5rem]">
             {showingHot ? (
               <div>
                 <p className="sticky top-0 z-[1] border-b border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] px-3 py-1.5 text-[11px] font-medium tracking-tight text-[var(--muted)]">
@@ -234,6 +233,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
                   refreshing={false}
                   watchedKeys={search.watchedKeys}
                   watchPendingKey={search.watchPendingKey}
+                  quotesByKey={listQuotes}
                   labels={resultLabels}
                   onActiveChange={search.setActive}
                   onSelect={(r) => go(r.assetType, r.symbol)}
@@ -252,6 +252,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
                 refreshing={search.refreshing}
                 watchedKeys={search.watchedKeys}
                 watchPendingKey={search.watchPendingKey}
+                quotesByKey={listQuotes}
                 labels={resultLabels}
                 onActiveChange={search.setActive}
                 onSelect={(r) => go(r.assetType, r.symbol)}
@@ -261,7 +262,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
               />
             )}
           </div>
-          <aside className="hidden w-[15.5rem] shrink-0 border-l-0 bg-[var(--aw-parchment,var(--surface-2))]/40 sm:block">
+          <aside className="hidden min-w-0 flex-1 border-l border-[color-mix(in_srgb,var(--aw-hairline,var(--border))_55%,transparent)] bg-[var(--panel)] sm:block">
             <GlobalSymbolSearchPalettePreview
               hit={activeHit}
               emptyHint={t("globalSearchPreviewEmpty")}
@@ -279,17 +280,8 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
                     )
                   : ""
               }
-              watchAdd={resultLabels.watchAdd}
-              watchIn={resultLabels.watchIn}
-              inWatchlist={Boolean(
-                activeKey && search.watchedKeys.has(activeKey),
-              )}
-              watchPending={search.watchPendingKey === activeKey}
               onOpen={() => {
                 if (activeHit) go(activeHit.assetType, activeHit.symbol);
-              }}
-              onToggleWatch={() => {
-                if (activeHit) void search.toggleWatch(activeHit);
               }}
             />
           </aside>

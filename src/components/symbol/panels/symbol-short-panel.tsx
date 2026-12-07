@@ -8,6 +8,8 @@ import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
 import type { ShortRow } from "@/lib/market/providers/longbridge-research";
 import type { AssetType } from "@/lib/types";
 
+type EmptyKind = "empty" | "upstream";
+
 export function SymbolShortPanel({
   symbol,
   assetType,
@@ -17,13 +19,13 @@ export function SymbolShortPanel({
 }) {
   const t = useTranslations("symbol");
   const [rows, setRows] = useState<ShortRow[]>([]);
-  const [unavailable, setUnavailable] = useState(false);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [emptyKind, setEmptyKind] = useState<EmptyKind | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setEmptyKind(null);
     void (async () => {
       try {
         const res = await fetch(
@@ -32,18 +34,16 @@ export function SymbolShortPanel({
         const json = await res.json();
         if (cancelled) return;
         if (json.unavailable || !json.rows?.length) {
-          setUnavailable(true);
           setRows([]);
-          setDetail(typeof json.detail === "string" ? json.detail : null);
+          setEmptyKind(json.reason === "upstream" ? "upstream" : "empty");
         } else {
-          setUnavailable(false);
-          setDetail(null);
+          setEmptyKind(null);
           setRows(json.rows as ShortRow[]);
         }
       } catch {
         if (!cancelled) {
-          setUnavailable(true);
-          setDetail(null);
+          setRows([]);
+          setEmptyKind("upstream");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -58,26 +58,23 @@ export function SymbolShortPanel({
     return <RailPanelSkeleton rows={4} />;
   }
 
-  if (unavailable || rows.length === 0) {
+  if (emptyKind || rows.length === 0) {
     return (
       <div className="space-y-2 py-6 text-center">
         <p className="text-[12px] font-semibold tracking-tight">
           {t("shortTitle")}
         </p>
         <p className="mx-auto max-w-md text-[12px] leading-relaxed text-[var(--muted)]">
-          {t("shortEmpty")}
+          {emptyKind === "upstream" ? t("shortUpstream") : t("shortEmpty")}
         </p>
-        {detail ? (
-          <p className="mx-auto max-w-lg break-all text-[11px] text-[var(--muted)] opacity-80">
-            {detail}
-          </p>
+        {emptyKind === "empty" ? (
+          <Link
+            href="/advanced-quotes"
+            className="inline-block text-[12px] text-[var(--brand-text)] hover:underline"
+          >
+            {t("advancedQuotesLink")} →
+          </Link>
         ) : null}
-        <Link
-          href="/advanced-quotes"
-          className="inline-block text-[12px] text-[var(--brand-text)] hover:underline"
-        >
-          {t("advancedQuotesLink")} →
-        </Link>
       </div>
     );
   }

@@ -40,6 +40,12 @@ import {
 import { useCorporateEvents } from "@/hooks/query/use-corporate-events";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { SymbolMarketCredsEmpty } from "@/components/symbol/shared/symbol-market-creds-empty";
+import { useNetworkOnline } from "@/hooks/use-network-online";
+import type { DataFetchKind } from "@/lib/network/classify-data-fetch-error";
+import {
+  DATA_FETCH_EMPTY_EN,
+  chartEmptyKey,
+} from "@/lib/network/data-fetch-empty-label";
 import {
   SymbolChartContextMenu,
   type ChartContextMenuState,
@@ -81,6 +87,9 @@ type Props = {
   onFlagToggle: (key: keyof IndicatorFlags) => void;
   loadingChart: boolean;
   loadingLabel: string;
+  candlesError?: boolean;
+  candlesErrorKind?: DataFetchKind | null;
+  onRetryCandles?: () => void;
   bars: OhlcvBar[];
   assetType: AssetType;
   symbol: string;
@@ -90,6 +99,8 @@ type Props = {
   onLoadMore: (earliestTime: number) => Promise<OhlcvBar[]>;
   loadingMore: boolean;
   hasMore: boolean;
+  /** Refetch REST candles when live ticks skip completed minutes. */
+  onHistoryGap?: () => void;
   inWatchlist: boolean;
   watchBusy?: boolean;
   onToggleWatchlist: () => void | Promise<void>;
@@ -109,6 +120,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   onFlagToggle,
   loadingChart,
   loadingLabel,
+  candlesError = false,
+  candlesErrorKind = null,
+  onRetryCandles,
   bars,
   assetType,
   symbol,
@@ -117,6 +131,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   onLoadMore,
   loadingMore,
   hasMore,
+  onHistoryGap,
   inWatchlist,
   watchBusy,
   onToggleWatchlist,
@@ -127,6 +142,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const { data: session } = useSession();
   const signedIn = Boolean(session?.user);
   const openOrderTicket = useSymbolWorkbenchStore((s) => s.openOrderTicket);
+  const openOrderTicketAtLimit = useSymbolWorkbenchStore(
+    (s) => s.openOrderTicketAtLimit,
+  );
   const chartRef = useRef<CandleChartHandle>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<ChartContextMenuState>(null);
@@ -140,8 +158,20 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const onChartContextMenu = useCallback((e: ReactMouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setCtxMenu({ x: e.clientX, y: e.clientY });
+    const barClose = chartRef.current?.barCloseAtClientX(e.clientX) ?? null;
+    setCtxMenu({ x: e.clientX, y: e.clientY, barClose });
   }, []);
+
+  const onCtxOpenTrade = useCallback(
+    (barClose?: number | null) => {
+      if (barClose != null && barClose > 0) {
+        openOrderTicketAtLimit(barClose);
+        return;
+      }
+      openOrderTicket();
+    },
+    [openOrderTicket, openOrderTicketAtLimit],
+  );
 
   useEffect(() => {
     setChartSettings(readChartUiSettings());
@@ -244,10 +274,22 @@ export const SymbolChartSection = memo(function SymbolChartSection({
       formatReverseSplitDetail: (n) => t("eventReverseSplitDetail", { n }),
     });
   }, [chartSettings.showCorporateEvents, eventsQuery.data, bars, t]);
+  const online = useNetworkOnline();
   const periods: CandleResolution[] = ["T", "1", "5", "D", "W", "M", "Q", "Y"];
   const activeChartType = resolveCandleType(chartSettings, resolution);
   const intradayEmpty =
     isIntradayResolution(resolution) && !loadingChart && bars.length === 0;
+  const emptyKind: DataFetchKind | null =
+    candlesErrorKind ??
+    (!online && bars.length === 0 && !loadingChart ? "offline" : null);
+  const showFetchEmpty =
+    !loadingChart && bars.length === 0 && Boolean(emptyKind);
+  const chartEmptyLabel = emptyKind
+    ? (() => {
+        const key = chartEmptyKey(emptyKind);
+        return t.has(key) ? t(key) : DATA_FETCH_EMPTY_EN[emptyKind].chart;
+      })()
+    : null;
 
   const onChartSettingsChange = (next: ChartUiSettings) => {
     // Merge disk prefs so toolbar-owned fields (e.g. extended hours) are kept.
@@ -298,7 +340,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         inWatchlist={inWatchlist}
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
-        onOpenTrade={canTrade ? openOrderTicket : undefined}
+        onOpenTrade={canTrade ? onCtxOpenTrade : undefined}
         drawingToolsOpen={chartSettings.showDrawingTools}
         onToggleDrawing={() => {
           const cur = readChartUiSettings();
@@ -379,6 +421,33 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         >
           <EmptyStateBlock art="chart" label={intradayUnavailableLabel} />
         </div>
+      ) : showFetchEmpty && emptyKind === "credentials" ? (
+        <div
+          className="flex min-h-[280px] flex-1 items-center justify-center lg:min-h-0"
+          onContextMenu={onChartContextMenu}
+        >
+          <SymbolMarketCredsEmpty
+            assetType={assetType}
+            fallbackLabel={chartEmptyLabel ?? t("chartEmpty")}
+          />
+        </div>
+      ) : showFetchEmpty ? (
+        <div
+          className="flex min-h-[280px] flex-1 items-center justify-center lg:min-h-0"
+          onContextMenu={onChartContextMenu}
+        >
+          <EmptyStateBlock art="chart" label={chartEmptyLabel ?? t("chartEmpty")}>
+            {onRetryCandles ? (
+              <button
+                type="button"
+                className="qt-btn qt-btn-ghost mt-1 h-7 px-3 text-[12px]"
+                onClick={() => onRetryCandles()}
+              >
+                {t.has("networkRetry") ? t("networkRetry") : "Retry"}
+              </button>
+            ) : null}
+          </EmptyStateBlock>
+        </div>
       ) : bars.length === 0 && !loadingChart ? (
         <div
           className="flex min-h-[280px] flex-1 items-center justify-center lg:min-h-0"
@@ -412,6 +481,10 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             assetType={assetType}
             quoteRef={quoteRef}
             quoteHeaderLabels={quoteHeaderLabels}
+            liveTicks={{
+              enabled: isIntradayResolution(resolution),
+              includeExtendedHours,
+            }}
             fillParent
             onLoadMore={onLoadMore}
             loadingMore={loadingMore}

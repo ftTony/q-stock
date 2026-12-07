@@ -1,9 +1,20 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
+import {
+  classifyDataFetchError,
+  type DataFetchKind,
+} from "@/lib/network/classify-data-fetch-error";
+import {
+  peekCandleCacheMeta,
+  readCandleCache,
+  writeCandleCache,
+} from "@/lib/symbol/candle-local-cache";
+import { mergeCandleBars } from "@/lib/symbol/merge-candle-bars";
+import { sanitizeCandleSeries } from "@/lib/symbol/candle-integrity";
 import {
   isIntradayResolution,
   type AssetType,
@@ -15,6 +26,8 @@ import {
 /** Soft cap after merges — keeps 1GB host from growing unbounded in-memory. */
 const MAX_BARS_INTRADAY = 900;
 const MAX_BARS_DAILY = 2200;
+/** Broker failover can exceed the default 12s fetch budget when LB Connect hangs. */
+const CANDLES_FETCH_TIMEOUT_MS = 25_000;
 
 /** Stable empty array: `data ?? []` would allocate a new array every render
  * while loading, invalidating downstream memos that depend on `bars`. */
@@ -81,6 +94,16 @@ export function useSymbolCandlesQuery(
       isIntradayResolution(resolution),
   );
   const adjust: PriceAdjust = opts?.adjust ?? "forward";
+  const cacheParts = useMemo(
+    () => ({
+      assetType,
+      symbol,
+      resolution,
+      extendedHours: includeExtendedHours,
+      adjust,
+    }),
+    [assetType, symbol, resolution, includeExtendedHours, adjust],
+  );
   const key = queryKeys.symbol.candles(
     assetType,
     symbol,
@@ -91,10 +114,44 @@ export function useSymbolCandlesQuery(
   const loadMoreLock = useRef(false);
   const [loadingMoreCandles, setLoadingMoreCandles] = useState(false);
   const [hasMoreCandles, setHasMoreCandles] = useState(true);
-  const initialBars =
+  const ssrBars =
     resolution === "D" && opts?.initialBars?.length
       ? opts.initialBars
       : undefined;
+  const memoryHit = peekCandleCacheMeta(cacheParts);
+  const initialBars = ssrBars ?? memoryHit?.bars;
+  const initialUpdatedAt = ssrBars ? Date.now() : memoryHit?.savedAt;
+  const hasWarmBars = Boolean(initialBars && initialBars.length >= 2);
+
+  // Hydrate from IndexedDB so cold memory still paints before broker returns.
+  useEffect(() => {
+    if (!symbol.trim()) return;
+    let cancelled = false;
+    void readCandleCache(cacheParts).then((bars) => {
+      if (cancelled || !bars?.length) return;
+      qc.setQueryData<OhlcvBar[]>(key, (prev) =>
+        prev && prev.length > 0 ? prev : bars,
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key encodes cache identity
+  }, [key, qc, symbol]);
+
+  const intraday = isIntradayResolution(resolution);
+
+  // After cache paint: one soft network refresh (daily has no poll interval).
+  useEffect(() => {
+    if (!symbol.trim() || !hasWarmBars) return;
+    const delay = intraday ? 2800 : 1200;
+    const timer = window.setTimeout(() => {
+      void qc.refetchQueries({ queryKey: key, type: "active" });
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [hasWarmBars, intraday, key, qc, symbol]);
+
+  const maxBars = intraday ? MAX_BARS_INTRADAY : MAX_BARS_DAILY;
 
   const query = useQuery({
     queryKey: key,
@@ -104,15 +161,43 @@ export function useSymbolCandlesQuery(
           extendedHours: includeExtendedHours,
           adjust,
         }),
+        { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
       );
-      const next = payloadBars(data);
-      setHasMoreCandles(next.length > 0 && data.hasMore !== false);
-      return next;
+      const next = sanitizeCandleSeries(payloadBars(data));
+      const prev = qc.getQueryData<OhlcvBar[]>(key);
+      const merged = mergeCandleBars(prev, next, maxBars, {
+        onConflict: (conflict) => {
+          console.warn("[candles] conflicting OHLC at timestamp", conflict.time);
+        },
+      });
+      // Soft refresh must not clear "has more" if we still hold older history
+      // or the API says more exists — otherwise left-pan stops forever.
+      if (data.hasMore === false && merged.length <= next.length) {
+        setHasMoreCandles(false);
+      } else if (next.length > 0) {
+        setHasMoreCandles(true);
+      }
+      if (merged.length) {
+        void writeCandleCache(cacheParts, merged);
+      }
+      return merged;
     },
     enabled: Boolean(symbol.trim()),
     initialData: initialBars,
-    // Daily+ bars change slowly; intraday stays on global 30s default.
-    staleTime: isIntradayResolution(resolution) ? 30_000 : 90_000,
+    initialDataUpdatedAt: initialUpdatedAt,
+    staleTime: intraday ? 20_000 : 90_000,
+    refetchInterval: intraday ? 45_000 : false,
+    refetchOnWindowFocus: false,
+    // Fresh memory/SSR → skip blocking mount fetch; soft refresh runs above.
+    refetchOnMount: hasWarmBars ? false : true,
+    // Never reuse bars across resolutions: daily midnights under a minute
+    // period paint the whole x-axis as `00:00` while 1m/T is still loading.
+    placeholderData: (previousData, previousQuery) => {
+      if (!previousData?.length || !previousQuery) return undefined;
+      const prevResolution = previousQuery.queryKey[4];
+      if (prevResolution !== resolution) return undefined;
+      return previousData;
+    },
   });
 
   const loadMoreCandles = useCallback(
@@ -153,30 +238,41 @@ export function useSymbolCandlesQuery(
             extendedHours: includeExtendedHours,
             adjust,
           }),
+          { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
         );
-        const older = payloadBars(data);
+        const older = sanitizeCandleSeries(payloadBars(data));
         if (!older.length) {
           setHasMoreCandles(false);
           return [];
         }
-        const maxBars = intra ? MAX_BARS_INTRADAY : MAX_BARS_DAILY;
+        let mergedOut: OhlcvBar[] = [];
         qc.setQueryData<OhlcvBar[]>(key, (prev = []) => {
+          // Load-more prepends older history; mergeCandleBars expects a recent
+          // soft-refresh window as `next`, so merge by timestamp here.
           const byTime = new Map<number, OhlcvBar>();
           for (const b of older) byTime.set(b.time, b);
           for (const b of prev) byTime.set(b.time, b);
           const merged = [...byTime.values()].sort((a, b) => a.time - b.time);
+          const capped =
+            merged.length > maxBars
+              ? merged.slice(merged.length - maxBars)
+              : merged;
           if (
             older.length < 5 ||
             data.hasMore === false ||
-            merged.length >= maxBars
+            capped.length >= maxBars
           ) {
             setHasMoreCandles(false);
           }
-          return merged;
+          mergedOut = capped;
+          return capped;
         });
+        if (mergedOut.length) {
+          void writeCandleCache(cacheParts, mergedOut);
+        }
         return older;
       } catch {
-        setHasMoreCandles(false);
+        // Transient network errors must not permanently disable left-pan.
         return [];
       } finally {
         setLoadingMoreCandles(false);
@@ -194,10 +290,20 @@ export function useSymbolCandlesQuery(
       hasMoreCandles,
       qc,
       key,
+      cacheParts,
+      maxBars,
     ],
   );
 
   const bars = query.data ?? EMPTY_BARS;
+  const candlesError = query.isError && bars.length === 0;
+  const candlesErrorKind: DataFetchKind | null = candlesError
+    ? classifyDataFetchError(
+        query.error,
+        typeof navigator === "undefined" ? true : navigator.onLine !== false,
+      )
+    : null;
+
   return {
     bars,
     // Overlay while fetching a period with no bars yet (avoids empty remount flash).
@@ -205,5 +311,11 @@ export function useSymbolCandlesQuery(
     loadingMoreCandles,
     hasMoreCandles,
     loadMoreCandles,
+    /** Soft pull when live ticks jump ahead of REST history. */
+    refetchCandles: query.refetch,
+    candlesError,
+    candlesErrorKind,
+    /** Cache / last successful fetch time (ms) — for offline "as of" labels. */
+    candlesUpdatedAt: query.dataUpdatedAt || null,
   };
 }

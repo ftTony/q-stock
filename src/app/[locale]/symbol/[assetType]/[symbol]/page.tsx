@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SymbolPageClient } from "@/components/symbol/symbol-page-client";
 import { SymbolSeoCrawl } from "@/components/symbol/quote/symbol-seo-crawl";
 import { ScopedMessages } from "@/components/providers/scoped-messages";
+import { SYMBOL_PAGE_CORE_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import {
   buildSymbolMetadata,
   buildSymbolSeoCopy,
@@ -66,33 +67,7 @@ export default async function SymbolPage({ params }: Props) {
       <SymbolSeoCrawl symbol={symbol} assetType={assetType} copy={copy} />
       <ScopedMessages
         locale={locale}
-        namespaces={[
-          "ai",
-          "aiChart",
-          "aiChat",
-          "aiScenario",
-          "alerts",
-          "comments",
-          "common",
-          "company",
-          "earnings",
-          "market",
-          "nav",
-          "orderRisk",
-          "paperRiskBar",
-          "seo",
-          "settings",
-          "symbol",
-          "symbolEmotion",
-          "symbolLayout",
-          "symbolRail",
-          "symbolShare",
-          "shortcuts",
-          "strategies",
-          "trading",
-          "watchlist",
-          "researchCard",
-        ]}
+        namespaces={[...SYMBOL_PAGE_CORE_NAMESPACES]}
       >
         {/* Quote / candles hydrate on the client; props stay null on purpose. */}
         <SymbolPageClient

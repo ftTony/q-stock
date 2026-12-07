@@ -26,10 +26,14 @@ import {
   AnalysisRankSkeletonRight,
   analysisRankSkeletonCount,
 } from "@/components/analysis/analysis-rank-skeleton";
+import {
+  AnalysisRankTableOverlays,
+  useAnalysisRankAlert,
+} from "@/components/analysis/analysis-rank-table-overlays";
 import { useAnalysisRankColumns } from "@/components/analysis/use-analysis-rank-columns";
-import type {
-  AnalysisBasketItem,
-  AnalysisTableRow,
+import {
+  type AnalysisBasketItem,
+  type AnalysisTableRow,
 } from "@/components/analysis/types";
 
 const ROW_OVERSCAN = 10;
@@ -86,6 +90,7 @@ export function AnalysisRankTable({
   const tCommon = useTranslations("common");
   const locale = useLocale();
   const cols = useAnalysisRankColumns();
+  const { alertTarget, closeAlert, onAlert } = useAnalysisRankAlert();
   const { check, symbol: symW, name: nameW, actions: actW } = cols.pinWidths;
   const leftW = check + symW + nameW;
 
@@ -107,6 +112,7 @@ export function AnalysisRankTable({
   const hSyncLock = useRef(false);
 
   const [viewportH, setViewportH] = useState(480);
+  const [midPaneW, setMidPaneW] = useState(0);
   const [startIndex, setStartIndex] = useState(0);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const startIndexRef = useRef(0);
@@ -117,6 +123,17 @@ export function AnalysisRankTable({
     const el = vScrollRef.current;
     if (!el) return;
     const measure = () => setViewportH(el.clientHeight || 480);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = midBodyRef.current;
+    if (!el) return;
+    const measure = () => setMidPaneW(el.clientWidth || 0);
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
@@ -155,11 +172,21 @@ export function AnalysisRankTable({
     : 0;
 
   const midWidth = cols.order.reduce((s, id) => s + cols.widthOf(id), 0);
+  // Wide screens: grow mid table to the flex-1 pane and distribute leftover
+  // px across columns (avoids a dead strip before the pinned 操作 column).
+  const midTableW = Math.max(midWidth, midPaneW);
+  const midExtra =
+    cols.order.length > 0 && midTableW > midWidth
+      ? (midTableW - midWidth) / cols.order.length
+      : 0;
   const midStyle = {
-    width: midWidth,
+    width: midTableW,
     minWidth: midWidth,
     ...Object.fromEntries(
-      cols.order.map((id) => [`--cw-${id}`, `${cols.widthOf(id)}px`]),
+      cols.order.map((id) => [
+        `--cw-${id}`,
+        `${cols.widthOf(id) + midExtra}px`,
+      ]),
     ),
   } as CSSProperties;
 
@@ -378,6 +405,7 @@ export function AnalysisRankTable({
                       basketCount={basketCount}
                       onToggleBasket={onToggleBasket}
                       onToggleWatch={onToggleWatch}
+                      onAlert={onAlert}
                       onHoverChange={setHoveredKey}
                     />
                   );
@@ -392,12 +420,17 @@ export function AnalysisRankTable({
       {showHBar ? (
         <AnalysisRankHScroll
           scrollRef={midFootRef}
-          contentWidth={midWidth}
+          contentWidth={midTableW}
           leftGutter={leftW}
           rightGutter={actW}
           onScroll={() => syncH("foot")}
         />
       ) : null}
+
+      <AnalysisRankTableOverlays
+        alertTarget={alertTarget}
+        onCloseAlert={closeAlert}
+      />
 
       <div
         ref={cols.ghostRef}

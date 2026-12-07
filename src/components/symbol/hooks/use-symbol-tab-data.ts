@@ -1,154 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import type {
-  EarningsCalendarRow,
-  EarningsMetric,
-  EarningsSurprise,
-} from "@/components/market/earnings-panel";
-import type { CompanyOfficer, CompanyProfile } from "@/lib/company";
-import type {
-  CommentRow,
-  NewsRow,
-  PressRow,
-  SymbolTab,
-} from "@/components/symbol/tabs/symbol-tabs-panel";
-import type { SymbolSentiment } from "@/components/symbol/quote/symbol-sentiment-chip";
-import type { EarningsStatement } from "@/lib/earnings/types";
+import type { EarningsMetric } from "@/components/market/earnings-panel";
+import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-panel";
+import {
+  INITIAL_SYMBOL_TAB_DATA,
+  TAB_LOADING,
+  symbolTabDataReducer,
+  type CompanyCachePayload,
+  type EarningsCachePayload,
+  type NewsCachePayload,
+  type PressCachePayload,
+} from "@/components/symbol/hooks/use-symbol-tab-data-state";
+import {
+  hydrateSymbolTabCaches,
+  scheduleIdle,
+} from "@/components/symbol/hooks/use-symbol-tab-data-hydrate";
+import {
+  SYMBOL_JSON_TTL,
+  companyCacheKey,
+  earningsCacheKey,
+  earningsMetricsCacheKey,
+  newsCacheKey,
+  peekJsonCache,
+  pressCacheKey,
+  writeJsonCache,
+} from "@/lib/symbol/symbol-json-cache";
 import type { AssetType } from "@/lib/types";
-
-const TAB_LOADING: ReadonlySet<SymbolTab> = new Set([
-  "news",
-  "fundamentals",
-  "press",
-  "comments",
-  "officers",
-]);
-
-type State = {
-  news: NewsRow[];
-  earnings: EarningsSurprise[];
-  earningsUpcoming: EarningsCalendarRow[];
-  earningsRecent: EarningsCalendarRow[];
-  earningsMetrics: EarningsMetric[];
-  earningsStatement: EarningsStatement | null;
-  earningsBalance: EarningsStatement | null;
-  earningsCashflow: EarningsStatement | null;
-  earningsLoading: boolean;
-  press: PressRow[];
-  comments: CommentRow[];
-  company: CompanyProfile | null;
-  officers: CompanyOfficer[];
-  tabLoading: boolean;
-  /** False until first news fetch settles (incl. silent prefetch). */
-  newsReady: boolean;
-  pressReady: boolean;
-  commentsReady: boolean;
-  sentiment: SymbolSentiment;
-  degraded: boolean;
-};
-
-type Action =
-  | { type: "reset" }
-  | { type: "reset-degraded" }
-  | { type: "set-tab-loading"; value: boolean }
-  | { type: "set-earnings-loading"; value: boolean }
-  | { type: "set-news"; news: NewsRow[]; degraded: boolean }
-  | {
-      type: "set-earnings";
-      earnings: EarningsSurprise[];
-      upcoming: EarningsCalendarRow[];
-      recent: EarningsCalendarRow[];
-      metrics: EarningsMetric[];
-      statement: EarningsStatement | null;
-      balance: EarningsStatement | null;
-      cashflow: EarningsStatement | null;
-      degraded: boolean;
-    }
-  | { type: "set-earnings-metrics"; metrics: EarningsMetric[] }
-  | {
-      type: "set-company";
-      company: CompanyProfile | null;
-      officers: CompanyOfficer[];
-      degraded: boolean;
-    }
-  | { type: "set-press"; press: PressRow[]; degraded: boolean }
-  | { type: "set-comments"; comments: CommentRow[] }
-  | { type: "set-sentiment"; sentiment: SymbolSentiment };
-
-const INITIAL_STATE: State = {
-  news: [],
-  earnings: [],
-  earningsUpcoming: [],
-  earningsRecent: [],
-  earningsMetrics: [],
-  earningsStatement: null,
-  earningsBalance: null,
-  earningsCashflow: null,
-  earningsLoading: false,
-  press: [],
-  comments: [],
-  company: null,
-  officers: [],
-  tabLoading: false,
-  newsReady: false,
-  pressReady: false,
-  commentsReady: false,
-  sentiment: null,
-  degraded: false,
-};
-
-function reducer(state: State, action: Action): State {
-  switch (action.type) {
-    case "reset":
-      return INITIAL_STATE;
-    case "reset-degraded":
-      return { ...state, degraded: false };
-    case "set-tab-loading":
-      return { ...state, tabLoading: action.value };
-    case "set-earnings-loading":
-      return { ...state, earningsLoading: action.value };
-    case "set-news":
-      return {
-        ...state,
-        news: action.news,
-        degraded: action.degraded,
-        newsReady: true,
-      };
-    case "set-earnings":
-      return {
-        ...state,
-        earnings: action.earnings,
-        earningsUpcoming: action.upcoming,
-        earningsRecent: action.recent,
-        earningsMetrics: action.metrics,
-        earningsStatement: action.statement,
-        earningsBalance: action.balance,
-        earningsCashflow: action.cashflow,
-        degraded: state.degraded || action.degraded,
-      };
-    case "set-earnings-metrics":
-      return { ...state, earningsMetrics: action.metrics };
-    case "set-company":
-      return {
-        ...state,
-        company: action.company,
-        officers: action.officers,
-        degraded: state.degraded || action.degraded,
-      };
-    case "set-press":
-      return {
-        ...state,
-        press: action.press,
-        degraded: action.degraded,
-        pressReady: true,
-      };
-    case "set-comments":
-      return { ...state, comments: action.comments, commentsReady: true };
-    case "set-sentiment":
-      return { ...state, sentiment: action.sentiment };
-  }
-}
 
 type Args = {
   symbol: string;
@@ -164,22 +42,6 @@ type Args = {
   prefetchPress?: boolean;
 };
 
-function scheduleIdle(run: () => void, timeout: number): () => void {
-  let idleId: number | undefined;
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-    idleId = window.requestIdleCallback(run, { timeout });
-  } else {
-    timeoutId = setTimeout(run, Math.min(timeout, 2200));
-  }
-  return () => {
-    if (idleId != null && "cancelIdleCallback" in window) {
-      window.cancelIdleCallback(idleId);
-    }
-    if (timeoutId != null) clearTimeout(timeoutId);
-  };
-}
-
 export function useSymbolTabData({
   symbol,
   assetType,
@@ -190,12 +52,19 @@ export function useSymbolTabData({
   prefetchNews = false,
   prefetchPress = false,
 }: Args) {
-  const [data, dispatch] = useReducer(reducer, INITIAL_STATE);
+  const [data, dispatch] = useReducer(
+    symbolTabDataReducer,
+    INITIAL_SYMBOL_TAB_DATA,
+  );
   const earningsLoadedRef = useRef(false);
   const companyLoadedRef = useRef(false);
   const newsLoadedRef = useRef(false);
   const pressLoadedRef = useRef(false);
   const commentsLoadedRef = useRef(false);
+  /** After IDB hydrate, allow one silent network revalidate. */
+  const fundamentalsRevalidateRef = useRef(false);
+  const newsRevalidateRef = useRef(false);
+  const pressRevalidateRef = useRef(false);
   const identity = `${assetType}:${symbol}`;
   const identityRef = useRef(identity);
   identityRef.current = identity;
@@ -212,17 +81,26 @@ export function useSymbolTabData({
     // Full fundamentals already loaded — don't re-hit with lite scope.
     if (earningsLoadedRef.current) return;
     const requestIdentity = identity;
+    const metricsKey = earningsMetricsCacheKey(assetType, symbol);
+    const cached = peekJsonCache<EarningsMetric[]>(
+      metricsKey,
+      SYMBOL_JSON_TTL.earningsMetrics,
+    );
+    if (cached?.length) {
+      dispatch({ type: "set-earnings-metrics", metrics: cached });
+      return;
+    }
     try {
-      // Lite: metrics only for rail stats (no calendar / statements fan-out).
       const res = await fetch(
         `/api/earnings?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}&scope=metrics`,
       );
       const result = await res.json();
       if (!res.ok || !isCurrentIdentity(requestIdentity)) return;
-      dispatch({
-        type: "set-earnings-metrics",
-        metrics: result.metrics ?? [],
-      });
+      const metrics = result.metrics ?? [];
+      dispatch({ type: "set-earnings-metrics", metrics });
+      if (metrics.length) {
+        void writeJsonCache(metricsKey, metrics);
+      }
     } catch {
       // Earnings are optional for the quote panel.
     }
@@ -237,23 +115,38 @@ export function useSymbolTabData({
         activeTab === "fundamentals" &&
         earningsLoadedRef.current &&
         companyLoadedRef.current;
+      const newsCached = activeTab === "news" && newsLoadedRef.current;
+      const pressCached = activeTab === "press" && pressLoadedRef.current;
       const showLoading =
-        !opts?.silent && TAB_LOADING.has(activeTab) && !fundamentalsCached;
+        !opts?.silent &&
+        TAB_LOADING.has(activeTab) &&
+        !fundamentalsCached &&
+        !newsCached &&
+        !pressCached;
       if (showLoading) dispatch({ type: "set-tab-loading", value: true });
       try {
         if (activeTab === "news") {
+          if (newsCached) {
+            if (!newsRevalidateRef.current) return;
+            newsRevalidateRef.current = false;
+          }
           try {
             const res = await fetch(
               `/api/news?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}&locale=${encodeURIComponent(locale)}&limit=24`,
             );
             const result = await res.json();
             if (!isCurrentIdentity(requestIdentity)) return;
-            dispatch({
-              type: "set-news",
-              news: result.news ?? [],
-              degraded: !res.ok || Boolean(result.degraded),
-            });
+            const news = result.news ?? [];
+            const degraded = !res.ok || Boolean(result.degraded);
+            dispatch({ type: "set-news", news, degraded });
             newsLoadedRef.current = true;
+            if (news.length) {
+              const payload: NewsCachePayload = { news, degraded };
+              void writeJsonCache(
+                newsCacheKey(assetType, symbol, locale),
+                payload,
+              );
+            }
           } catch {
             if (!isCurrentIdentity(requestIdentity)) return;
             dispatch({ type: "set-news", news: [], degraded: true });
@@ -280,7 +173,12 @@ export function useSymbolTabData({
             });
             return;
           }
-          if (fundamentalsCached) return;
+          if (fundamentalsCached) {
+            if (!fundamentalsRevalidateRef.current) return;
+            fundamentalsRevalidateRef.current = false;
+            earningsLoadedRef.current = false;
+            companyLoadedRef.current = false;
+          }
 
           const needEarnings = !earningsLoadedRef.current;
           const needCompany = !companyLoadedRef.current;
@@ -293,9 +191,8 @@ export function useSymbolTabData({
                 );
                 const result = await res.json();
                 if (!isCurrentIdentity(requestIdentity)) return;
-                dispatch({
-                  type: "set-earnings",
-                  earnings: result.surprises ?? result.earnings ?? [],
+                const payload: EarningsCachePayload = {
+                  surprises: result.surprises ?? result.earnings ?? [],
                   upcoming: result.calendar?.upcoming ?? [],
                   recent: result.calendar?.recent ?? [],
                   metrics: result.metrics ?? [],
@@ -303,8 +200,23 @@ export function useSymbolTabData({
                   balance: result.balance ?? null,
                   cashflow: result.cashflow ?? null,
                   degraded: Boolean(result.degraded),
+                };
+                dispatch({
+                  type: "set-earnings",
+                  earnings: payload.surprises,
+                  upcoming: payload.upcoming,
+                  recent: payload.recent,
+                  metrics: payload.metrics,
+                  statement: payload.statement,
+                  balance: payload.balance,
+                  cashflow: payload.cashflow,
+                  degraded: Boolean(payload.degraded),
                 });
                 earningsLoadedRef.current = true;
+                void writeJsonCache(
+                  earningsCacheKey(assetType, symbol),
+                  payload,
+                );
               })(),
             );
           }
@@ -317,12 +229,23 @@ export function useSymbolTabData({
                   );
                   const result = await res.json();
                   if (!isCurrentIdentity(requestIdentity)) return;
-                  dispatch({
-                    type: "set-company",
-                    company: result.profile ?? null,
+                  const payload: CompanyCachePayload = {
+                    profile: result.profile ?? null,
                     officers: result.officers ?? [],
                     degraded: !res.ok || Boolean(result.degraded),
+                  };
+                  dispatch({
+                    type: "set-company",
+                    company: payload.profile,
+                    officers: payload.officers,
+                    degraded: Boolean(payload.degraded),
                   });
+                  if (payload.profile || payload.officers.length) {
+                    void writeJsonCache(
+                      companyCacheKey(assetType, symbol, locale),
+                      payload,
+                    );
+                  }
                 } catch {
                   if (!isCurrentIdentity(requestIdentity)) return;
                   dispatch({
@@ -339,7 +262,6 @@ export function useSymbolTabData({
               })(),
             );
           }
-          // Hold loading until earnings + company both settle (avoid profile flashing「暂无」).
           if (needEarnings || needCompany) {
             dispatch({ type: "set-earnings-loading", value: true });
           }
@@ -359,18 +281,27 @@ export function useSymbolTabData({
             pressLoadedRef.current = true;
             return;
           }
+          if (pressCached) {
+            if (!pressRevalidateRef.current) return;
+            pressRevalidateRef.current = false;
+          }
           try {
             const res = await fetch(
               `/api/press?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}&locale=${encodeURIComponent(locale)}&limit=24`,
             );
             const result = await res.json();
             if (!isCurrentIdentity(requestIdentity)) return;
-            dispatch({
-              type: "set-press",
-              press: result.press ?? [],
-              degraded: Boolean(result.degraded),
-            });
+            const press = result.press ?? [];
+            const degraded = Boolean(result.degraded);
+            dispatch({ type: "set-press", press, degraded });
             pressLoadedRef.current = true;
+            if (press.length) {
+              const payload: PressCachePayload = { press, degraded };
+              void writeJsonCache(
+                pressCacheKey(assetType, symbol, locale),
+                payload,
+              );
+            }
           } catch {
             if (!isCurrentIdentity(requestIdentity)) return;
             dispatch({ type: "set-press", press: [], degraded: true });
@@ -407,7 +338,37 @@ export function useSymbolTabData({
     newsLoadedRef.current = false;
     pressLoadedRef.current = false;
     commentsLoadedRef.current = false;
-  }, [identity]);
+    fundamentalsRevalidateRef.current = false;
+    newsRevalidateRef.current = false;
+    pressRevalidateRef.current = false;
+
+    if (isIndex || assetType === "crypto") return;
+
+    let cancelled = false;
+    const requestIdentity = identity;
+    void hydrateSymbolTabCaches({
+      assetType,
+      symbol,
+      locale,
+      requestIdentity,
+      isCurrentIdentity,
+      dispatch,
+      cancelled: () => cancelled,
+      refs: {
+        companyLoadedRef,
+        earningsLoadedRef,
+        newsLoadedRef,
+        pressLoadedRef,
+        fundamentalsRevalidateRef,
+        newsRevalidateRef,
+        pressRevalidateRef,
+      },
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [assetType, identity, isCurrentIdentity, isIndex, locale, symbol]);
 
   useEffect(() => {
     if (!prefetchEarnings) return;
@@ -422,10 +383,12 @@ export function useSymbolTabData({
   }, [loadEarningsMetrics, prefetchEarnings]);
 
   useEffect(() => {
-    if (!prefetchNews || newsLoadedRef.current) return;
+    if (!prefetchNews) return;
+    if (newsLoadedRef.current && !newsRevalidateRef.current) return;
     let cancelled = false;
     const cancelIdle = scheduleIdle(() => {
-      if (cancelled || newsLoadedRef.current) return;
+      if (cancelled) return;
+      if (newsLoadedRef.current && !newsRevalidateRef.current) return;
       void loadTab("news", { silent: true });
     }, 2800);
     return () => {
@@ -435,12 +398,13 @@ export function useSymbolTabData({
   }, [loadTab, prefetchNews]);
 
   useEffect(() => {
-    if (!prefetchPress || pressLoadedRef.current) return;
+    if (!prefetchPress) return;
     if (assetType === "crypto" || isIndex || assetType === "hk") return;
+    if (pressLoadedRef.current && !pressRevalidateRef.current) return;
     let cancelled = false;
-    // Wait longer so news can settle first; single press request only.
     const cancelIdle = scheduleIdle(() => {
-      if (cancelled || pressLoadedRef.current) return;
+      if (cancelled) return;
+      if (pressLoadedRef.current && !pressRevalidateRef.current) return;
       void loadTab("press", { silent: true });
     }, 4000);
     return () => {
@@ -459,7 +423,10 @@ export function useSymbolTabData({
         );
         const result = await res.json();
         if (!cancelled) {
-          dispatch({ type: "set-sentiment", sentiment: result.sentiment ?? null });
+          dispatch({
+            type: "set-sentiment",
+            sentiment: result.sentiment ?? null,
+          });
         }
       } catch {
         if (!cancelled) dispatch({ type: "set-sentiment", sentiment: null });
@@ -472,13 +439,26 @@ export function useSymbolTabData({
 
   useEffect(() => {
     if (!TAB_LOADING.has(tab)) return;
-    if (tab === "news" && newsLoadedRef.current) return;
-    if (tab === "press" && pressLoadedRef.current) return;
     if (tab === "comments" && commentsLoadedRef.current) return;
+    if (
+      tab === "news" &&
+      newsLoadedRef.current &&
+      !newsRevalidateRef.current
+    ) {
+      return;
+    }
+    if (
+      tab === "press" &&
+      pressLoadedRef.current &&
+      !pressRevalidateRef.current
+    ) {
+      return;
+    }
     if (
       tab === "fundamentals" &&
       earningsLoadedRef.current &&
-      companyLoadedRef.current
+      companyLoadedRef.current &&
+      !fundamentalsRevalidateRef.current
     ) {
       return;
     }

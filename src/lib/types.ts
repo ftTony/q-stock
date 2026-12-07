@@ -48,6 +48,8 @@ export type QuoteSession =
 export interface Quote {
   symbol: string;
   assetType: AssetType;
+  marketStatus?: "open" | "closed" | "halted" | "suspended" | "unknown";
+  quoteSource?: "ws" | "rest" | "cache";
   price: number;
   change: number;
   percentChange: number;

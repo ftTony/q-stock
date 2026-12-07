@@ -212,6 +212,19 @@ function BookList({
   );
 }
 
+function emptyLabel(
+  t: (key: string) => string,
+  kind: "book" | "ticks",
+  emptyReason: "closed_session" | "empty_book" | null,
+  locked: boolean,
+) {
+  if (locked) return kind === "book" ? t("bookEmpty") : t("ticksEmpty");
+  if (emptyReason === "closed_session") {
+    return kind === "book" ? t("bookClosedSession") : t("ticksClosedSession");
+  }
+  return kind === "book" ? t("bookEmpty") : t("ticksEmpty");
+}
+
 export function SymbolRailDepth({
   mode,
   symbol,
@@ -228,11 +241,8 @@ export function SymbolRailDepth({
     price: t("price"),
     volume: tSymbol("volume"),
   };
-  const { book, trades, unavailable, locked, detail, loading } = useRailDepth(
-    mode,
-    symbol,
-    assetType,
-  );
+  const { book, trades, unavailable, locked, emptyReason, loading } =
+    useRailDepth(mode, symbol, assetType);
 
   if (loading && unavailable === false && !book && !trades.length) {
     return <RailPanelSkeleton rows={8} className="min-h-[200px]" />;
@@ -242,45 +252,46 @@ export function SymbolRailDepth({
     return (
       <EmptyStateBlock
         art="depth"
-        label={mode === "book" ? t("bookEmpty") : t("ticksEmpty")}
+        label={emptyLabel(
+          t,
+          mode === "ticks" ? "ticks" : "book",
+          emptyReason,
+          locked,
+        )}
         compact
       >
-        {detail ? (
-          <p className="max-w-[18rem] break-all text-[11px] leading-relaxed text-[var(--muted)] opacity-80">
-            {detail}
-          </p>
+        {locked ? (
+          <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
+            {t("advancedQuotes")}
+          </Link>
         ) : null}
-        <Link
-          href="/advanced-quotes"
-          className="aw-text-link text-[12px]"
-        >
-          {t("advancedQuotes")}
-        </Link>
       </EmptyStateBlock>
     );
   }
 
   if (mode === "split") {
+    const splitEmpty = locked || (!book && !trades.length);
     return (
       <div className="divide-y divide-[var(--border)]">
-        {locked || (!book && !trades.length) ? (
-          <EmptyStateBlock art="depth" label={t("bookEmpty")} compact>
-            {detail ? (
-              <p className="break-all text-[11px] leading-relaxed text-[var(--muted)] opacity-80">
-                {detail}
-              </p>
+        {splitEmpty ? (
+          <EmptyStateBlock
+            art="depth"
+            label={emptyLabel(t, "book", emptyReason, locked)}
+            compact
+          >
+            {locked ? (
+              <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
+                {t("advancedQuotes")} →
+              </Link>
             ) : null}
-            <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
-              {t("advancedQuotes")} →
-            </Link>
           </EmptyStateBlock>
         ) : null}
-        {locked || (!book && !trades.length) ? null : (
+        {splitEmpty ? null : (
           <>
             <TicksList
               trades={trades}
               title={t("ticksTitle")}
-              empty={t("ticksEmpty")}
+              empty={emptyLabel(t, "ticks", emptyReason, locked)}
               cols={tickCols}
               limit={24}
               assetType={assetType}
@@ -293,7 +304,7 @@ export function SymbolRailDepth({
                 price: t("price"),
                 title: t("bookTitle"),
               }}
-              empty={t("bookEmpty")}
+              empty={emptyLabel(t, "book", emptyReason, locked)}
             />
           </>
         )}
@@ -311,7 +322,7 @@ export function SymbolRailDepth({
           price: t("price"),
           title: t("bookTitle"),
         }}
-        empty={t("bookEmpty")}
+        empty={emptyLabel(t, "book", emptyReason, locked)}
       />
     );
   }
@@ -320,7 +331,7 @@ export function SymbolRailDepth({
     <TicksList
       trades={trades}
       title={t("ticksTitle")}
-      empty={t("ticksEmpty")}
+      empty={emptyLabel(t, "ticks", emptyReason, locked)}
       cols={tickCols}
       assetType={assetType}
     />

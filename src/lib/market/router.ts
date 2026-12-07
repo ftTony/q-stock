@@ -2,6 +2,7 @@ import { binanceProvider } from "@/lib/market/providers/binance";
 import { finnhubProvider } from "@/lib/market/providers/finnhub";
 import { futuProvider } from "@/lib/market/providers/futu";
 import { fuyaoProvider } from "@/lib/market/providers/fuyao";
+import { isLongbridgeCircuitOpen } from "@/lib/market/providers/longbridge-circuit";
 import { longbridgeProvider } from "@/lib/market/providers/longbridge";
 import { okxProvider } from "@/lib/market/providers/okx";
 import {
@@ -233,7 +234,12 @@ export function listProvidersFor(
 export function listProvidersForCandles(
   assetType: AssetType,
 ): MarketDataProvider[] {
-  return listProvidersFor(assetType);
+  const providers = listProvidersFor(assetType);
+  // When LB Connect is tripping, prefer Futu/Finnhub immediately for K-lines.
+  if (!isLongbridgeCircuitOpen()) return providers;
+  return [...providers].sort(
+    (a, b) => Number(a.id === "longbridge") - Number(b.id === "longbridge"),
+  );
 }
 
 export async function withProviderFailover<T>(
@@ -246,9 +252,13 @@ export async function withProviderFailover<T>(
     const allow = providersOverride
       ? new Set(providersOverride.map((p) => p.id))
       : null;
-    const attempts = listEquityAttempts().filter((a) =>
-      allow ? allow.has(a.id) : true,
-    );
+    const lbDown = isLongbridgeCircuitOpen();
+    const attempts = listEquityAttempts().filter((a) => {
+      if (allow && !allow.has(a.id)) return false;
+      // Skip LB while Connect circuit is open — do not re-enter the create gate.
+      if (lbDown && a.id === "longbridge") return false;
+      return true;
+    });
     // Honor caller's provider order (e.g. Futu-first for 后复权) while
     // keeping the user-vs-platform source fallback inside each provider.
     const orderMap = providersOverride

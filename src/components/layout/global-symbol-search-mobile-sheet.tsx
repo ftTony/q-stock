@@ -8,6 +8,7 @@ import {
   type SearchHit,
 } from "@/components/layout/global-symbol-search-shared";
 import { GlobalSymbolSearchResults } from "@/components/layout/global-symbol-search-results";
+import { useSearchListQuotes } from "@/hooks/query/use-search-list-quotes";
 
 type Props = {
   open: boolean;
@@ -64,6 +65,7 @@ export function GlobalSymbolSearchMobileSheet({
   onEnterSelect,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const listQuotes = useSearchListQuotes(results, open && showList);
 
   useEffect(() => {
     if (!open) return;
@@ -167,6 +169,7 @@ export function GlobalSymbolSearchMobileSheet({
             refreshing={refreshing}
             watchedKeys={watchedKeys}
             watchPendingKey={watchPendingKey}
+            quotesByKey={listQuotes}
             labels={{
               searching: labels.searching,
               empty: labels.empty,

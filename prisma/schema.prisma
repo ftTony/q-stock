@@ -574,12 +574,18 @@ model PaperOrder {
   strategyId        String?
   /** Snapshot: equity / notional / riskAmount at place time. */
   riskSnapshot      Json?
+  /**
+   * Client idempotency key (UUID). Same userId + clientRequestId → return
+   * the existing order instead of creating a duplicate.
+   */
+  clientRequestId   String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   strategy Strategy? @relation(fields: [strategyId], references: [id], onDelete: SetNull)
 
+  @@unique([userId, clientRequestId])
   @@index([status])
   @@index([userId, accountType, status])
   @@index([symbol, assetType, status])

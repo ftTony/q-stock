@@ -12,9 +12,11 @@ import {
 import { AiChatHistoryPanel } from "@/components/market/ai-chat-history-panel";
 import { AiChatPanel } from "@/components/market/ai-chat-panel";
 import { useAiChartRead } from "@/components/market/use-ai-chart-read";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { IconRobot } from "@/components/ui/icon-robot";
 import { InlineLoading, PanelSkeleton } from "@/components/ui/panel-skeleton";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import { SYMBOL_PAGE_AI_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { AssetType } from "@/lib/types";
 import "../styles/apple-ai-desk.css";
 
@@ -31,7 +33,15 @@ type Props = {
   topOffsetPx?: number;
 };
 
-export function SymbolAiFab({
+export function SymbolAiFab(props: Props) {
+  return (
+    <LazyMergeMessages namespaces={SYMBOL_PAGE_AI_NAMESPACES}>
+      <SymbolAiFabInner {...props} />
+    </LazyMergeMessages>
+  );
+}
+
+function SymbolAiFabInner({
   symbol,
   assetType,
   open: openProp,

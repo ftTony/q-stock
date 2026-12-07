@@ -18,8 +18,11 @@ import { MarketCredentialsPrompt } from "@/components/settings/market-credential
 import { SettingsModalHost } from "@/components/settings/settings-modal-host";
 import { WorkbenchGuideHost } from "@/components/guide/workbench-guide-host";
 import { GlobalSymbolSearchHost } from "@/components/layout/global-symbol-search-host";
+import { NetworkStatusBannerHost } from "@/components/layout/network-status-banner-host";
 import { SiteLogo } from "@/components/brand/site-logo";
 import { SpotlightTour } from "@/components/onboarding/spotlight-tour";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
+import { SHELL_PATH_GUIDE_LAZY_NAMESPACES } from "@/i18n/client-messages";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
 
 /**
@@ -131,7 +134,11 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
     <SettingsModalHost>
       <WorkbenchGuideHost />
       <GlobalSymbolSearchHost />
-      {isSymbol ? null : <SpotlightTour forceShow={false} />}
+      {isSymbol ? null : (
+        <LazyMergeMessages namespaces={SHELL_PATH_GUIDE_LAZY_NAMESPACES}>
+          <SpotlightTour forceShow={false} />
+        </LazyMergeMessages>
+      )}
       <div
         className={shellClass}
         data-page={
@@ -148,6 +155,7 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className={columnClass}>
+          <NetworkStatusBannerHost />
           {/*
             Symbol desktop: topbar lives beside 自选 in SymbolWorkbenchTopbar.
             H5 symbol drops this full header. Desk desktop uses DeskTabBar.

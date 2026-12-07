@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { getEquitySession } from "@/lib/market/session";
+import { useMarketSessionEquity } from "@/hooks/query/use-market-session";
 import { useMounted } from "@/hooks/use-mounted";
 
 /**
- * Compact equity session chip (US / HK / CN clocks).
- * Local venue clocks — no holiday calendar; Futu global-state not wired yet.
+ * Compact equity session chip (US / HK / CN).
+ * Prefer `/api/market/session` (FastAPI + Futu trading-days); clock fallback.
  */
 export function MarketSessionStatus({
   className = "",
@@ -16,19 +15,7 @@ export function MarketSessionStatus({
 }) {
   const t = useTranslations("nav");
   const ready = useMounted();
-  const [session, setSession] = useState(() => ({
-    usOpen: false,
-    hkOpen: false,
-    cnOpen: false,
-    anyOpen: false,
-  }));
-
-  useEffect(() => {
-    const tick = () => setSession(getEquitySession());
-    tick();
-    const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
-  }, []);
+  const session = useMarketSessionEquity();
 
   let open = false;
   let label = t("marketClosed");

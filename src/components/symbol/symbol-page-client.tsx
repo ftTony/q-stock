@@ -25,10 +25,12 @@ import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail"
 import { SymbolShortcutsHelp } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolQuoteFeedHost } from "@/components/symbol/quote/symbol-quote-feed-host";
 import { SymbolQuoteRefSync } from "@/components/symbol/quote/symbol-quote-ref-sync";
+import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { TopToast } from "@/components/ui/top-toast";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
 import { useSymbolPageShortcuts } from "@/components/symbol/hooks/use-symbol-page-shortcuts";
 import { useWarmSymbolChart } from "@/components/symbol/hooks/use-warm-symbol-chart";
+import { SYMBOL_PAGE_SHORTCUTS_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
@@ -276,6 +278,9 @@ export function SymbolPageClient({
   const chartEnabled = !isDesktop || layout.prefs.modules.chart;
 
   const onToggleWatchlist = s.toggleWatchlist;
+  const onHistoryGap = useCallback(() => {
+    void s.refetchCandles();
+  }, [s.refetchCandles]);
 
   // Screenshot header reads this ref on demand — synced by QuoteRefSync island.
   const quoteRef = useRef<Quote | null | undefined>(initialQuote);
@@ -309,6 +314,9 @@ export function SymbolPageClient({
       onFlagsChange={s.setFlags}
       loadingChart={s.loadingChart}
       loadingLabel={s.tCommon("loading")}
+      candlesError={s.candlesError}
+      candlesErrorKind={s.candlesErrorKind}
+      onRetryCandles={() => void s.refetchCandles()}
       bars={s.bars}
       assetType={assetType}
       symbol={symbol}
@@ -317,6 +325,7 @@ export function SymbolPageClient({
       onLoadMore={s.loadMoreCandles}
       loadingMore={s.loadingMoreCandles}
       hasMore={s.hasMoreCandles}
+      onHistoryGap={onHistoryGap}
       inWatchlist={s.inWatchlist}
       watchBusy={s.watchBusy}
       onToggleWatchlist={onToggleWatchlist}
@@ -362,10 +371,12 @@ export function SymbolPageClient({
           onDismiss={s.clearToast}
         />
         {shortcutsHelpOpen ? (
-          <SymbolShortcutsHelp
-            open={shortcutsHelpOpen}
-            onClose={() => setShortcutsHelpOpen(false)}
-          />
+          <LazyMergeMessages namespaces={SYMBOL_PAGE_SHORTCUTS_NAMESPACES}>
+            <SymbolShortcutsHelp
+              open={shortcutsHelpOpen}
+              onClose={() => setShortcutsHelpOpen(false)}
+            />
+          </LazyMergeMessages>
         ) : null}
         <SymbolWorkbenchBody
           symbol={symbol}

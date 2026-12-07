@@ -17,6 +17,7 @@ import {
   TradeDeskOrders,
   TradeDeskPositions,
 } from "@/components/symbol/trade-desk/trade-desk-tables";
+import { useLiveSymbolLastPrice } from "@/components/symbol/hooks/use-live-symbol-last-price";
 import type { AssetType } from "@/lib/types";
 
 type DeskTab = "positions" | "orders" | "history" | "fills";
@@ -24,7 +25,8 @@ type DeskTab = "positions" | "orders" | "history" | "fills";
 type Props = {
   symbol: string;
   assetType: AssetType;
-  lastPrice: number | null;
+  /** Optional override; when omitted, subscribes to live mark price in-island. */
+  lastPrice?: number | null;
   onOpenOrder?: () => void;
   /**
    * `split` — stack bottom: account left + book right.
@@ -36,15 +38,18 @@ type Props = {
 /**
  * Trading desk: account + 持仓/订单/历史/成交.
  * Order ticket stays in the side dock ticket view.
+ * Trade i18n ships with symbol CORE (no LazyMerge full-JSON on open).
  */
 export function SymbolTradeDesk({
   symbol,
   assetType,
-  lastPrice,
+  lastPrice: lastPriceProp,
   onOpenOrder,
   layout = "split",
 }: Props) {
   const t = useTranslations("trading");
+  const liveLast = useLiveSymbolLastPrice(symbol, assetType);
+  const lastPrice = lastPriceProp !== undefined ? lastPriceProp : liveLast;
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const [tab, setTab] = useState<DeskTab>("positions");

@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from app.core.errors import AppError
 from app.core.redis_client import cache_get, cache_set
 from app.services.market import longbridge, providers
 from app.services.market.aggregate import aggregate_candles
+from app.services.market.candle_integrity import (
+    filter_intraday_bars_by_venue,
+    sanitize_candle_series,
+)
 from app.services.market.futu_market import futu_candles, futu_quote
 from app.services.market.market_names import (
     enrich_search_results_seeded,
@@ -22,19 +24,6 @@ from app.services.market.router import list_providers_for
 from app.services.market.symbols import normalize_symbol
 
 log = logging.getLogger(__name__)
-US_EASTERN = ZoneInfo("America/New_York")
-
-
-def _filter_us_regular_session_bars(
-    bars: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    regular: list[dict[str, Any]] = []
-    for bar in bars:
-        local_time = datetime.fromtimestamp(int(bar["time"]), US_EASTERN)
-        minute = local_time.hour * 60 + local_time.minute
-        if local_time.weekday() < 5 and 570 <= minute < 960:
-            regular.append(bar)
-    return regular
 
 
 def _normalize_quote(quote: dict[str, Any]) -> dict[str, Any]:
@@ -172,12 +161,14 @@ async def get_candles(
                 source = "binance"
             else:
                 continue
-            if (
-                not include_extended_hours
-                and asset_type == "stock"
-                and resolution in {"T", "1", "5"}
-            ):
-                candles = _filter_us_regular_session_bars(candles)
+            if resolution in {"T", "1", "5"}:
+                candles = filter_intraday_bars_by_venue(
+                    candles,
+                    asset_type,
+                    extended_hours=include_extended_hours,
+                )
+            else:
+                candles = sanitize_candle_series(candles)
             if not candles:
                 raise RuntimeError(f"{source} returned empty candles")
             # Aggregate W/M/Q/Y uniformly at the facade layer (parity with TS
@@ -187,10 +178,19 @@ async def get_candles(
             # Binance, Q/Y fallback) get proper aggregation.
             if resolution in {"W", "M", "Q", "Y"}:
                 candles = aggregate_candles(candles, resolution)
+            # Cap denser minute series harder than daily (1GB host).
+            if resolution in {"T", "1", "5"}:
+                cap = 400 if resolution == "5" else 500
+            else:
+                cap = 400
+            truncated = len(candles) > cap
+            if truncated:
+                candles = candles[-cap:]
             # Frontend / docs expect `bars` (+ hasMore), not `candles`.
             payload = {
                 "bars": candles,
-                "hasMore": True,
+                # Soft true: load-more may still find older history when not truncated.
+                "hasMore": True if truncated else bool(candles),
                 "resolution": resolution,
                 "from": frm,
                 "to": to,

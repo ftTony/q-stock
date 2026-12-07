@@ -57,6 +57,7 @@ export function MarketCredentialsPrompt({
     : "/login?next=/settings%3FsetupKeys%3D1";
   const actionLabel = t("credsPromptAction");
 
+  const laterLabel = t("credsPromptLater");
   const primaryAction = (compact: boolean) =>
     authed && settingsModal ? (
       <button
@@ -85,15 +86,6 @@ export function MarketCredentialsPrompt({
       </Link>
     );
 
-  const actions = (
-    <div className="flex shrink-0 items-center gap-1.5">
-      {primaryAction(false)}
-      <button type="button" onClick={dismiss} className={laterClass}>
-        {t("credsPromptLater")}
-      </button>
-    </div>
-  );
-
   if (inline) {
     return (
       <div
@@ -112,7 +104,7 @@ export function MarketCredentialsPrompt({
             onClick={dismiss}
             className={`${laterClass} hidden lg:inline-flex`}
           >
-            {t("credsPromptLater")}
+            {laterLabel}
           </button>
         </div>
       </div>
@@ -133,7 +125,12 @@ export function MarketCredentialsPrompt({
         }
       >
         {marquee}
-        {actions}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {primaryAction(false)}
+          <button type="button" onClick={dismiss} className={laterClass}>
+            {laterLabel}
+          </button>
+        </div>
       </div>
     </div>
   );

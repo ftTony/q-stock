@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type {
@@ -8,9 +8,17 @@ import type {
   LayoutModuleKey,
   SymbolLayoutPrefs,
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
-import { SettingsChartForm } from "@/components/settings/settings-chart-form";
+import {
+  DEFAULT_CHART_UI_SETTINGS,
+  writeChartUiSettings,
+} from "@/components/charts/candle-chart-settings";
+import {
+  SettingsChartForm,
+  notifyChartSettingsChanged,
+} from "@/components/settings/settings-chart-form";
 import { SymbolShortcutsSettings } from "@/components/symbol/page/symbol-shortcuts-settings";
 import { QtSwitch } from "@/components/ui/qt-switch";
+import { resetShortcutOverrides } from "@/lib/shortcuts/storage";
 
 type WorkbenchSettingsTab = "layout" | "chart" | "shortcuts";
 
@@ -99,12 +107,29 @@ export function SymbolLayoutSettingsModal({
   const tSc = useTranslations("shortcuts");
   const [mounted, setMounted] = useState(false);
   const [tab, setTab] = useState<WorkbenchSettingsTab>(initialTab);
+  const [shortcutRevision, setShortcutRevision] = useState(0);
+  const [chartRevision, setChartRevision] = useState(0);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (open) setTab(initialTab);
   }, [open, initialTab]);
+
+  const onFooterReset = useCallback(() => {
+    if (tab === "layout") {
+      onReset();
+      return;
+    }
+    if (tab === "chart") {
+      writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
+      setChartRevision((n) => n + 1);
+      queueMicrotask(() => notifyChartSettingsChanged());
+      return;
+    }
+    resetShortcutOverrides();
+    setShortcutRevision((n) => n + 1);
+  }, [onReset, tab]);
 
   useEffect(() => {
     if (!open) return;
@@ -190,89 +215,93 @@ export function SymbolLayoutSettingsModal({
           })}
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 py-4 qt-scroll">
-          {tab === "layout" ? (
-            <>
-              <section>
-                <h3 className="mb-3 text-[13px] font-medium text-[var(--foreground)]">
-                  {t("tradingPanel")}
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {(
-                    [
-                      { mode: "side" as const, labelKey: "presetSide" },
-                      { mode: "stack" as const, labelKey: "presetStack" },
-                    ] as const
-                  ).map((opt) => {
-                    const selected = prefs.layoutMode === opt.mode;
-                    return (
-                      <button
-                        key={opt.mode}
-                        type="button"
-                        onClick={() => onLayoutModeChange(opt.mode)}
-                        className={`flex flex-col gap-2 rounded-none p-2 text-left transition ${
-                          selected
-                            ? "ring-2 ring-[var(--brand)] ring-offset-0"
-                            : "ring-1 ring-[var(--aw-hairline,var(--border))] hover:ring-[var(--muted)]"
-                        }`}
-                        aria-pressed={selected}
-                      >
-                        <LayoutThumb mode={opt.mode} />
-                        <span className="text-center text-[12px] text-[var(--foreground)]">
-                          {t(opt.labelKey)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 qt-scroll">
+            <div className="flex flex-col gap-5">
+              {tab === "layout" ? (
+                <>
+                  <section>
+                    <h3 className="mb-3 text-[13px] font-medium text-[var(--foreground)]">
+                      {t("tradingPanel")}
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      {(
+                        [
+                          { mode: "side" as const, labelKey: "presetSide" },
+                          { mode: "stack" as const, labelKey: "presetStack" },
+                        ] as const
+                      ).map((opt) => {
+                        const selected = prefs.layoutMode === opt.mode;
+                        return (
+                          <button
+                            key={opt.mode}
+                            type="button"
+                            onClick={() => onLayoutModeChange(opt.mode)}
+                            className={`flex flex-col gap-2 rounded-none p-2 text-left transition ${
+                              selected
+                                ? "ring-2 ring-[var(--brand)] ring-offset-0"
+                                : "ring-1 ring-[var(--aw-hairline,var(--border))] hover:ring-[var(--muted)]"
+                            }`}
+                            aria-pressed={selected}
+                          >
+                            <LayoutThumb mode={opt.mode} />
+                            <span className="text-center text-[12px] text-[var(--foreground)]">
+                              {t(opt.labelKey)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
 
-              <section>
-                {MODULE_ROWS.map((row) => (
-                  <ModuleSwitch
-                    key={row.key}
-                    label={t(row.labelKey)}
-                    checked={prefs.modules[row.key]}
-                    onChange={(next) => onModuleChange(row.key, next)}
-                  />
-                ))}
-              </section>
-            </>
-          ) : tab === "chart" ? (
-            <SettingsChartForm />
-          ) : (
-            <SymbolShortcutsSettings />
-          )}
-        </div>
+                  <section>
+                    {MODULE_ROWS.map((row) => (
+                      <ModuleSwitch
+                        key={row.key}
+                        label={t(row.labelKey)}
+                        checked={prefs.modules[row.key]}
+                        onChange={(next) => onModuleChange(row.key, next)}
+                      />
+                    ))}
+                  </section>
+                </>
+              ) : tab === "chart" ? (
+                <SettingsChartForm key={chartRevision} hideReset />
+              ) : (
+                <SymbolShortcutsSettings
+                  revision={shortcutRevision}
+                  hideResetAll
+                />
+              )}
+            </div>
+          </div>
 
-        {/* Always reserve footer height so layout ↔ shortcuts does not resize the dialog. */}
-        <div
-          className={`shrink-0 border-t border-[var(--aw-hairline,var(--border))] p-4 ${
-            tab !== "layout" ? "invisible pointer-events-none" : ""
-          }`}
-          aria-hidden={tab !== "layout" || undefined}
-        >
-          <button
-            type="button"
-            onClick={onReset}
-            tabIndex={tab === "layout" ? 0 : -1}
-            className="qt-btn flex w-full items-center justify-center gap-2"
-          >
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
+          <div className="shrink-0 border-t border-[var(--aw-hairline,var(--border))] p-4">
+            <button
+              type="button"
+              onClick={onFooterReset}
+              className="qt-btn flex w-full items-center justify-center gap-2"
             >
-              <path d="M3 12a9 9 0 0 1 15.5-6.4M21 12a9 9 0 0 1-15.5 6.4" />
-              <path d="M3 5v5h5M21 19v-5h-5" />
-            </svg>
-            {t("reset")}
-          </button>
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M3 12a9 9 0 0 1 15.5-6.4M21 12a9 9 0 0 1-15.5 6.4" />
+                <path d="M3 5v5h5M21 19v-5h-5" />
+              </svg>
+              {tab === "shortcuts"
+                ? tSc("resetAll")
+                : tab === "chart"
+                  ? t("chartSettingsReset")
+                  : t("reset")}
+            </button>
+          </div>
         </div>
       </div>
     </div>,

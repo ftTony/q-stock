@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   chordsEqual,
   eventToChord,
@@ -20,16 +20,31 @@ function fakeEvent(
 }
 
 describe("eventToChord", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("ignores bare modifiers", () => {
     expect(eventToChord(fakeEvent({ key: "Control", ctrlKey: true }))).toBeNull();
     expect(eventToChord(fakeEvent({ key: "Shift", shiftKey: true }))).toBeNull();
   });
 
   it("builds simple and mod chords", () => {
+    vi.stubGlobal("navigator", { platform: "Linux x86_64", userAgent: "Linux" });
     expect(eventToChord(fakeEvent({ key: "p" }))).toBe("p");
     expect(eventToChord(fakeEvent({ key: "K", ctrlKey: true }))).toBe("mod+k");
     expect(eventToChord(fakeEvent({ key: "/", shiftKey: true }))).toBe("shift+/");
     expect(eventToChord(fakeEvent({ key: "\\", }))).toBe("backslash");
+  });
+
+  it("maps Meta to mod and leaves Ctrl as ctrl on macOS", () => {
+    vi.stubGlobal("navigator", { platform: "MacIntel", userAgent: "Macintosh" });
+    expect(
+      eventToChord(fakeEvent({ key: "k", metaKey: true })),
+    ).toBe("mod+k");
+    expect(
+      eventToChord(fakeEvent({ key: "k", ctrlKey: true })),
+    ).toBe("ctrl+k");
   });
 
   it("keeps Shift+digit as shift+N (not shift+!)", () => {

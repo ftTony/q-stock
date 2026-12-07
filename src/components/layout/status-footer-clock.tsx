@@ -4,25 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMounted } from "@/hooks/use-mounted";
 import { useQuoteSocketStatus } from "@/hooks/use-quote-socket-status";
+import { useQuoteDisplayClockMode } from "@/hooks/use-quote-display-clock-mode";
 import { MARKET_TIME_ZONES } from "@/lib/format-number";
+import {
+  toggleQuoteDisplayClockMode,
+  type QuoteDisplayClockMode,
+} from "@/lib/quote-display-clock";
 
-const MODE_KEY = "qstock.statusClockMode.v1";
 const EASTERN_TZ = MARKET_TIME_ZONES.stock;
 
-type ClockMode = "eastern" | "local";
-
-function readMode(): ClockMode {
-  if (typeof window === "undefined") return "eastern";
-  try {
-    return window.localStorage.getItem(MODE_KEY) === "local"
-      ? "local"
-      : "eastern";
-  } catch {
-    return "eastern";
-  }
-}
-
-function formatClock(now: Date, mode: ClockMode): string {
+function formatClock(now: Date, mode: QuoteDisplayClockMode): string {
   const formatter = new Intl.DateTimeFormat("en-US", {
     month: "2-digit",
     day: "2-digit",
@@ -59,18 +50,14 @@ function WifiIcon({ connected }: { connected: boolean }) {
 
 /**
  * Footer clock: quote-ws glyph + Eastern/local wall clock.
- * Click the time to toggle; preference persists in localStorage.
+ * Click the time to toggle; preference is shared with K-line timezone.
  */
 export function StatusFooterClock({ className = "" }: { className?: string }) {
   const t = useTranslations("common");
   const ready = useMounted();
   const { enabled, connected } = useQuoteSocketStatus();
-  const [mode, setMode] = useState<ClockMode>("eastern");
+  const mode = useQuoteDisplayClockMode();
   const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    setMode(readMode());
-  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1_000);
@@ -78,16 +65,8 @@ export function StatusFooterClock({ className = "" }: { className?: string }) {
   }, []);
 
   const toggle = useCallback(() => {
-    setMode((prev) => {
-      const next: ClockMode = prev === "eastern" ? "local" : "eastern";
-      try {
-        window.localStorage.setItem(MODE_KEY, next);
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  }, []);
+    toggleQuoteDisplayClockMode(mode);
+  }, [mode]);
 
   const zoneLabel =
     mode === "eastern" ? t("statusClockEastern") : t("statusClockLocal");

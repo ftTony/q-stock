@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -12,14 +13,18 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/routing";
+import type { SearchHit } from "@/components/layout/global-symbol-search-shared";
 import type { AssetType } from "@/lib/types";
 import { useCompanyProfile } from "@/hooks/query/use-company-profile";
+import { useSearchListQuotes } from "@/hooks/query/use-search-list-quotes";
 import { SymbolLogoMark } from "@/components/symbol/page/symbol-logo-mark";
 import { useSymbolNavPending } from "@/components/symbol/page/symbol-nav-pending";
 import {
   SymbolRecentTabsContextMenu,
   type RecentTabsContextMenuState,
 } from "@/components/symbol/page/symbol-recent-tabs-context-menu";
+import { ensureRecentTabVisible } from "@/components/symbol/page/ensure-recent-tab-visible";
+import { recentTabHoverTitle } from "@/components/symbol/page/recent-tab-hover-title";
 import {
   dismissOtherRecentSymbols,
   dismissRecentSymbol,
@@ -57,30 +62,18 @@ function displayLabel(item: RecentSymbol): string {
   return item.label?.trim() || item.symbol;
 }
 
-/** Hover title: custom label or company name · symbol (tab text stays the code). */
-function recentTabTitle(
-  item: RecentSymbol,
-  companyName: string | undefined,
-): string {
-  const custom = item.label?.trim();
-  if (custom) return `${custom} · ${item.symbol}`;
-  const name = companyName?.trim();
-  if (name && name.toUpperCase() !== item.symbol.toUpperCase()) {
-    return `${name} · ${item.symbol}`;
-  }
-  return item.symbol;
-}
-
 function RecentTabLink({
   item,
   active,
   label,
   onNavigate,
+  quote,
 }: {
   item: RecentSymbol;
   active: boolean;
   label: string;
   onNavigate: (item: RecentSymbol) => void;
+  quote?: { price: number; percentChange: number } | null;
 }) {
   const locale = useLocale();
   const companyQuery = useCompanyProfile(item.symbol, item.assetType, locale, {
@@ -107,7 +100,7 @@ function RecentTabLink({
       href={`/symbol/${item.assetType}/${encodeURIComponent(item.symbol)}`}
       role="tab"
       aria-selected={active}
-      title={recentTabTitle(item, companyName)}
+      title={recentTabHoverTitle(item, companyName, quote, locale)}
       onClick={() => onNavigate(item)}
       className={`inline-flex max-w-[10.5rem] items-center gap-1.5 px-2.5 text-[12px] leading-none tracking-[-0.12px] no-underline ${
         active
@@ -135,6 +128,16 @@ export function SymbolRecentTabs({
   const { setPending } = useSymbolNavPending();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const quoteHits = useMemo<SearchHit[]>(
+    () =>
+      items.map((item) => ({
+        symbol: item.symbol,
+        assetType: item.assetType,
+        description: item.symbol,
+      })),
+    [items],
+  );
+  const tabQuotes = useSearchListQuotes(quoteHits, items.length > 0);
   const activeKey = recentIdentityKey({
     symbol: currentSymbol,
     assetType: currentAssetType,
@@ -166,34 +169,50 @@ export function SymbolRecentTabs({
     renameInputRef.current?.select();
   }, [renamingKey]);
 
+  const revealActiveTab = useCallback(
+    (behavior: ScrollBehavior = "smooth") => {
+      const el = scrollerRef.current;
+      if (!el) return;
+      const active = el.querySelector<HTMLElement>('[data-active="true"]');
+      if (active) ensureRecentTabVisible(el, active, { behavior });
+      updateScrollEdges();
+    },
+    [updateScrollEdges],
+  );
+
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
     updateScrollEdges();
     const onScroll = () => updateScrollEdges();
     el.addEventListener("scroll", onScroll, { passive: true });
+    // Creds prompt / topbar width changes must re-reveal the current tab so
+    // it is not left half-clipped in the narrower strip.
     const ro =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => updateScrollEdges())
+        ? new ResizeObserver(() => {
+            updateScrollEdges();
+            revealActiveTab("auto");
+          })
         : null;
     ro?.observe(el);
     return () => {
       el.removeEventListener("scroll", onScroll);
       ro?.disconnect();
     };
-  }, [items.length, updateScrollEdges]);
+  }, [items.length, updateScrollEdges, revealActiveTab]);
 
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const active = el.querySelector<HTMLElement>('[data-active="true"]');
-    active?.scrollIntoView({
-      inline: "nearest",
-      block: "nearest",
-      behavior: "smooth",
+    // Two rAFs: wait for layout after soft-nav / prompt half-width settles.
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => revealActiveTab("smooth"));
     });
-    queueMicrotask(updateScrollEdges);
-  }, [activeKey, items.length, updateScrollEdges]);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [activeKey, items.length, revealActiveTab]);
 
   const scrollByDir = useCallback(
     (dir: -1 | 1) => {
@@ -358,6 +377,7 @@ export function SymbolRecentTabs({
                     active={active}
                     label={label}
                     onNavigate={onNavigate}
+                    quote={tabQuotes.get(key) ?? null}
                   />
                 )}
                 <button
