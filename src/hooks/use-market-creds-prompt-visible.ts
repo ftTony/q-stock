@@ -82,13 +82,14 @@ export function useMarketCredsPromptVisible(): {
   const excluded = pathExcluded(pathname);
   const authed = sessionStatus === "authenticated";
   const sessionReady = sessionStatus !== "loading";
-  // Let symbol quote/candles claim bandwidth before BYOK status.
-  const credsIdle = useDeferredReady(2600, sessionReady && authed && !excluded);
-  const credsEnabled =
-    sessionReady && authed && !excluded && !dismissed && credsIdle;
-
-  const { data: creds, isLoading: credsLoading } =
-    useMarketCredentials(credsEnabled);
+  const canCheck = sessionReady && authed && !excluded && !dismissed;
+  // First visit only: let symbol quote/candles claim bandwidth before BYOK fetch.
+  // Symbol soft-nav remounts this hook — do not hide the marquee again when
+  // React Query already has market-credentials in cache.
+  const credsIdle = useDeferredReady(2600, canCheck);
+  const { data: creds, isLoading: credsLoading } = useMarketCredentials(
+    canCheck && credsIdle,
+  );
 
   const dismiss = useCallback(() => {
     dismissMarketCredsPrompt();
@@ -102,8 +103,13 @@ export function useMarketCredsPromptVisible(): {
     return { visible: true, dismiss };
   }
 
-  // Wait for idle gate before deciding — avoid a false "needs setup" flash.
-  if (!credsIdle || (credsLoading && creds == null)) {
+  // Stable across [symbol] remounts: cached status wins over the idle gate.
+  if (creds != null) {
+    return { visible: !hasAnyBrokerCreds(creds), dismiss };
+  }
+
+  // Cold path: wait for idle + first fetch before a "needs setup" flash.
+  if (!credsIdle || credsLoading) {
     return { visible: false, dismiss };
   }
 
