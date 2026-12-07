@@ -3,16 +3,17 @@ import type { FormatDate, FormatDateParams } from "klinecharts";
 /**
  * Locale-aware chart date formatting.
  *
- * klinecharts renders axis/tooltip dates as `YYYY-MM-DD` regardless of the
- * UI language. This maps the template's date tokens into the conventions of
- * the active locale (e.g. US `MM/DD/YYYY` for English, `DD.MM.YYYY` for
- * German), keeping time tokens (`HH:mm`) untouched.
+ * Uses klinecharts' `dateTimeFormat` (bound to chart timezone via setTimezone)
+ * so axis/tooltip stay aligned with venue vs local preference.
  */
 
 type DateParts = {
   y: string;
   m: string;
   d: string;
+  H: string;
+  M: string;
+  S: string;
 };
 
 const FULL_DATE_LAYOUTS: Record<string, (p: DateParts) => string> = {
@@ -38,18 +39,32 @@ const SHORT_DEFAULT = (p: DateParts) => `${p.m}-${p.d}`;
 
 const TOKEN_RE = /YYYY|MM|DD|HH|mm|ss/g;
 
+function partsFromFormat(
+  dateTimeFormat: Intl.DateTimeFormat,
+  timestamp: number,
+): DateParts {
+  const bag = Object.fromEntries(
+    dateTimeFormat
+      .formatToParts(new Date(timestamp))
+      .filter((p) => p.type !== "literal")
+      .map((p) => [p.type, p.value]),
+  ) as Record<string, string>;
+  return {
+    y: bag.year ?? "0000",
+    m: (bag.month ?? "00").padStart(2, "0"),
+    d: (bag.day ?? "00").padStart(2, "0"),
+    H: (bag.hour ?? "00").padStart(2, "0"),
+    M: (bag.minute ?? "00").padStart(2, "0"),
+    S: (bag.second ?? "00").padStart(2, "0"),
+  };
+}
+
 export function createChartFormatDate(locale: string): FormatDate {
   const key = locale.slice(0, 2).toLowerCase();
   const full = FULL_DATE_LAYOUTS[key] ?? FULL_DEFAULT;
   const short = SHORT_DATE_LAYOUTS[key] ?? SHORT_DEFAULT;
-  return ({ timestamp, template }: FormatDateParams) => {
-    const d = new Date(timestamp);
-    const p2 = (n: number) => String(n).padStart(2, "0");
-    const parts: DateParts = {
-      y: String(d.getFullYear()),
-      m: p2(d.getMonth() + 1),
-      d: p2(d.getDate()),
-    };
+  return ({ timestamp, template, dateTimeFormat }: FormatDateParams) => {
+    const parts = partsFromFormat(dateTimeFormat, timestamp);
     let result = template;
     if (/YYYY[-/.]MM[-/.]DD/.test(result)) {
       result = result.replace(/YYYY[-/.]MM[-/.]DD/, full(parts));
@@ -65,11 +80,11 @@ export function createChartFormatDate(locale: string): FormatDate {
         case "DD":
           return parts.d;
         case "HH":
-          return p2(d.getHours());
+          return parts.H;
         case "mm":
-          return p2(d.getMinutes());
+          return parts.M;
         case "ss":
-          return p2(d.getSeconds());
+          return parts.S;
         default:
           return token;
       }

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import {
+  isExpectedEmptyBookMessage,
+  isUpstreamConnectMessage,
+} from "@/lib/market/book-empty";
 import { fetchLbShort } from "@/lib/market/providers/longbridge-research";
 import { withUserMarket } from "@/lib/market/with-user-market";
 import { parseAssetType } from "@/lib/types";
@@ -17,18 +21,37 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: "symbol required" }, { status: 400 });
       }
       if (assetType === "crypto" || assetType === "cn") {
-        return NextResponse.json({ rows: [], unavailable: true });
+        return NextResponse.json({
+          rows: [],
+          unavailable: true,
+          reason: "empty_book",
+        });
       }
       try {
         const rows = await fetchLbShort(symbol, assetType, 30);
         return NextResponse.json({ rows });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        if (isExpectedEmptyBookMessage(msg)) {
+          return NextResponse.json({
+            rows: [],
+            unavailable: true,
+            reason: "empty_book",
+          });
+        }
+        if (isUpstreamConnectMessage(msg)) {
+          console.warn("[short] upstream connect");
+          return NextResponse.json({
+            rows: [],
+            unavailable: true,
+            reason: "upstream",
+          });
+        }
         console.warn("[short]", msg);
         return NextResponse.json({
           rows: [],
           unavailable: true,
-          detail: msg,
+          reason: "empty_book",
         });
       }
     });

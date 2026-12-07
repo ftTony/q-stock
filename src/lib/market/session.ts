@@ -68,6 +68,22 @@ export function isAssetSessionOpen(
 }
 
 /**
+ * Whether brokers typically publish Level-2 / tape for this venue right now.
+ * US: regular only (pre/post/overnight quotes may exist, L2 usually does not).
+ * HK/CN: regular continuous session only.
+ */
+export function expectLiveDepthBook(
+  assetType: AssetType,
+  now = new Date(),
+): boolean {
+  if (assetType === "crypto") return false;
+  if (assetType === "hk" || assetType === "cn") {
+    return isAssetSessionOpen(assetType, now);
+  }
+  return getUsMarketPhase(now) === "regular";
+}
+
+/**
  * US equity clock phase (America/New_York, weekends → closed).
  * Pre 04:00–09:30 · Regular 09:30–16:00 · Post 16:00–20:00 · Overnight 20:00–04:00.
  */

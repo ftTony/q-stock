@@ -68,8 +68,10 @@ import {
   type LastBar,
 } from "@/components/charts/candle-chart-live-tick";
 import { useQuoteChannels } from "@/hooks/use-quote-socket";
+import { useQuoteDisplayClockMode } from "@/hooks/use-quote-display-clock-mode";
 import type { ServerMessage } from "@/lib/market/stream/protocol";
 import { isAssetSessionOpen } from "@/lib/market/session";
+import { resolveChartTimeZone } from "@/lib/quote-display-clock";
 import type { AssetType, CandleResolution, Quote } from "@/lib/types";
 
 export type { DrawingTool, IndicatorFlags, ChartTradeMarker, QuoteHeaderLabels, ChartCorporateMarker };
@@ -237,6 +239,11 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     logoSrcRef,
     tipLabelsRef,
   } = useCandleChartBrand();
+  const clockMode = useQuoteDisplayClockMode();
+  const chartTimeZone = useMemo(
+    () => resolveChartTimeZone(assetType, clockMode),
+    [assetType, clockMode],
+  );
   const quoteHeaderLabelsRef = useRef(quoteHeaderLabels);
   quoteHeaderLabelsRef.current = quoteHeaderLabels;
 
@@ -288,7 +295,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           noDrawingStrip: !showDrawingToolsRef.current,
           corporateDetailFor: (ts) => corporateDetailForRef.current(ts),
         }) as never,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        // Default exchange zone; footer clock toggle flips to local via setTimezone.
+        timezone: resolveChartTimeZone(assetType, clockMode),
         // Locale-aware axis/tooltip dates (e.g. MM/DD/YYYY for English).
         formatter: { formatDate: createChartFormatDate(locale) },
         // Locale-aware price grouping/decimal (e.g. 1.234,56 for German).
@@ -420,9 +428,10 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
 
   useQuoteChannels(liveChannels, onLiveQuote);
 
-  // Locale change: re-apply date + number formatters without remounting.
+  // Locale / display-clock: re-apply timezone + formatters without remounting.
   useEffect(() => {
     if (!ready || !chartRef.current) return;
+    chartRef.current.setTimezone(chartTimeZone);
     chartRef.current.setFormatter?.({
       formatDate: createChartFormatDate(locale),
     });
@@ -430,7 +439,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       sign: chartGroupSign(locale),
       format: createChartThousandsFormat(locale),
     });
-  }, [locale, ready]);
+  }, [locale, chartTimeZone, ready]);
 
   // Period / symbol change: setPeriod reloads via dataLoader (barsRef is current).
   // Also re-fire when bars go from empty → data without remounting the chart.

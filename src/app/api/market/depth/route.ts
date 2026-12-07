@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { fetchDepthBook } from "@/lib/market/book";
 import {
+  isExpectedEmptyBookMessage,
+  isUpstreamConnectMessage,
+} from "@/lib/market/book-empty";
+import {
   ADVANCED_QUOTES_REQUIRED,
   canUseAdvancedQuotes,
 } from "@/lib/market/advanced-quotes";
@@ -22,7 +26,12 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: "symbol required" }, { status: 400 });
       }
       if (assetType === "crypto") {
-        return NextResponse.json({ bids: [], asks: [], unavailable: true });
+        return NextResponse.json({
+          bids: [],
+          asks: [],
+          unavailable: true,
+          reason: "empty_book",
+        });
       }
       if (!canUseAdvancedQuotes()) {
         return NextResponse.json(
@@ -40,12 +49,29 @@ export async function GET(req: Request) {
         return NextResponse.json(book);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        if (isExpectedEmptyBookMessage(msg)) {
+          return NextResponse.json({
+            bids: [],
+            asks: [],
+            unavailable: true,
+            reason: "empty_book",
+          });
+        }
+        if (isUpstreamConnectMessage(msg)) {
+          console.warn("[depth] upstream connect");
+          return NextResponse.json({
+            bids: [],
+            asks: [],
+            unavailable: true,
+            reason: "upstream",
+          });
+        }
         console.warn("[depth]", msg);
         return NextResponse.json({
           bids: [],
           asks: [],
           unavailable: true,
-          detail: msg,
+          reason: "empty_book",
         });
       }
     });
