@@ -26,6 +26,8 @@ import {
 /** Soft cap after merges — keeps 1GB host from growing unbounded in-memory. */
 const MAX_BARS_INTRADAY = 900;
 const MAX_BARS_DAILY = 2200;
+/** Broker failover can exceed the default 12s fetch budget when LB Connect hangs. */
+const CANDLES_FETCH_TIMEOUT_MS = 25_000;
 
 /** Stable empty array: `data ?? []` would allocate a new array every render
  * while loading, invalidating downstream memos that depend on `bars`. */
@@ -153,6 +155,7 @@ export function useSymbolCandlesQuery(
           extendedHours: includeExtendedHours,
           adjust,
         }),
+        { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
       );
       const next = sanitizeCandleSeries(data.bars ?? []);
       const prev = qc.getQueryData<OhlcvBar[]>(key);
@@ -222,6 +225,7 @@ export function useSymbolCandlesQuery(
             extendedHours: includeExtendedHours,
             adjust,
           }),
+          { timeoutMs: CANDLES_FETCH_TIMEOUT_MS },
         );
         const older = data.bars ?? [];
         if (!older.length) {

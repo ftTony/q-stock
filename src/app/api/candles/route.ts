@@ -13,6 +13,7 @@ import {
   filterIntradayBarsByVenue,
   sanitizeCandleSeries,
 } from "@/lib/symbol/candle-integrity";
+import { defaultIntradayFrom } from "@/lib/candles/intraday-window";
 import {
   isIntradayResolution,
   parseAssetType,
@@ -24,13 +25,6 @@ function parseUnix(value: string | null): number | null {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return null;
   return Math.floor(n);
-}
-
-function defaultIntradayFrom(resolution: CandleResolution, to: number): number {
-  // Cap windows for 1GB host — prefer recent session over deep history.
-  if (resolution === "T") return to - 1 * 24 * 3600;
-  if (resolution === "1") return to - 2 * 24 * 3600;
-  return to - 5 * 24 * 3600; // 5m
 }
 
 export async function GET(req: Request) {

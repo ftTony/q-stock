@@ -1,3 +1,4 @@
+import { withTimeout } from "@/lib/async/with-timeout";
 import { prisma } from "@/lib/db";
 import { encryptJson } from "@/lib/crypto/secret-box";
 import {
@@ -15,6 +16,11 @@ import {
   type LongbridgeCreds,
 } from "@/lib/market/creds-types";
 import {
+  isLongbridgeCircuitOpen,
+  shouldTripLongbridgeCircuit,
+  tripLongbridgeCircuit,
+} from "@/lib/market/providers/longbridge-circuit";
+import {
   expiresAtFromExpiresIn,
   getLongbridgeHttpUrl,
   getLongbridgeOAuthClientId,
@@ -26,6 +32,23 @@ import {
 import { toLongbridgeSymbol, normalizeSymbol } from "@/lib/market/symbols";
 import { MarketDataError } from "@/lib/market/types";
 import type { AssetType, OhlcvBar, PriceAdjust } from "@/lib/types";
+
+/** Cap hung `QuoteContext.new` / socket token Connect so the create gate releases. */
+const LB_CTX_CREATE_MS = 4_000;
+
+function noteLongbridgeFailure(err: unknown): void {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (shouldTripLongbridgeCircuit(msg)) tripLongbridgeCircuit();
+}
+
+function assertLongbridgeCircuitClosed(): void {
+  if (isLongbridgeCircuitOpen()) {
+    throw new MarketDataError(
+      "Longbridge circuit open (recent Connect/timeout)",
+      "longbridge",
+    );
+  }
+}
 
 export type LbModule = typeof import("longbridge");
 
@@ -320,6 +343,7 @@ function syncLongbridgeHostEnv() {
 }
 
 export async function getQuoteCtx(): Promise<QuoteCtx> {
+  assertLongbridgeCircuitClosed();
   // Process-wide singleton — do not key by per-user BYOK fingerprint.
   const creds = quoteSingletonCreds();
   const key = ctxCacheKey(creds);
@@ -328,15 +352,24 @@ export async function getQuoteCtx(): Promise<QuoteCtx> {
   if (hit) return hit;
 
   return withGlobalCtxCreate(async () => {
+    assertLongbridgeCircuitClosed();
     dropStaleLbMaps(key);
     const again = G.quote.get(key);
     if (again) return again;
     try {
       const lb = await loadLb();
-      const ctx = lb.QuoteContext.new(await makeLongbridgeConfig(lb, creds));
+      const ctx = await withTimeout(
+        (async () => {
+          const config = await makeLongbridgeConfig(lb, creds);
+          return lb.QuoteContext.new(config);
+        })(),
+        LB_CTX_CREATE_MS,
+        `Longbridge QuoteContext timeout after ${LB_CTX_CREATE_MS}ms`,
+      );
       G.quote.set(key, ctx);
       return ctx;
     } catch (err) {
+      noteLongbridgeFailure(err);
       // Orphaned port from a prior crash — brief wait then one retry.
       const msg = err instanceof Error ? err.message : String(err);
       if (/address already in use|failed to bind callback server/i.test(msg)) {
@@ -347,10 +380,18 @@ export async function getQuoteCtx(): Promise<QuoteCtx> {
         }
         try {
           const lb = await loadLb();
-          const ctx = lb.QuoteContext.new(await makeLongbridgeConfig(lb, creds));
+          const ctx = await withTimeout(
+            (async () => {
+              const config = await makeLongbridgeConfig(lb, creds);
+              return lb.QuoteContext.new(config);
+            })(),
+            LB_CTX_CREATE_MS,
+            `Longbridge QuoteContext timeout after ${LB_CTX_CREATE_MS}ms`,
+          );
           G.quote.set(key, ctx);
           return ctx;
         } catch (err2) {
+          noteLongbridgeFailure(err2);
           mapConnError(err2);
         }
       }
@@ -512,6 +553,12 @@ function lbTradeSessionCode(session: LbTradeSession): number {
   return session === "all" ? 100 : 0;
 }
 
+/**
+ * Cap Longbridge candle attempts so a hung `socket/token` Connect does not
+ * burn the whole client 12s budget before Futu/Finnhub failover.
+ */
+const LB_CANDLE_ATTEMPT_MS = 5_000;
+
 export async function fetchLbHistoryBars(
   symbol: string,
   assetType: AssetType,
@@ -524,6 +571,40 @@ export async function fetchLbHistoryBars(
   if (assetType === "crypto") {
     throw new MarketDataError("Longbridge crypto candles unsupported", "longbridge");
   }
+  assertLongbridgeCircuitClosed();
+  try {
+    return await withTimeout(
+      fetchLbHistoryBarsUnbounded(
+        symbol,
+        assetType,
+        from,
+        to,
+        period,
+        tradeSession,
+        adjust,
+      ),
+      LB_CANDLE_ATTEMPT_MS,
+      `Longbridge candles timeout after ${LB_CANDLE_ATTEMPT_MS}ms`,
+    );
+  } catch (err) {
+    noteLongbridgeFailure(err);
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/timeout/i.test(msg)) {
+      throw new MarketDataError(msg, "longbridge");
+    }
+    throw err;
+  }
+}
+
+async function fetchLbHistoryBarsUnbounded(
+  symbol: string,
+  assetType: AssetType,
+  from: number,
+  to: number,
+  period: number,
+  tradeSession: LbTradeSession,
+  adjust: PriceAdjust,
+): Promise<OhlcvBar[]> {
   const normalized = normalizeSymbol(symbol, assetType);
   const lbSym = toLongbridgeSymbol(normalized, assetType);
   const lb = await loadLb();
