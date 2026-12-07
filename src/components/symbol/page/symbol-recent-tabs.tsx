@@ -102,10 +102,10 @@ function RecentTabLink({
       aria-selected={active}
       title={recentTabHoverTitle(item, companyName, quote, locale)}
       onClick={() => onNavigate(item)}
-      className={`inline-flex max-w-[10.5rem] items-center gap-1.5 px-2.5 text-[12px] leading-none tracking-[-0.12px] no-underline ${
+      className={`inline-flex max-w-[10.5rem] items-center gap-1.5 px-2.5 text-[12px] font-medium leading-none tracking-[-0.12px] no-underline ${
         active
-          ? "font-semibold text-[var(--foreground)]"
-          : "font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
+          ? "text-[var(--foreground)]"
+          : "text-[var(--muted)] hover:text-[var(--foreground)]"
       }`}
     >
       <SymbolLogoMark
@@ -186,12 +186,16 @@ export function SymbolRecentTabs({
     updateScrollEdges();
     const onScroll = () => updateScrollEdges();
     el.addEventListener("scroll", onScroll, { passive: true });
-    // Creds prompt / topbar width changes must re-reveal the current tab so
-    // it is not left half-clipped in the narrower strip.
+    // Only re-reveal when the strip's *viewport* width changes (creds prompt
+    // halves the lane). Ignore scrollWidth-only noise from paints / data load.
+    let lastClientWidth = el.clientWidth;
     const ro =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => {
             updateScrollEdges();
+            const next = el.clientWidth;
+            if (Math.abs(next - lastClientWidth) < 1) return;
+            lastClientWidth = next;
             revealActiveTab("auto");
           })
         : null;
@@ -203,10 +207,11 @@ export function SymbolRecentTabs({
   }, [items.length, updateScrollEdges, revealActiveTab]);
 
   useEffect(() => {
-    // Two rAFs: wait for layout after soft-nav / prompt half-width settles.
+    // Instant align after soft-nav — smooth scroll on active change reads as
+    // a topbar "shake" once quote/layout data settles a frame later.
     let raf2 = 0;
     const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => revealActiveTab("smooth"));
+      raf2 = requestAnimationFrame(() => revealActiveTab("auto"));
     });
     return () => {
       cancelAnimationFrame(raf1);
