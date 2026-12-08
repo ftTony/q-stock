@@ -1,0 +1,139 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useRef, useState, type RefObject } from "react";
+import type { LiveDrawingToolId } from "@/components/charts/chart-drawing-live";
+import type {
+  AnnotationEditSession,
+  DrawingChromeHandlers,
+  DrawingSelection,
+  DrawingStylePatch,
+  UserDrawingChart,
+} from "@/components/charts/chart-user-drawing";
+
+type ElRef = RefObject<HTMLElement | null>;
+
+const ChartDrawingStyleBar = dynamic(
+  () =>
+    import("@/components/charts/chart-drawing-style-bar").then((m) => ({
+      default: m.ChartDrawingStyleBar,
+    })),
+  { ssr: false },
+);
+
+const ChartAnnotationTextEditor = dynamic(
+  () =>
+    import("@/components/charts/chart-annotation-text-editor").then((m) => ({
+      default: m.ChartAnnotationTextEditor,
+    })),
+  { ssr: false },
+);
+
+async function drawingApi() {
+  return import("@/components/charts/chart-user-drawing");
+}
+
+/** Selection style bar + annotation text editor for user drawings. */
+export function useChartDrawingChrome(
+  chartRef: RefObject<UserDrawingChart | null | undefined>,
+  containerRef: ElRef,
+) {
+  const [selection, setSelection] = useState<DrawingSelection | null>(null);
+  const [annotate, setAnnotate] = useState<AnnotationEditSession | null>(null);
+
+  const handlersRef = useRef<DrawingChromeHandlers>({
+    onSelect: () => {},
+    onAnnotateEdit: () => {},
+  });
+  handlersRef.current = {
+    onSelect: (sel) => {
+      setSelection(sel);
+      if (sel) {
+        setAnnotate((cur) => (cur && cur.id !== sel.id ? null : cur));
+      }
+    },
+    onAnnotateEdit: (edit) => setAnnotate(edit),
+  };
+
+  const startUserDrawing = useCallback(
+    (tool: LiveDrawingToolId) => {
+      const chart = chartRef.current;
+      if (!chart) return;
+      void drawingApi().then(({ createUserDrawingOverlay }) => {
+        if (chartRef.current !== chart) return;
+        createUserDrawingOverlay(chart, tool, containerRef.current, {
+          onSelect: (sel) => handlersRef.current.onSelect(sel),
+          onAnnotateEdit: (edit) => handlersRef.current.onAnnotateEdit(edit),
+        });
+      });
+    },
+    [chartRef, containerRef],
+  );
+
+  const clearChrome = useCallback(() => {
+    setSelection(null);
+    setAnnotate(null);
+  }, []);
+
+  const onStyleChange = useCallback(
+    (patch: DrawingStylePatch) => {
+      const chart = chartRef.current;
+      const cur = selection;
+      if (!chart || !cur) return;
+      void drawingApi().then(({ applyDrawingStyles }) => {
+        if (chartRef.current !== chart) return;
+        setSelection(applyDrawingStyles(chart, cur, patch));
+      });
+    },
+    [chartRef, selection],
+  );
+
+  const onDelete = useCallback(() => {
+    const chart = chartRef.current;
+    const id = selection?.id;
+    if (!chart || !id) return;
+    void drawingApi().then(({ removeUserDrawing }) => {
+      if (chartRef.current !== chart) return;
+      removeUserDrawing(chart, id);
+      clearChrome();
+    });
+  }, [chartRef, selection, clearChrome]);
+
+  const onAnnotateCommit = useCallback(
+    (text: string) => {
+      const chart = chartRef.current;
+      const id = annotate?.id;
+      if (!chart || !id) {
+        setAnnotate(null);
+        return;
+      }
+      void drawingApi().then(({ applyAnnotationText }) => {
+        if (chartRef.current !== chart) return;
+        applyAnnotationText(chart, id, text);
+        setAnnotate(null);
+      });
+    },
+    [chartRef, annotate],
+  );
+
+  const chrome = (
+    <>
+      {selection ? (
+        <ChartDrawingStyleBar
+          selection={selection}
+          onChange={onStyleChange}
+          onDelete={onDelete}
+        />
+      ) : null}
+      {annotate ? (
+        <ChartAnnotationTextEditor
+          session={annotate}
+          onCommit={onAnnotateCommit}
+          onCancel={() => setAnnotate(null)}
+        />
+      ) : null}
+    </>
+  );
+
+  return { startUserDrawing, clearChrome, chrome };
+}

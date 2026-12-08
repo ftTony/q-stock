@@ -122,7 +122,10 @@ export function SymbolLayoutSettingsModal({
       return;
     }
     if (tab === "chart") {
-      writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
+      writeChartUiSettings({
+        ...DEFAULT_CHART_UI_SETTINGS,
+        indicators: { ...DEFAULT_CHART_UI_SETTINGS.indicators },
+      });
       setChartRevision((n) => n + 1);
       queueMicrotask(() => notifyChartSettingsChanged());
       return;

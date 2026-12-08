@@ -1,3 +1,7 @@
+import {
+  INDICATOR_CATALOG,
+  type IndicatorCatalogEntry,
+} from "@/components/charts/chart-indicator-catalog";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 
 type ChartLike = {
@@ -8,7 +12,34 @@ type ChartLike = {
   removeIndicator: (filter: { id: string }) => void;
 };
 
-/** Create / remove overlay indicators to match toolbar flags. */
+function createFromCatalog(
+  chart: ChartLike,
+  entry: IndicatorCatalogEntry,
+): string | null {
+  if (entry.pane === "candle") {
+    return chart.createIndicator(
+      {
+        name: entry.engineName,
+        calcParams: entry.calcParams,
+        paneId: "candle_pane",
+      },
+      true,
+    );
+  }
+  if (entry.calcParams) {
+    return chart.createIndicator({
+      name: entry.engineName,
+      calcParams: entry.calcParams,
+    });
+  }
+  return chart.createIndicator(entry.engineName);
+}
+
+function flagOn(flags: IndicatorFlags, id: string): boolean {
+  return Boolean((flags as Record<string, boolean | undefined>)[id]);
+}
+
+/** Create / remove overlay indicators to match toolbar flags + catalog. */
 export function syncCandleIndicators(
   chart: ChartLike,
   flags: IndicatorFlags,
@@ -24,39 +55,16 @@ export function syncCandleIndicators(
     ids[key] = null;
   };
 
-  if (flags.ma) {
-    ensure("ma", () =>
-      chart.createIndicator(
-        { name: "MA", calcParams: [7, 25, 99], paneId: "candle_pane" },
-        true,
-      ),
-    );
-  } else remove("ma");
-
-  if (flags.ema) {
-    ensure("ema", () =>
-      chart.createIndicator(
-        { name: "EMA", calcParams: [12, 26], paneId: "candle_pane" },
-        true,
-      ),
-    );
-  } else remove("ema");
-
-  if (flags.boll) {
-    ensure("boll", () =>
-      chart.createIndicator({ name: "BOLL", paneId: "candle_pane" }, true),
-    );
-  } else remove("boll");
-
-  if (flags.rsi) {
-    ensure("rsi", () => chart.createIndicator("RSI"));
-  } else remove("rsi");
-
-  if (flags.macd) {
-    ensure("macd", () => chart.createIndicator("MACD"));
-  } else remove("macd");
-
-  if (!ids.vol) {
-    ids.vol = chart.createIndicator("VOL");
+  for (const entry of INDICATOR_CATALOG) {
+    if (entry.comingSoon) continue;
+    if (entry.alwaysOn) {
+      ensure(entry.id, () => createFromCatalog(chart, entry));
+      continue;
+    }
+    if (flagOn(flags, entry.id)) {
+      ensure(entry.id, () => createFromCatalog(chart, entry));
+    } else {
+      remove(entry.id);
+    }
   }
 }

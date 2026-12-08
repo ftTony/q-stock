@@ -1,1 +1,4 @@
-npx lint-staged
+# Avoid `npx` on Windows/nvm — npx.ps1 can fail with
+# "Could not determine Node.js install directory" when Cursor git hooks
+# run with a partial PATH. Husky already prepends node_modules/.bin.
+lint-staged

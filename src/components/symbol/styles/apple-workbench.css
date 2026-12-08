@@ -290,17 +290,7 @@ html.aw-rail-resizing {
   border-bottom: 1px solid var(--aw-hairline, var(--border));
 }
 
-.aw-workbench-topbar {
-  /* Hairline via background so full-height active tabs cover it (no -mb clip). */
-  border-bottom: none;
-  background-image: linear-gradient(
-    var(--aw-hairline, var(--border)),
-    var(--aw-hairline, var(--border))
-  );
-  background-size: 100% 1px;
-  background-position: left bottom;
-  background-repeat: no-repeat;
-}
+/* .aw-workbench-topbar bottom hairline: compose `.wb-edge-b` in JSX. */
 
 /* Desktop: shell ::after paints the shared hairline (see globals.css). */
 @media (min-width: 1024px) {

@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { SymbolChartSection } from "@/components/symbol/page/symbol-page-dynamics";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import { canEnableIndicator } from "@/components/charts/chart-indicator-catalog";
 import type { ChartPriceAdjust } from "@/components/charts/candle-chart-settings";
 import type {
   AssetType,
@@ -78,7 +79,18 @@ export function SymbolPageChartSlot({
 }: Props) {
   const onFlagToggle = useCallback(
     (key: keyof IndicatorFlags) => {
-      onFlagsChange((f) => ({ ...f, [key]: !f[key] }));
+      onFlagsChange((f) => {
+        const turningOn = !f[key];
+        if (turningOn) {
+          const enabled = new Set(
+            (Object.keys(f) as (keyof IndicatorFlags)[])
+              .filter((k) => f[k])
+              .map(String),
+          );
+          if (!canEnableIndicator(enabled, String(key))) return f;
+        }
+        return { ...f, [key]: !f[key] };
+      });
     },
     [onFlagsChange],
   );

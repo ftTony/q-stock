@@ -183,7 +183,7 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   ) : null;
 
   return (
-    <div className="aw-quote-bar flex max-w-full flex-col overflow-hidden border-b border-[var(--aw-hairline,var(--border))] bg-[var(--aw-canvas)] lg:flex-row lg:items-stretch">
+    <div className="aw-quote-bar wb-edge-b flex max-w-full flex-col overflow-hidden bg-[var(--aw-canvas)] lg:flex-row lg:items-stretch">
       {/*
         H5: back · ticker/price · search · (bound-rule chip) · trade.
         Unbound plan lives only in under-chart segment.

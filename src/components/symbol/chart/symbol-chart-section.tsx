@@ -120,7 +120,6 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   onFlagToggle,
   loadingChart,
   loadingLabel,
-  candlesError = false,
   candlesErrorKind = null,
   onRetryCandles,
   bars,
@@ -364,7 +363,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           setSoonToast(tCommon("watchAdded"));
         }}
       />
-      <div className="aw-chart-toolbar relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 border-b border-[var(--border)] bg-[var(--surface)] px-2">
+      <div className="aw-chart-toolbar wb-edge-b relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 bg-[var(--surface)] px-2">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {periods.map((key) => (
             <button
@@ -489,6 +488,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             onLoadMore={onLoadMore}
             loadingMore={loadingMore}
             hasMore={hasMore}
+            onHistoryGap={onHistoryGap}
             tradeMarkers={
               chartSettings.showTradeMarkers ? tradeMarkers : []
             }

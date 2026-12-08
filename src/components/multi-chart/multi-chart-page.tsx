@@ -14,6 +14,8 @@ const LIGHT_FLAGS: IndicatorFlags = {
   boll: false,
   rsi: false,
   macd: false,
+  kdj: false,
+  sar: false,
 };
 
 function MultiChartPageInner() {

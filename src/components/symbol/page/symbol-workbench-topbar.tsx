@@ -80,7 +80,7 @@ export function SymbolWorkbenchTopbar({
 
   return (
     <>
-      <div className="aw-workbench-topbar box-border hidden h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-stretch gap-2 overflow-hidden bg-[var(--aw-canvas)] px-2 lg:flex">
+      <div className="aw-workbench-topbar wb-edge-b box-border hidden h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-stretch gap-2 overflow-hidden bg-[var(--aw-canvas)] px-2 lg:flex">
         {showWatchlistExpand && onExpandWatchlist ? (
           <div className="flex shrink-0 items-center gap-1.5 self-center pr-0.5">
             <button

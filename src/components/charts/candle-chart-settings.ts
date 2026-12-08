@@ -15,6 +15,20 @@ export type ChartCandleType =
 
 export type ChartPriceAdjust = "none" | "forward" | "backward";
 
+export type ChartCrosshairStyle = "solid" | "dashed";
+
+/** Price axis value mapping — klinecharts yAxis `name`. */
+export type ChartYAxisScale = "normal" | "percentage";
+
+/** Per-side scale: absolute, %, or hidden. */
+export type ChartYAxisSideScale = ChartYAxisScale | "off";
+
+/** @deprecated Kept for localStorage migration only. */
+export type ChartYAxisSide = "right" | "left" | "both";
+
+/** Empty string = follow theme token at paint time. */
+export type ChartThemeColor = string;
+
 export type ChartUiSettings = {
   /** Show paper buy/sell markers on the candle pane. */
   showTradeMarkers: boolean;
@@ -42,6 +56,27 @@ export type ChartUiSettings = {
    * (intraday timeline → area, else candle).
    */
   chartType?: ChartCandleType;
+
+  /** Flip the price axis (high at bottom). */
+  yAxisReverse: boolean;
+  /** Left price axis scale (off = hidden). */
+  yAxisLeftScale: ChartYAxisSideScale;
+  /** Right price axis scale (off = hidden). At least one side stays on. */
+  yAxisRightScale: ChartYAxisSideScale;
+  /** Horizontal last-price mark line. */
+  showLastPriceLine: boolean;
+  /** Last-price badge on the Y axis. */
+  showLastPriceLabel: boolean;
+  /** Y-axis tick labels. */
+  showYAxisTickLabels: boolean;
+  /** Y-axis spine color; "" = theme border. */
+  yAxisBorderColor: ChartThemeColor;
+  /** Crosshair stroke; "" = theme muted. */
+  crosshairColor: ChartThemeColor;
+  crosshairSize: number;
+  crosshairStyle: ChartCrosshairStyle;
+  /** Indicator last-value marks on the Y axis. */
+  showIndicatorLastValue: boolean;
 };
 
 export const DEFAULT_INDICATOR_FLAGS: IndicatorFlags = {
@@ -50,6 +85,8 @@ export const DEFAULT_INDICATOR_FLAGS: IndicatorFlags = {
   boll: false,
   rsi: false,
   macd: false,
+  kdj: false,
+  sar: false,
 };
 
 export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
@@ -59,6 +96,17 @@ export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   showCorporateEvents: true,
   showDrawingTools: false,
   indicators: { ...DEFAULT_INDICATOR_FLAGS },
+  yAxisReverse: false,
+  yAxisLeftScale: "off",
+  yAxisRightScale: "normal",
+  showLastPriceLine: true,
+  showLastPriceLabel: true,
+  showYAxisTickLabels: true,
+  yAxisBorderColor: "",
+  crosshairColor: "",
+  crosshairSize: 1,
+  crosshairStyle: "solid",
+  showIndicatorLastValue: true,
 };
 
 const DEFAULTS = DEFAULT_CHART_UI_SETTINGS;
@@ -72,6 +120,8 @@ const CHART_TYPES = new Set<ChartCandleType>([
   "heikin",
   "area",
 ]);
+
+const CROSSHAIR_SIZES = new Set([1, 2, 3, 4]);
 
 export function isChartCandleType(v: unknown): v is ChartCandleType {
   return typeof v === "string" && CHART_TYPES.has(v as ChartCandleType);
@@ -88,7 +138,66 @@ function parseIndicators(raw: unknown): IndicatorFlags {
     boll: typeof o.boll === "boolean" ? o.boll : DEFAULT_INDICATOR_FLAGS.boll,
     rsi: typeof o.rsi === "boolean" ? o.rsi : DEFAULT_INDICATOR_FLAGS.rsi,
     macd: typeof o.macd === "boolean" ? o.macd : DEFAULT_INDICATOR_FLAGS.macd,
+    kdj: typeof o.kdj === "boolean" ? o.kdj : DEFAULT_INDICATOR_FLAGS.kdj,
+    sar: typeof o.sar === "boolean" ? o.sar : DEFAULT_INDICATOR_FLAGS.sar,
   };
+}
+
+function parseBool(v: unknown, fallback: boolean): boolean {
+  return typeof v === "boolean" ? v : fallback;
+}
+
+function parseColor(v: unknown, fallback: string): string {
+  return typeof v === "string" ? v : fallback;
+}
+
+function parseCrosshairStyle(v: unknown): ChartCrosshairStyle {
+  return v === "dashed" ? "dashed" : "solid";
+}
+
+function parseYAxisScale(v: unknown): ChartYAxisScale {
+  return v === "percentage" ? "percentage" : "normal";
+}
+
+function parseYAxisSide(v: unknown): ChartYAxisSide {
+  if (v === "left" || v === "both") return v;
+  return "right";
+}
+
+function parseSideScale(v: unknown): ChartYAxisSideScale | null {
+  if (v === "off" || v === "normal" || v === "percentage") return v;
+  return null;
+}
+
+/** Prefer new per-side keys; fall back to legacy yAxisScale + yAxisSide. */
+export function resolveYAxisSideScales(
+  parsed: Partial<ChartUiSettings> & Record<string, unknown>,
+): { yAxisLeftScale: ChartYAxisSideScale; yAxisRightScale: ChartYAxisSideScale } {
+  const hasNew =
+    parseSideScale(parsed.yAxisLeftScale) != null ||
+    parseSideScale(parsed.yAxisRightScale) != null;
+  if (hasNew) {
+    const left = parseSideScale(parsed.yAxisLeftScale) ?? DEFAULTS.yAxisLeftScale;
+    let right =
+      parseSideScale(parsed.yAxisRightScale) ?? DEFAULTS.yAxisRightScale;
+    if (left === "off" && right === "off") right = "normal";
+    return { yAxisLeftScale: left, yAxisRightScale: right };
+  }
+  const scale = parseYAxisScale(parsed.yAxisScale);
+  const side = parseYAxisSide(parsed.yAxisSide);
+  if (side === "left") {
+    return { yAxisLeftScale: scale, yAxisRightScale: "off" };
+  }
+  if (side === "both") {
+    return { yAxisLeftScale: scale, yAxisRightScale: scale };
+  }
+  return { yAxisLeftScale: "off", yAxisRightScale: scale };
+}
+
+function parseCrosshairSize(v: unknown): number {
+  return typeof v === "number" && CROSSHAIR_SIZES.has(v)
+    ? v
+    : DEFAULTS.crosshairSize;
 }
 
 /** Effective type for KLine styles. */
@@ -100,42 +209,89 @@ export function resolveCandleType(
   return resolution === "T" ? "area" : "candle";
 }
 
+/** Axis / crosshair slice used by buildChartStyles. */
+export function axisChromeFromSettings(settings: ChartUiSettings) {
+  return {
+    yAxisReverse: settings.yAxisReverse,
+    yAxisLeftScale: settings.yAxisLeftScale,
+    yAxisRightScale: settings.yAxisRightScale,
+    showLastPriceLine: settings.showLastPriceLine,
+    showLastPriceLabel: settings.showLastPriceLabel,
+    showYAxisTickLabels: settings.showYAxisTickLabels,
+    yAxisBorderColor: settings.yAxisBorderColor,
+    crosshairColor: settings.crosshairColor,
+    crosshairSize: settings.crosshairSize,
+    crosshairStyle: settings.crosshairStyle,
+    showIndicatorLastValue: settings.showIndicatorLastValue,
+  };
+}
+
 export function readChartUiSettings(): ChartUiSettings {
-  if (typeof window === "undefined") return { ...DEFAULTS };
+  if (typeof window === "undefined") return { ...DEFAULTS, indicators: { ...DEFAULTS.indicators } };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULTS };
+    if (!raw) {
+      return { ...DEFAULTS, indicators: { ...DEFAULTS.indicators } };
+    }
     const parsed = JSON.parse(raw) as Partial<ChartUiSettings>;
     return {
-      showTradeMarkers:
-        typeof parsed.showTradeMarkers === "boolean"
-          ? parsed.showTradeMarkers
-          : DEFAULTS.showTradeMarkers,
-      includeExtendedHours:
-        typeof parsed.includeExtendedHours === "boolean"
-          ? parsed.includeExtendedHours
-          : DEFAULTS.includeExtendedHours,
+      showTradeMarkers: parseBool(
+        parsed.showTradeMarkers,
+        DEFAULTS.showTradeMarkers,
+      ),
+      includeExtendedHours: parseBool(
+        parsed.includeExtendedHours,
+        DEFAULTS.includeExtendedHours,
+      ),
       priceAdjust:
         parsed.priceAdjust === "none" ||
         parsed.priceAdjust === "forward" ||
         parsed.priceAdjust === "backward"
           ? parsed.priceAdjust
           : DEFAULTS.priceAdjust,
-      showCorporateEvents:
-        typeof parsed.showCorporateEvents === "boolean"
-          ? parsed.showCorporateEvents
-          : DEFAULTS.showCorporateEvents,
-      showDrawingTools:
-        typeof parsed.showDrawingTools === "boolean"
-          ? parsed.showDrawingTools
-          : DEFAULTS.showDrawingTools,
+      showCorporateEvents: parseBool(
+        parsed.showCorporateEvents,
+        DEFAULTS.showCorporateEvents,
+      ),
+      showDrawingTools: parseBool(
+        parsed.showDrawingTools,
+        DEFAULTS.showDrawingTools,
+      ),
       indicators: parseIndicators(parsed.indicators),
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType
         : undefined,
+      yAxisReverse: parseBool(parsed.yAxisReverse, DEFAULTS.yAxisReverse),
+      ...resolveYAxisSideScales(parsed as Partial<ChartUiSettings> & Record<string, unknown>),
+      showLastPriceLine: parseBool(
+        parsed.showLastPriceLine,
+        DEFAULTS.showLastPriceLine,
+      ),
+      showLastPriceLabel: parseBool(
+        parsed.showLastPriceLabel,
+        DEFAULTS.showLastPriceLabel,
+      ),
+      showYAxisTickLabels: parseBool(
+        parsed.showYAxisTickLabels,
+        DEFAULTS.showYAxisTickLabels,
+      ),
+      yAxisBorderColor: parseColor(
+        parsed.yAxisBorderColor,
+        DEFAULTS.yAxisBorderColor,
+      ),
+      crosshairColor: parseColor(
+        parsed.crosshairColor,
+        DEFAULTS.crosshairColor,
+      ),
+      crosshairSize: parseCrosshairSize(parsed.crosshairSize),
+      crosshairStyle: parseCrosshairStyle(parsed.crosshairStyle),
+      showIndicatorLastValue: parseBool(
+        parsed.showIndicatorLastValue,
+        DEFAULTS.showIndicatorLastValue,
+      ),
     };
   } catch {
-    return { ...DEFAULTS };
+    return { ...DEFAULTS, indicators: { ...DEFAULTS.indicators } };
   }
 }
 
