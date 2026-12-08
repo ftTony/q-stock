@@ -60,21 +60,15 @@ function useRecentSymbols(): RecentSymbol[] {
   );
 }
 
-function displayLabel(item: RecentSymbol): string {
-  return item.label?.trim() || item.symbol;
-}
-
 function RecentTabLink({
   item,
   active,
-  label,
   onNavigate,
   onWarm,
   quote,
 }: {
   item: RecentSymbol;
   active: boolean;
-  label: string;
   onNavigate: (item: RecentSymbol) => void;
   onWarm: (item: RecentSymbol) => void;
   quote?: { price: number; percentChange: number } | null;
@@ -98,6 +92,8 @@ function RecentTabLink({
     liveForLocale || undefined,
     locale,
   );
+  // Custom rename wins; otherwise show company name (00700 → 腾讯控股).
+  const tabLabel = item.label?.trim() || companyName;
 
   return (
     <Link
@@ -123,7 +119,7 @@ function RecentTabLink({
         assetType={item.assetType}
         size={16}
       />
-      <span className="truncate">{label}</span>
+      <span className="truncate">{tabLabel}</span>
     </Link>
   );
 }
@@ -382,7 +378,6 @@ export function SymbolRecentTabs({
             const key = recentIdentityKey(item);
             const active = key === activeKey;
             const renaming = renamingKey === key;
-            const label = displayLabel(item);
             return (
               <div
                 key={key}
@@ -405,7 +400,6 @@ export function SymbolRecentTabs({
                   <RecentTabLink
                     item={item}
                     active={active}
-                    label={label}
                     onNavigate={onNavigate}
                     onWarm={onWarm}
                     quote={tabQuotes.get(key) ?? null}
