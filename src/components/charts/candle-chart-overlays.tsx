@@ -41,6 +41,10 @@ type Props = {
   showFloatingChrome?: boolean;
   /** When false, hide left drawing strip (multi-chart / read-only). */
   showDrawingTools?: boolean;
+  magnet: boolean;
+  continuous: boolean;
+  onMagnetChange: (next: boolean) => void;
+  onContinuousChange: (next: boolean) => void;
 };
 
 /** Drawing strip, indicator pills, fullscreen — responsive for small screens. */
@@ -57,6 +61,10 @@ export function CandleChartOverlays({
   loadingMore,
   showFloatingChrome = true,
   showDrawingTools = true,
+  magnet,
+  continuous,
+  onMagnetChange,
+  onContinuousChange,
 }: Props) {
   const t = useTranslations("symbol");
 
@@ -68,6 +76,10 @@ export function CandleChartOverlays({
           drawingTool={drawingTool}
           onStartDrawing={onStartDrawing}
           onClearDrawings={onClearDrawings}
+          magnet={magnet}
+          continuous={continuous}
+          onMagnetChange={onMagnetChange}
+          onContinuousChange={onContinuousChange}
         />
       ) : null}
 

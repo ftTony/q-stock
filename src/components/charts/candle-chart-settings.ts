@@ -49,6 +49,10 @@ export type ChartUiSettings = {
    * chart settings when needed.
    */
   showDrawingTools: boolean;
+  /** Snap drawing points to nearby OHLC (weak magnet). */
+  drawingMagnet: boolean;
+  /** After finishing a stroke, start another of the same tool. */
+  drawingContinuous: boolean;
   /** Overlay / sub-pane indicators. */
   indicators: IndicatorFlags;
   /**
@@ -90,6 +94,8 @@ export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   priceAdjust: "forward",
   showCorporateEvents: true,
   showDrawingTools: false,
+  drawingMagnet: false,
+  drawingContinuous: false,
   indicators: { ...DEFAULT_INDICATOR_FLAGS },
   yAxisReverse: false,
   yAxisLeftScale: "off",
@@ -247,6 +253,11 @@ export function readChartUiSettings(): ChartUiSettings {
       showDrawingTools: parseBool(
         parsed.showDrawingTools,
         DEFAULTS.showDrawingTools,
+      ),
+      drawingMagnet: parseBool(parsed.drawingMagnet, DEFAULTS.drawingMagnet),
+      drawingContinuous: parseBool(
+        parsed.drawingContinuous,
+        DEFAULTS.drawingContinuous,
       ),
       indicators: parseIndicators(parsed.indicators),
       chartType: isChartCandleType(parsed.chartType)

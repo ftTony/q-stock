@@ -345,15 +345,6 @@ export const SymbolChartSection = memo(function SymbolChartSection({
         watchBusy={watchBusy}
         onToggleWatchlist={onToggleWatchlist}
         onOpenTrade={canTrade ? onCtxOpenTrade : undefined}
-        drawingToolsOpen={chartSettings.showDrawingTools}
-        onToggleDrawing={() => {
-          const cur = readChartUiSettings();
-          onChartSettingsChange({
-            ...cur,
-            showDrawingTools: !cur.showDrawingTools,
-          });
-          queueMicrotask(() => notifyChartSettingsChanged());
-        }}
         onClearDrawings={() => chartRef.current?.clearDrawings()}
         onClearIndicators={onClearIndicators}
         onOpenSettings={() => {

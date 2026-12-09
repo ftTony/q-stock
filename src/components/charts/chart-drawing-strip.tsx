@@ -16,6 +16,7 @@ import {
   type DrawingStripGroup,
   type DrawingStripGroupId,
 } from "@/components/charts/chart-drawing-groups";
+import { ChartDrawingModeToggles } from "@/components/charts/chart-drawing-mode-toggles";
 import {
   DrawingToolIcon,
   type DrawingTool,
@@ -26,10 +27,14 @@ type Props = {
   onStartDrawing: (tool: DrawingTool) => void;
   onClearDrawings: () => void;
   onAfterPointerOrClear?: () => void;
+  magnet: boolean;
+  continuous: boolean;
+  onMagnetChange: (next: boolean) => void;
+  onContinuousChange: (next: boolean) => void;
 };
 
 function toolBtnClass(active: boolean) {
-  return `flex h-8 w-8 items-center justify-center rounded-md border ${
+  return `flex h-8 w-8 items-center justify-center rounded-none border ${
     active
       ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
       : "border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
@@ -152,6 +157,10 @@ export function ChartDrawingStrip({
   onStartDrawing,
   onClearDrawings,
   onAfterPointerOrClear,
+  magnet,
+  continuous,
+  onMagnetChange,
+  onContinuousChange,
 }: Props) {
   const t = useTranslations("symbol");
   const [openGroup, setOpenGroup] = useState<DrawingStripGroupId | null>(null);
@@ -192,7 +201,7 @@ export function ChartDrawingStrip({
   }, [openGroup]);
 
   return (
-    <div className="pointer-events-auto flex max-h-full w-10 flex-col items-center gap-0.5 overflow-y-auto rounded-lg border border-[var(--border)]/80 bg-[var(--panel)]/90 py-1 shadow-sm backdrop-blur-sm qt-scroll sm:w-11">
+    <div className="pointer-events-auto flex max-h-full w-10 flex-col items-center gap-0.5 overflow-y-auto rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)]/95 py-1 qt-scroll sm:w-11">
       <button
         type="button"
         title={t("drawPan")}
@@ -206,6 +215,13 @@ export function ChartDrawingStrip({
       >
         <DrawingToolIcon tool="none" />
       </button>
+
+      <ChartDrawingModeToggles
+        magnet={magnet}
+        continuous={continuous}
+        onMagnetChange={onMagnetChange}
+        onContinuousChange={onContinuousChange}
+      />
 
       {DRAWING_STRIP_GROUPS.map((group) => {
         const inGroup = toolGroup?.id === group.id;
@@ -248,7 +264,7 @@ export function ChartDrawingStrip({
           setOpenGroup(null);
           onAfterPointerOrClear?.();
         }}
-        className="flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
+        className="flex h-8 w-8 items-center justify-center rounded-none border border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
       >
         <DrawingToolIcon tool="clear" />
       </button>

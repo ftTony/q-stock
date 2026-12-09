@@ -17,6 +17,10 @@ type Props = {
   drawingTool: DrawingTool;
   onStartDrawing: (tool: DrawingTool) => void;
   onClearDrawings: () => void;
+  magnet: boolean;
+  continuous: boolean;
+  onMagnetChange: (next: boolean) => void;
+  onContinuousChange: (next: boolean) => void;
 };
 
 /** Left drawing strip + H5 tools toggle. */
@@ -24,6 +28,10 @@ export function CandleChartDrawingTools({
   drawingTool,
   onStartDrawing,
   onClearDrawings,
+  magnet,
+  continuous,
+  onMagnetChange,
+  onContinuousChange,
 }: Props) {
   const t = useTranslations("symbol");
   const [mounted, setMounted] = useState(false);
@@ -45,10 +53,10 @@ export function CandleChartDrawingTools({
           title={t("drawing")}
           aria-label={t("drawing")}
           onClick={() => setMobileToolsOpen((o) => !o)}
-          className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm md:hidden ${
+          className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-none border md:hidden ${
             mobileToolsOpen || drawingTool !== "none"
               ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-              : "border-[var(--border)]/80 bg-[var(--panel)]/90 text-[var(--muted)]"
+              : "border-[var(--aw-hairline,var(--border))] bg-[var(--panel)]/95 text-[var(--muted)]"
           }`}
         >
           <DrawingToolIcon tool="segment" />
@@ -60,6 +68,10 @@ export function CandleChartDrawingTools({
           onStartDrawing={onStartDrawing}
           onClearDrawings={onClearDrawings}
           onAfterPointerOrClear={() => setMobileToolsOpen(false)}
+          magnet={magnet}
+          continuous={continuous}
+          onMagnetChange={onMagnetChange}
+          onContinuousChange={onContinuousChange}
         />
       </div>
     </div>

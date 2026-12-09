@@ -7,6 +7,11 @@ import {
 } from "@/components/charts/candle-chart-settings";
 
 describe("candle-chart-settings axis chrome", () => {
+  it("defaults include drawing magnet / continuous off", () => {
+    expect(DEFAULT_CHART_UI_SETTINGS.drawingMagnet).toBe(false);
+    expect(DEFAULT_CHART_UI_SETTINGS.drawingContinuous).toBe(false);
+  });
+
   it("defaults include axis / crosshair prefs", () => {
     expect(DEFAULT_CHART_UI_SETTINGS.yAxisReverse).toBe(false);
     expect(DEFAULT_CHART_UI_SETTINGS.yAxisLeftScale).toBe("off");
