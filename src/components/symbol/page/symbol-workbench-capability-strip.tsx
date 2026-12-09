@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   notifyChartSettingsChanged,
   subscribeChartSettingsChanged,
-} from "@/components/settings/settings-chart-form";
+} from "@/components/charts/chart-settings-events";
 import {
   readChartUiSettings,
   writeChartUiSettings,

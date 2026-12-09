@@ -322,20 +322,17 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     const el = containerRef.current;
     if (!el) return;
 
-    void import("klinecharts").then(async (KC) => {
+    void Promise.all([
+      import("klinecharts"),
+      import("@/components/charts/chart-custom-indicators"),
+      import("@/components/charts/chart-user-indicator-register"),
+    ]).then(([KC, customInd, userInd]) => {
       if (disposed || !containerRef.current) return;
       kcRef.current = KC;
       ensurePaperFillOverlay(KC.registerOverlay);
       ensureCorporateEventOverlay(KC.registerOverlay);
-      const { ensureCustomIndicators } = await import(
-        "@/components/charts/chart-custom-indicators"
-      );
-      const { ensureUserIndicators } = await import(
-        "@/components/charts/chart-user-indicator-register"
-      );
-      if (disposed || !containerRef.current) return;
-      ensureCustomIndicators(KC.registerIndicator);
-      ensureUserIndicators(KC.registerIndicator);
+      customInd.ensureCustomIndicators(KC.registerIndicator);
+      userInd.ensureUserIndicators(KC.registerIndicator);
       // Shape overlays (rect/arrow) register on first drawing use — see startDrawing.
       const axisChrome = axisChromeFromSettings(chartSettingsRef.current);
       const chart = KC.init(containerRef.current, {

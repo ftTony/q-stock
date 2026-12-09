@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "Masukkan teks",
     "drawStyleBar": "Gaya lukisan",
     "drawStyleColor": "Warna",
+    "drawStyleStroke": "Strok",
+    "drawStyleFill": "Isian",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "Pepejal",
     "drawStyleDashed": "Putus-putus",

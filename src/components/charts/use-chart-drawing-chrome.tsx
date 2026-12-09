@@ -53,9 +53,22 @@ export function useChartDrawingChrome(
   handlersRef.current = {
     onSelect: (sel) => {
       setSelection(sel);
-      if (sel) {
-        setAnnotate((cur) => (cur && cur.id !== sel.id ? null : cur));
+      if (!sel) {
+        // Deselect (e.g. chart click) ends text edit; style-bar clicks must not
+        // deselect — they preventDefault on pointerdown.
+        setAnnotate(null);
+        return;
       }
+      // Keep editor open while dragging / re-selecting the same annotation.
+      setAnnotate((cur) => {
+        if (!cur) return cur;
+        if (cur.id !== sel.id) return null;
+        return {
+          ...cur,
+          top: sel.top - 40,
+          left: sel.left,
+        };
+      });
     },
     onAnnotateEdit: (edit) => setAnnotate(edit),
   };
@@ -89,6 +102,14 @@ export function useChartDrawingChrome(
       void drawingApi().then(({ applyDrawingStyles }) => {
         if (chartRef.current !== chart) return;
         setSelection(applyDrawingStyles(chart, cur, patch));
+        // Text tools: keep typing after color / size chips.
+        window.requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLInputElement>(
+              "[data-annotation-text-editor] input",
+            )
+            ?.focus();
+        });
       });
     },
     [chartRef, selection],
@@ -122,6 +143,17 @@ export function useChartDrawingChrome(
     [chartRef, annotate],
   );
 
+  const onEditText = useCallback(() => {
+    const chart = chartRef.current;
+    const cur = selection;
+    if (!chart || !cur || cur.kind !== "text") return;
+    void drawingApi().then(({ openAnnotationEditor }) => {
+      if (chartRef.current !== chart) return;
+      const edit = openAnnotationEditor(chart, cur.id, containerRef.current);
+      if (edit) setAnnotate(edit);
+    });
+  }, [chartRef, containerRef, selection]);
+
   const chrome = (
     <>
       {selection ? (
@@ -129,6 +161,9 @@ export function useChartDrawingChrome(
           selection={selection}
           onChange={onStyleChange}
           onDelete={onDelete}
+          onEditText={
+            selection.kind === "text" ? onEditText : undefined
+          }
         />
       ) : null}
       {annotate ? (

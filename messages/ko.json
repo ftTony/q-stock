@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "텍스트 입력",
     "drawStyleBar": "그리기 스타일",
     "drawStyleColor": "색상",
+    "drawStyleStroke": "선",
+    "drawStyleFill": "채우기",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "실선",
     "drawStyleDashed": "점선",

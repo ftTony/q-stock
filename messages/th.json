@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "ใส่ข้อความ",
     "drawStyleBar": "สไตล์การวาด",
     "drawStyleColor": "สี",
+    "drawStyleStroke": "เส้น",
+    "drawStyleFill": "เติม",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "เส้นทึบ",
     "drawStyleDashed": "เส้นประ",

@@ -10,6 +10,7 @@ import {
   annotateRectStyle,
   annotateTextStyle,
   annotateTextWidth,
+  type AnnotatePalette,
 } from "@/components/charts/chart-annotate-overlay-style";
 
 export type Coord = { x: number; y: number };
@@ -18,10 +19,11 @@ export type Coord = { x: number; y: number };
 export function buildCalloutFigures(opts: {
   coordinates: Coord[];
   text: string;
+  palette?: AnnotatePalette;
 }) {
   const { coordinates, text } = opts;
   if (coordinates.length < 1) return [];
-  const p = ANNOTATE_PALETTE.callout;
+  const p = opts.palette ?? ANNOTATE_PALETTE.callout;
   const anchor = coordinates[0];
   const box =
     coordinates[1] ?? ({ x: anchor.x + 52, y: anchor.y - 28 } as Coord);
@@ -70,9 +72,10 @@ export function buildCalloutFigures(opts: {
 export function buildNoteFigures(opts: {
   coordinates: Coord[];
   text: string;
+  palette?: AnnotatePalette;
 }) {
   if (opts.coordinates.length < 1) return [];
-  const p = ANNOTATE_PALETTE.note;
+  const p = opts.palette ?? ANNOTATE_PALETTE.note;
   const c = opts.coordinates[0];
   const body = annotateLabel(opts.text, "便签");
   const w = Math.max(56, Math.min(100, annotateTextWidth(body, 56)));
@@ -127,9 +130,10 @@ export function buildNoteFigures(opts: {
 export function buildSignpostFigures(opts: {
   coordinates: Coord[];
   text: string;
+  palette?: AnnotatePalette;
 }) {
   if (opts.coordinates.length < 1) return [];
-  const p = ANNOTATE_PALETTE.signpost;
+  const p = opts.palette ?? ANNOTATE_PALETTE.signpost;
   const c = opts.coordinates[0];
   const body = annotateLabel(opts.text, "路标");
   const poleH = 48;
@@ -181,9 +185,10 @@ export function buildSignpostFigures(opts: {
 export function buildTradeLogFigures(opts: {
   coordinates: Coord[];
   text: string;
+  palette?: AnnotatePalette;
 }) {
   if (opts.coordinates.length < 1) return [];
-  const p = ANNOTATE_PALETTE.tradeLog;
+  const p = opts.palette ?? ANNOTATE_PALETTE.tradeLog;
   const c = opts.coordinates[0];
   const body = annotateLabel(opts.text, "交易");
   const w = annotateTextWidth(body, 36);

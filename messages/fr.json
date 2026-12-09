@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "Saisir du texte",
     "drawStyleBar": "Style de dessin",
     "drawStyleColor": "Couleur",
+    "drawStyleStroke": "Contour",
+    "drawStyleFill": "Remplissage",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "Plein",
     "drawStyleDashed": "Tirets",

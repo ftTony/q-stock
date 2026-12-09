@@ -9,8 +9,17 @@ import {
   type ChartPriceAdjust,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
+import {
+  notifyChartSettingsChanged,
+  subscribeChartSettingsChanged,
+} from "@/components/charts/chart-settings-events";
 import { SettingsChartAxisSection } from "@/components/settings/settings-chart-axis-section";
 import { QtSwitch } from "@/components/ui/qt-switch";
+
+export {
+  notifyChartSettingsChanged,
+  subscribeChartSettingsChanged,
+} from "@/components/charts/chart-settings-events";
 
 const PRICE_ADJUST_OPTIONS: readonly {
   value: ChartPriceAdjust;
@@ -45,19 +54,6 @@ function ToggleRow({
       <QtSwitch checked={checked} onChange={onChange} aria-label={label} />
     </div>
   );
-}
-
-const CHART_SETTINGS_EVENT = "qstock-chart-settings";
-
-export function notifyChartSettingsChanged() {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(CHART_SETTINGS_EVENT));
-}
-
-export function subscribeChartSettingsChanged(handler: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHART_SETTINGS_EVENT, handler);
-  return () => window.removeEventListener(CHART_SETTINGS_EVENT, handler);
 }
 
 type SettingsChartFormProps = {

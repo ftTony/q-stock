@@ -259,9 +259,11 @@ SSR 无行情 I/O（爬虫友好）
 | ~~报价条独立订阅边界~~ | **已做（2026-12）**：桌面 rail 报价岛与 Plan 轨分离；stack 底栏不再订 live quote，trade/derivatives 自订 lastPrice |
 | ~~ScopedMessages 裁剪~~ | **已做（2026-12）**：薄壳 `SHELL_NAMESPACES`（~5KB）+ `SYMBOL_PAGE_CORE`；settings/auth/pathGuide 与 strategies/seo/shortcuts 经 `LazyMergeMessages`；个股 messages 序列化约 **~27KB**（原 ~48KB） |
 | ~~News/Press/Options 本机缓存~~ | **已做（2026-12）**：`symbol-json-cache` TTL + hydrate/revalidate（对齐 company/earnings） |
+| ~~热路径 candles/图表启动~~ | **已做（2026-12）**：主 `/api/candles` 与 prefetch 默认 `indicators=0`；`klinecharts`+指标并行 import；idle warm 缩短；图表设置事件总线拆出 `chart-settings-events` |
 | React Compiler | 仓库未开；当前依赖显式 memo，开 Compiler 后可再收一波手写 memo |
 | Market 深度本地节流 | 行情 Tab 打开后分笔仍可能高频 `setState`，可做 rAF 合并 |
 | H5 主路径 / Drawer focus trap | 明确后续批次，不在本轮 Web 缓存+性能 |
+| 服务端 candles 短 TTL / BYOK 短路 | 后续可选项：减轻 1vCPU 上 auth+Prisma+broker 串行 |
 
 ---
 

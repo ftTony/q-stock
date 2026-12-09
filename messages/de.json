@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "Text eingeben",
     "drawStyleBar": "Zeichenstil",
     "drawStyleColor": "Farbe",
+    "drawStyleStroke": "Kontur",
+    "drawStyleFill": "Füllung",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "Durchgezogen",
     "drawStyleDashed": "Gestrichelt",

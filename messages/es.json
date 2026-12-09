@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "Escribir texto",
     "drawStyleBar": "Estilo de dibujo",
     "drawStyleColor": "Color",
+    "drawStyleStroke": "Trazo",
+    "drawStyleFill": "Relleno",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "Continua",
     "drawStyleDashed": "Discontinua",

@@ -63,7 +63,7 @@ import { isMarketIndexSymbol } from "@/lib/market/indices";
 import {
   notifyChartSettingsChanged,
   subscribeChartSettingsChanged,
-} from "@/components/settings/settings-chart-form";
+} from "@/components/charts/chart-settings-events";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import {
   isIntradayResolution,

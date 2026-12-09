@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-/** Idle-warm chart chunks after first paint — avoid racing quote + page JS. */
+/** Idle-warm chart chunks soon after first paint — overlap quote/candles fetch. */
 export function useWarmSymbolChart() {
   useEffect(() => {
     let idleId = 0;
@@ -21,9 +21,9 @@ export function useWarmSymbolChart() {
       }
     ).requestIdleCallback;
     if (typeof ric === "function") {
-      idleId = ric(warm, { timeout: 2200 });
+      idleId = ric(warm, { timeout: 800 });
     } else {
-      timer = window.setTimeout(warm, 900);
+      timer = window.setTimeout(warm, 200);
     }
     return () => {
       if (idleId && typeof window.cancelIdleCallback === "function") {

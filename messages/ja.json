@@ -715,6 +715,8 @@
     "drawTextPlaceholder": "文字を入力",
     "drawStyleBar": "描画スタイル",
     "drawStyleColor": "色",
+    "drawStyleStroke": "線",
+    "drawStyleFill": "塗り",
     "drawStyleWidth": "{px} px",
     "drawStyleSolid": "実線",
     "drawStyleDashed": "破線",

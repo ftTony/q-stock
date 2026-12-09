@@ -1,9 +1,17 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
+  DRAWING_FILL_COLORS,
   DRAWING_LINE_WIDTHS,
   DRAWING_STYLE_COLORS,
   DRAWING_TEXT_SIZES,
@@ -11,12 +19,18 @@ import {
   type DrawingLineStyle,
   type DrawingStylePatch,
 } from "@/components/charts/chart-user-drawing";
+import { ChartDrawingColorMenu } from "@/components/charts/chart-drawing-color-menu";
+import { markDrawingChromePointer } from "@/components/charts/drawing-chrome-focus";
 
 type Props = {
   selection: DrawingSelection;
   onChange: (patch: DrawingStylePatch) => void;
   onDelete: () => void;
+  /** Re-open inline text editor for annotation overlays. */
+  onEditText?: () => void;
 };
+
+type Pos = { left: number; top: number };
 
 function Divider() {
   return (
@@ -47,7 +61,7 @@ function IconBtn({
       aria-label={title}
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-7 w-7 items-center justify-center rounded-none text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] ${
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-none text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] ${
         active
           ? "bg-[var(--brand-soft)] text-[var(--brand-text)]"
           : danger
@@ -78,7 +92,7 @@ function SizeChip({
       aria-label={ariaLabel}
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex h-7 min-w-7 items-center justify-center rounded-none px-1 text-[10px] tabular-nums ${
+      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-none px-1.5 text-[12px] tabular-nums ${
         active
           ? "bg-[var(--brand-soft)] text-[var(--brand-text)]"
           : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
@@ -89,47 +103,168 @@ function SizeChip({
   );
 }
 
-/** Floating style chrome for a selected user drawing. */
+function clampBarPos(left: number, top: number, w: number, h: number): Pos {
+  const maxL = Math.max(8, window.innerWidth - w - 8);
+  const maxT = Math.max(8, window.innerHeight - h - 8);
+  return {
+    left: Math.min(maxL, Math.max(8, left)),
+    top: Math.min(maxT, Math.max(8, top)),
+  };
+}
+
+/** Floating style chrome for a selected user drawing — grip to drag. */
 export function ChartDrawingStyleBar({
   selection,
   onChange,
   onDelete,
+  onEditText,
 }: Props) {
   const t = useTranslations("symbol");
   const isText = selection.kind === "text";
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<Pos | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const posRef = useRef<Pos | null>(null);
+  posRef.current = pos;
 
-  return createPortal(
-    <div
-      role="toolbar"
-      aria-label={t("drawStyleBar")}
-      className="qt-portal-shell fixed z-[94] flex max-w-[min(96vw,32rem)] items-center gap-0.5 overflow-x-auto rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] px-1 py-0.5 shadow-lg qt-scroll"
-      style={{
+  // New selection → snap back under the figure.
+  useEffect(() => {
+    setPos(null);
+  }, [selection.id]);
+
+  function onGripPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
+    if (e.button !== 0) return;
+    markDrawingChromePointer();
+    e.preventDefault();
+    e.stopPropagation();
+    const el = rootRef.current;
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    const origin = posRef.current ?? { left: rect.left, top: rect.top };
+    if (!posRef.current) setPos(origin);
+
+    const offsetX = e.clientX - rect.left;
+    const offsetY = e.clientY - rect.top;
+    setDragging(true);
+    el.setPointerCapture(e.pointerId);
+
+    const prevCursor = document.body.style.cursor;
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = "grabbing";
+    document.body.style.userSelect = "none";
+
+    const onMove = (ev: PointerEvent) => {
+      setPos(
+        clampBarPos(
+          ev.clientX - offsetX,
+          ev.clientY - offsetY,
+          rect.width,
+          rect.height,
+        ),
+      );
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      setPos(
+        clampBarPos(
+          ev.clientX - offsetX,
+          ev.clientY - offsetY,
+          rect.width,
+          rect.height,
+        ),
+      );
+      setDragging(false);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevUserSelect;
+      try {
+        el.releasePointerCapture(ev.pointerId);
+      } catch {
+        /* already released */
+      }
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  const style: CSSProperties = pos
+    ? { top: pos.top, left: pos.left, transform: "none" }
+    : {
         top: Math.max(8, selection.top - 40),
         left: Math.max(8, selection.left),
         transform: "translateX(-50%)",
-      }}
+      };
+
+  return createPortal(
+    <div
+      ref={rootRef}
+      role="toolbar"
+      data-drawing-style-bar=""
+      data-dragging={dragging ? "true" : undefined}
+      aria-label={t("drawStyleBar")}
+      className="qt-portal-shell fixed z-[94] flex touch-none items-center gap-1 rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] px-1 py-1 shadow-lg"
+      style={style}
       onMouseDown={(e) => {
+        markDrawingChromePointer();
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onPointerDown={(e) => {
+        // Buttons / grip handle their own pointer; chrome swallows the rest.
+        if ((e.target as HTMLElement | null)?.closest("button")) return;
+        markDrawingChromePointer();
+        e.preventDefault();
         e.stopPropagation();
       }}
     >
-      <div className="flex items-center gap-0.5 px-0.5">
-        {DRAWING_STYLE_COLORS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            title={t("drawStyleColor")}
-            aria-label={t("drawStyleColor")}
-            aria-pressed={selection.color.toLowerCase() === c.toLowerCase()}
-            onClick={() => onChange({ color: c })}
-            className={`h-5 w-5 rounded-none border ${
-              selection.color.toLowerCase() === c.toLowerCase()
-                ? "border-[var(--foreground)]"
-                : "border-transparent"
-            }`}
-            style={{ backgroundColor: c }}
+      <button
+        type="button"
+        title={t("drawStyleDrag")}
+        aria-label={t("drawStyleDrag")}
+        onPointerDown={onGripPointerDown}
+        className={`inline-flex h-8 w-6 shrink-0 cursor-grab items-center justify-center text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] ${
+          dragging ? "cursor-grabbing" : ""
+        }`}
+      >
+        <svg viewBox="0 0 10 16" className="h-4 w-3" aria-hidden>
+          <circle cx="3" cy="3" r="1.1" fill="currentColor" />
+          <circle cx="7" cy="3" r="1.1" fill="currentColor" />
+          <circle cx="3" cy="8" r="1.1" fill="currentColor" />
+          <circle cx="7" cy="8" r="1.1" fill="currentColor" />
+          <circle cx="3" cy="13" r="1.1" fill="currentColor" />
+          <circle cx="7" cy="13" r="1.1" fill="currentColor" />
+        </svg>
+      </button>
+
+      <ChartDrawingColorMenu
+        key={`${selection.id}-stroke`}
+        label={
+          selection.hasFill ? t("drawStyleStroke") : t("drawStyleColor")
+        }
+        value={selection.color}
+        colors={DRAWING_STYLE_COLORS}
+        swatch="stroke"
+        onChange={(color) => onChange({ color })}
+      />
+
+      {selection.hasFill ? (
+        <>
+          <Divider />
+          <ChartDrawingColorMenu
+            key={`${selection.id}-fill`}
+            label={t("drawStyleFill")}
+            value={selection.fillColor}
+            colors={DRAWING_FILL_COLORS}
+            swatch="fill"
+            onChange={(fillColor) => onChange({ fillColor })}
           />
-        ))}
-      </div>
+        </>
+      ) : null}
 
       <Divider />
 
@@ -159,24 +294,28 @@ export function ChartDrawingStyleBar({
             ))}
           </div>
           <Divider />
-          {(["solid", "dashed"] as DrawingLineStyle[]).map((style) => (
+          {(["solid", "dashed"] as DrawingLineStyle[]).map((lineStyle) => (
             <IconBtn
-              key={style}
+              key={lineStyle}
               title={
-                style === "solid" ? t("drawStyleSolid") : t("drawStyleDashed")
+                lineStyle === "solid"
+                  ? t("drawStyleSolid")
+                  : t("drawStyleDashed")
               }
-              active={selection.lineStyle === style}
-              onClick={() => onChange({ lineStyle: style })}
+              active={selection.lineStyle === lineStyle}
+              onClick={() => onChange({ lineStyle })}
             >
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
+              <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden>
                 <line
                   x1="2"
                   y1="8"
                   x2="14"
                   y2="8"
                   stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeDasharray={style === "dashed" ? "2.5 2" : undefined}
+                  strokeWidth="1.6"
+                  strokeDasharray={
+                    lineStyle === "dashed" ? "2.5 2" : undefined
+                  }
                 />
               </svg>
             </IconBtn>
@@ -186,12 +325,28 @@ export function ChartDrawingStyleBar({
 
       <Divider />
 
+      {isText && onEditText ? (
+        <IconBtn title={t("drawStyleEditText")} onClick={onEditText}>
+          <svg
+            viewBox="0 0 16 16"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden
+          >
+            <path d="M3 12.5l1.2-4.2L11.8 1.7l2.5 2.5-7.6 7.6L3 12.5z" />
+            <path d="M10.2 3.3l2.5 2.5" />
+          </svg>
+        </IconBtn>
+      ) : null}
+
       <IconBtn
         title={selection.lock ? t("drawStyleUnlock") : t("drawStyleLock")}
         active={selection.lock}
         onClick={() => onChange({ lock: !selection.lock })}
       >
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
+        <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden>
           {selection.lock ? (
             <>
               <rect
@@ -201,12 +356,12 @@ export function ChartDrawingStyleBar({
                 height="7"
                 rx="1"
                 stroke="currentColor"
-                strokeWidth="1.3"
+                strokeWidth="1.5"
               />
               <path
                 d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7"
                 stroke="currentColor"
-                strokeWidth="1.3"
+                strokeWidth="1.5"
               />
             </>
           ) : (
@@ -218,12 +373,12 @@ export function ChartDrawingStyleBar({
                 height="7"
                 rx="1"
                 stroke="currentColor"
-                strokeWidth="1.3"
+                strokeWidth="1.5"
               />
               <path
                 d="M5.5 7V5.2a2.5 2.5 0 0 1 4.8-.8"
                 stroke="currentColor"
-                strokeWidth="1.3"
+                strokeWidth="1.5"
               />
             </>
           )}
@@ -231,11 +386,11 @@ export function ChartDrawingStyleBar({
       </IconBtn>
 
       <IconBtn title={t("drawStyleDelete")} danger onClick={onDelete}>
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden>
+        <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden>
           <path
             d="M3.5 4.5h9M6 4.5V3.5h4v1M5.5 4.5l.5 8h4l.5-8"
             stroke="currentColor"
-            strokeWidth="1.3"
+            strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />

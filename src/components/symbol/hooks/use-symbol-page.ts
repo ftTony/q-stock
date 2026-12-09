@@ -31,7 +31,7 @@ import {
 import {
   notifyChartSettingsChanged,
   subscribeChartSettingsChanged,
-} from "@/components/settings/settings-chart-form";
+} from "@/components/charts/chart-settings-events";
 import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import {

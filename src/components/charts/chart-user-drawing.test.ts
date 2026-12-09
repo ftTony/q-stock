@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  annotationHasFill,
   buildOverlayStylePatch,
+  isPlainTextAnnotation,
   readDrawingSelectionStyles,
   resolveDrawingAnchor,
 } from "@/components/charts/chart-user-drawing";
@@ -15,9 +17,11 @@ describe("chart-user-drawing", () => {
     expect(s.lock).toBe(false);
     expect(s.text).toBe("");
     expect(s.kind).toBe("line");
+    expect(s.hasFill).toBe(false);
+    expect(s.plainText).toBe(false);
   });
 
-  it("reads line styles and extendData text", () => {
+  it("reads plain text styles without fill plate", () => {
     const s = readDrawingSelectionStyles({
       id: "a",
       name: "simpleAnnotation",
@@ -25,10 +29,10 @@ describe("chart-user-drawing", () => {
       extendData: "笔记",
       styles: {
         line: { color: "#F23645", size: 2, style: "dashed" },
-        text: { color: "#F23645", size: 16 },
+        text: { color: "#F23645", size: 16, backgroundColor: "transparent" },
       },
     });
-    expect(s).toEqual({
+    expect(s).toMatchObject({
       color: "#F23645",
       size: 2,
       textSize: 16,
@@ -36,6 +40,65 @@ describe("chart-user-drawing", () => {
       lock: true,
       text: "笔记",
       kind: "text",
+      hasFill: false,
+      plainText: true,
+    });
+    expect(isPlainTextAnnotation("simpleAnnotation")).toBe(true);
+  });
+
+  it("reads callout fill from rect.color", () => {
+    const s = readDrawingSelectionStyles({
+      id: "c",
+      name: "callout",
+      styles: {
+        line: { color: "#1E4BD8" },
+        rect: { color: "#FFF4B8", borderColor: "#1E4BD8" },
+        text: { color: "#111827", size: 12 },
+      },
+    });
+    expect(s.hasFill).toBe(true);
+    expect(s.fillColor).toBe("#FFF4B8");
+    expect(s.color).toBe("#1E4BD8");
+    expect(annotationHasFill("callout")).toBe(true);
+  });
+
+  it("builds transparent text plate for plain annotations", () => {
+    const patch = buildOverlayStylePatch({
+      color: "#2962FF",
+      size: 1,
+      textSize: 14,
+      lineStyle: "solid",
+      plainText: true,
+    });
+    expect(patch.text).toMatchObject({
+      color: "#2962FF",
+      size: 14,
+      backgroundColor: "transparent",
+      borderColor: "transparent",
+    });
+    expect(patch.rect).toMatchObject({
+      color: "transparent",
+      borderColor: "#2962FF",
+    });
+  });
+
+  it("builds stroke + fill patch for filled annotations", () => {
+    const patch = buildOverlayStylePatch({
+      color: "#059669",
+      size: 2,
+      textSize: 12,
+      lineStyle: "solid",
+      fillColor: "#ECFDF5",
+    });
+    expect(patch.line).toMatchObject({ color: "#059669", size: 2 });
+    expect(patch.rect).toMatchObject({
+      color: "#ECFDF5",
+      borderColor: "#059669",
+      borderSize: 2,
+    });
+    expect(patch.text).toMatchObject({
+      color: "#111827",
+      backgroundColor: "transparent",
     });
   });
 
@@ -81,7 +144,10 @@ describe("chart-user-drawing", () => {
       {
         id: "1",
         name: "segment",
-        points: [{ timestamp: 1, value: 1 }, { timestamp: 2, value: 2 }],
+        points: [
+          { timestamp: 1, value: 1 },
+          { timestamp: 2, value: 2 },
+        ],
       },
       el,
     );

@@ -35,4 +35,11 @@ describe("ensureOverlaysForDrawingTool", () => {
     expect(shape.ensureShapeOverlays).not.toHaveBeenCalled();
     expect(annotate.ensureAnnotateOverlays).not.toHaveBeenCalled();
   });
+
+  it("loads annotate pack for plain text (simpleAnnotation)", async () => {
+    const annotate = await import("@/components/charts/chart-annotate-overlays");
+    vi.mocked(annotate.ensureAnnotateOverlays).mockClear();
+    await ensureOverlaysForDrawingTool("simpleAnnotation", vi.fn());
+    expect(annotate.ensureAnnotateOverlays).toHaveBeenCalledOnce();
+  });
 });

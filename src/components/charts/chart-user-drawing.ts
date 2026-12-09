@@ -4,31 +4,52 @@
 
 import { USER_DRAWINGS_GROUP } from "@/components/charts/candle-chart-trade-markers";
 import type { LiveDrawingToolId } from "@/components/charts/chart-drawing-live";
+import {
+  ANNOTATE_PALETTE,
+  type AnnotateFillKind,
+} from "@/components/charts/chart-annotate-overlay-style";
+import {
+  annotationHasFill,
+  buildOverlayStylePatch,
+  DRAWING_STYLE_COLORS,
+  isPlainTextAnnotation,
+  isTextAnnotationTool,
+  readDrawingSelectionStyles,
+  type DrawingLineStyle,
+  type DrawingOverlayLike,
+} from "@/components/charts/chart-drawing-styles";
 
-export const DRAWING_STYLE_COLORS = [
-  "#2962FF",
-  "#F23645",
-  "#089981",
-  "#FF9800",
-  "#9C27B0",
-  "#787B86",
-] as const;
+export {
+  annotationHasFill,
+  buildOverlayStylePatch,
+  DRAWING_FILL_COLORS,
+  DRAWING_LINE_WIDTHS,
+  DRAWING_STYLE_COLORS,
+  DRAWING_TEXT_SIZES,
+  isPlainTextAnnotation,
+  isTextAnnotationTool,
+  readDrawingSelectionStyles,
+} from "@/components/charts/chart-drawing-styles";
 
-export const DRAWING_LINE_WIDTHS = [1, 2, 3, 4] as const;
-export const DRAWING_TEXT_SIZES = [10, 12, 14, 16, 18] as const;
-
-export type DrawingLineStyle = "solid" | "dashed";
+export type { DrawingLineStyle } from "@/components/charts/chart-drawing-styles";
 
 export type DrawingSelection = {
   id: string;
   name: string;
   /** Text annotation vs line/shape — drives which size control the bar shows. */
   kind: "line" | "text";
+  /** Chip/card tools that expose a fill (paint bucket). */
+  hasFill: boolean;
+  /** Plain text (simpleAnnotation) — no text background plate. */
+  plainText: boolean;
   lock: boolean;
+  /** Stroke / ink color. */
   color: string;
+  /** Fill / background when hasFill. */
+  fillColor: string;
   /** Stroke width for lines / shapes. */
   size: number;
-  /** Font size for simpleAnnotation. */
+  /** Font size for text annotations. */
   textSize: number;
   lineStyle: DrawingLineStyle;
   /** Viewport (fixed) coords — bar sits above the figure. */
@@ -50,16 +71,8 @@ export type DrawingChromeHandlers = {
 
 type PointLike = { timestamp?: number; dataIndex?: number; value?: number };
 
-type OverlayLike = {
-  id: string;
-  name: string;
-  lock?: boolean;
-  extendData?: unknown;
+type OverlayLike = DrawingOverlayLike & {
   points?: PointLike[];
-  styles?: {
-    line?: { color?: string; size?: number; style?: string };
-    text?: { color?: string; size?: number };
-  } | null;
 };
 
 type OverlayEventLike = {
@@ -81,66 +94,6 @@ export type UserDrawingChart = {
     | undefined;
   getOverlays?: (filter?: { id?: string }) => OverlayLike[];
 };
-
-function asLineStyle(v: unknown): DrawingLineStyle {
-  return v === "dashed" ? "dashed" : "solid";
-}
-
-/** Overlays that store editable text in extendData and open the text editor. */
-const TEXT_ANNOTATION_NAMES = new Set<string>([
-  "simpleAnnotation",
-  "simpleTag",
-  "callout",
-  "note",
-  "signpost",
-  "tradeLog",
-]);
-
-export function isTextAnnotationTool(id: string): boolean {
-  return TEXT_ANNOTATION_NAMES.has(id);
-}
-
-function isTextOverlay(name: string): boolean {
-  return isTextAnnotationTool(name);
-}
-
-export function readDrawingSelectionStyles(overlay: OverlayLike): {
-  color: string;
-  size: number;
-  textSize: number;
-  lineStyle: DrawingLineStyle;
-  lock: boolean;
-  text: string;
-  kind: "line" | "text";
-} {
-  const line = overlay.styles?.line;
-  const textStyle = overlay.styles?.text;
-  const color =
-    (typeof line?.color === "string" && line.color) ||
-    (typeof textStyle?.color === "string" && textStyle.color) ||
-    DRAWING_STYLE_COLORS[0];
-  const size =
-    typeof line?.size === "number" && line.size > 0 ? line.size : 1;
-  const textSize =
-    typeof textStyle?.size === "number" && textStyle.size > 0
-      ? textStyle.size
-      : 12;
-  const text =
-    typeof overlay.extendData === "string"
-      ? overlay.extendData
-      : overlay.extendData == null
-        ? ""
-        : String(overlay.extendData);
-  return {
-    color,
-    size,
-    textSize,
-    lineStyle: asLineStyle(line?.style),
-    lock: Boolean(overlay.lock),
-    text,
-    kind: isTextOverlay(overlay.name) ? "text" : "line",
-  };
-}
 
 /** Midpoint of overlay points in viewport (fixed) coords; falls back to pageXY. */
 export function resolveDrawingAnchor(
@@ -178,46 +131,6 @@ export function resolveDrawingAnchor(
   };
 }
 
-export function buildOverlayStylePatch(opts: {
-  color: string;
-  size: number;
-  textSize: number;
-  lineStyle: DrawingLineStyle;
-}): Record<string, unknown> {
-  const { color, size, textSize, lineStyle } = opts;
-  return {
-    line: {
-      color,
-      size,
-      style: lineStyle,
-      dashedValue: [4, 3],
-    },
-    point: {
-      color,
-      activeColor: color,
-      borderColor: color,
-      activeBorderColor: color,
-    },
-    polygon: {
-      color,
-      borderColor: color,
-    },
-    rect: {
-      borderColor: color,
-      borderSize: size,
-    },
-    arc: {
-      color,
-      size,
-      style: lineStyle,
-    },
-    text: {
-      color,
-      size: textSize,
-    },
-  };
-}
-
 function toSelection(
   chart: UserDrawingChart,
   overlay: OverlayLike,
@@ -230,8 +143,11 @@ function toSelection(
     id: overlay.id,
     name: overlay.name,
     kind: styles.kind,
+    hasFill: styles.hasFill,
+    plainText: styles.plainText,
     lock: styles.lock,
     color: styles.color,
+    fillColor: styles.fillColor,
     size: styles.size,
     textSize: styles.textSize,
     lineStyle: styles.lineStyle,
@@ -257,7 +173,10 @@ function toAnnotateEdit(
 }
 
 export type DrawingStylePatch = Partial<
-  Pick<DrawingSelection, "color" | "size" | "textSize" | "lineStyle" | "lock">
+  Pick<
+    DrawingSelection,
+    "color" | "fillColor" | "size" | "textSize" | "lineStyle" | "lock"
+  >
 >;
 
 export function applyDrawingStyles(
@@ -277,6 +196,8 @@ export function applyDrawingStyles(
       size: next.size,
       textSize: next.textSize,
       lineStyle: next.lineStyle,
+      fillColor: next.hasFill ? next.fillColor : null,
+      plainText: next.plainText,
     }),
   });
   return next;
@@ -292,6 +213,18 @@ export function applyAnnotationText(
     id,
     extendData: text.length > 0 ? text : null,
   });
+}
+
+/** Rebuild annotate edit session from an existing overlay id (style-bar edit). */
+export function openAnnotationEditor(
+  chart: UserDrawingChart,
+  id: string,
+  container: HTMLElement | null,
+): AnnotationEditSession | null {
+  const overlays = chart.getOverlays?.({ id }) ?? [];
+  const overlay = overlays[0];
+  if (!overlay) return null;
+  return toAnnotateEdit(chart, overlay, container);
 }
 
 export function removeUserDrawing(chart: UserDrawingChart, id: string): void {
@@ -310,19 +243,32 @@ export function createUserDrawingOverlay(
   const isAnnotate = isTextAnnotationTool(tool);
   const isPriceTag = tool === "simpleTag";
   const isHighlighter = tool === "highlighter";
+  const hasFill = annotationHasFill(tool);
+  const plainText = isPlainTextAnnotation(tool);
+  const defaultColor = DRAWING_STYLE_COLORS[0];
+  const initialStyles = isHighlighter
+    ? {
+        line: { size: 14, color: "rgba(255, 214, 10, 0.45)" },
+      }
+    : buildOverlayStylePatch({
+        color: hasFill
+          ? ANNOTATE_PALETTE[tool as AnnotateFillKind].border
+          : defaultColor,
+        size: 1,
+        textSize: 12,
+        lineStyle: "solid",
+        fillColor: hasFill
+          ? ANNOTATE_PALETTE[tool as AnnotateFillKind].fill
+          : null,
+        plainText,
+      });
 
   chart.createOverlay({
     name: tool,
     groupId: USER_DRAWINGS_GROUP,
     // Price tag keeps auto price until the user commits custom text.
     ...(isAnnotate && !isPriceTag ? { extendData: "" } : {}),
-    ...(isHighlighter
-      ? {
-          styles: {
-            line: { size: 14, color: "rgba(255, 214, 10, 0.45)" },
-          },
-        }
-      : {}),
+    styles: initialStyles,
     onDrawEnd: (event: OverlayEventLike) => {
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
       if (isAnnotate) {
@@ -333,7 +279,21 @@ export function createUserDrawingOverlay(
     },
     onSelected: (event: OverlayEventLike) => {
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
+      // Re-open text field on select so users can edit after first commit.
+      if (isAnnotate) {
+        handlers.onAnnotateEdit(
+          toAnnotateEdit(chart, event.overlay, container, event),
+        );
+      }
     },
+    onPressedMoving: (event: OverlayEventLike) => {
+      // Follow the figure — do not reset the text editor (uncommitted input).
+      handlers.onSelect(toSelection(chart, event.overlay, container, event));
+    },
+    onPressedMoveEnd: (event: OverlayEventLike) => {
+      handlers.onSelect(toSelection(chart, event.overlay, container, event));
+    },
+
     onDeselected: () => {
       handlers.onSelect(null);
     },
@@ -342,6 +302,14 @@ export function createUserDrawingOverlay(
     },
     ...(isAnnotate
       ? {
+          onClick: (event: OverlayEventLike) => {
+            handlers.onSelect(
+              toSelection(chart, event.overlay, container, event),
+            );
+            handlers.onAnnotateEdit(
+              toAnnotateEdit(chart, event.overlay, container, event),
+            );
+          },
           onDoubleClick: (event: OverlayEventLike) => {
             handlers.onSelect(
               toSelection(chart, event.overlay, container, event),

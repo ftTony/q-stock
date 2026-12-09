@@ -15,8 +15,18 @@ describe("chart-annotate-overlays", () => {
     ensureAnnotateOverlays(registerOverlay);
     ensureAnnotateOverlays(registerOverlay);
     expect(new Set(registerOverlay.mock.calls.map((c) => c[0]?.name))).toEqual(
-      new Set(["callout", "note", "signpost", "tradeLog"]),
+      new Set([
+        "simpleAnnotation",
+        "callout",
+        "note",
+        "signpost",
+        "tradeLog",
+      ]),
     );
+    const plain = registerOverlay.mock.calls.find(
+      (c) => c[0]?.name === "simpleAnnotation",
+    )?.[0];
+    expect(plain?.styles?.text?.backgroundColor).toBe("transparent");
   });
 
   it("catalog keeps a lean six-tool annotate set", () => {

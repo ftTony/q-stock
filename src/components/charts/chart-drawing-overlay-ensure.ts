@@ -26,6 +26,7 @@ const FIB_CUSTOM_TOOLS = new Set<string>([
 ]);
 
 const ANNOTATE_CUSTOM_TOOLS = new Set<string>([
+  "simpleAnnotation",
   "callout",
   "note",
   "signpost",

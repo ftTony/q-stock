@@ -46,6 +46,7 @@ function candlesUrl(
     symbol,
     assetType,
     resolution,
+    indicators: "0",
   });
   if (
     extras.extendedHours &&
