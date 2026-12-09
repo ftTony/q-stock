@@ -182,6 +182,8 @@
     "drawPrice": "เส้นราคา",
     "drawBrush": "แปรง",
     "drawClear": "ล้างการวาด",
+    "drawMagnet": "Magnet snap",
+    "drawContinuous": "Continuous draw",
     "setAlert": "ตั้งการแจ้งเตือนราคา",
     "addWatchlist": "เพิ่มในรายการติดตาม",
     "inWatchlist": "อยู่ในรายการติดตาม",

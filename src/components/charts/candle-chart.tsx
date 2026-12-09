@@ -40,9 +40,12 @@ import { applyChartYAxisOverride } from "@/components/charts/candle-chart-y-axis
 import {
   axisChromeFromSettings,
   DEFAULT_CHART_UI_SETTINGS,
+  readChartUiSettings,
   resolveCandleType,
+  writeChartUiSettings,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
+import { notifyChartSettingsChanged } from "@/components/charts/chart-settings-events";
 import {
   captureChartAction,
   chartScreenshotFilename,
@@ -221,6 +224,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const corpPopupActiveRef = useRef<string | null>(null);
   const indicatorIdsRef = useRef<Record<string, string | null>>({});
   const [drawingTool, setDrawingTool] = useState<DrawingTool>("none");
+  const drawingToolRef = useRef<DrawingTool>(drawingTool);
+  drawingToolRef.current = drawingTool;
   const [ready, setReady] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const chartSettingsRef = useRef(chartSettings);
@@ -229,6 +234,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   chartTypeRef.current = chartType;
   const showDrawingToolsRef = useRef(showDrawingTools);
   showDrawingToolsRef.current = showDrawingTools;
+  const startDrawingRef = useRef<(tool: DrawingTool) => void>(() => {});
   useEffect(() => {
     if (!showDrawingTools) setDrawingTool("none");
   }, [showDrawingTools]);
@@ -828,6 +834,13 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   } = useChartDrawingChrome(
     chartRef as RefObject<UserDrawingChart | null>,
     containerRef,
+    {
+      getMagnet: () => chartSettingsRef.current.drawingMagnet,
+      getContinuous: () => chartSettingsRef.current.drawingContinuous,
+      getActiveTool: () => drawingToolRef.current,
+      getDrawingToolsOpen: () => showDrawingToolsRef.current,
+      onContinueTool: (tool) => startDrawingRef.current(tool),
+    },
   );
 
   const startDrawing = (tool: DrawingTool) => {
@@ -847,6 +860,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       .then(() => run())
       .catch(() => run());
   };
+  startDrawingRef.current = startDrawing;
 
   const clearDrawings = () => {
     const chart = chartRef.current;
@@ -858,6 +872,15 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       chart,
       chartSettingsRef.current.showTradeMarkers ? tradeMarkersRef.current : [],
     );
+  };
+
+  const patchDrawingMode = (partial: {
+    drawingMagnet?: boolean;
+    drawingContinuous?: boolean;
+  }) => {
+    const next = { ...readChartUiSettings(), ...partial };
+    writeChartUiSettings(next);
+    queueMicrotask(() => notifyChartSettingsChanged());
   };
 
   const captureScreenshot = (mode: ChartCaptureMode = "download") => {
@@ -946,6 +969,12 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         showDrawingTools={showDrawingTools}
         indicatorsLabel={indicatorsLabel}
         loadingMore={loadingMore}
+        magnet={chartSettings.drawingMagnet}
+        continuous={chartSettings.drawingContinuous}
+        onMagnetChange={(next) => patchDrawingMode({ drawingMagnet: next })}
+        onContinuousChange={(next) =>
+          patchDrawingMode({ drawingContinuous: next })
+        }
       />
 
       <div

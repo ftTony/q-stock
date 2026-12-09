@@ -182,6 +182,8 @@
     "drawPrice": "가격선",
     "drawBrush": "브러시",
     "drawClear": "그리기 지우기",
+    "drawMagnet": "Magnet snap",
+    "drawContinuous": "Continuous draw",
     "setAlert": "가격 알림 설정",
     "addWatchlist": "관심 목록에 추가",
     "inWatchlist": "관심 목록에 있음",

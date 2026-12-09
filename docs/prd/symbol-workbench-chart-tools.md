@@ -44,6 +44,7 @@ QuoteBar / 能力条
 |---|---|
 | 顶栏画线按钮 | 切换 `showDrawingTools`；打开时预取画线条 chunk |
 | 快捷键 `toggleDrawingTools` | 与顶栏同一开关（Shift+/ 帮助可见） |
+| 画线条 · 磁吸 / 连续 | 弱磁吸贴 OHLC；连续=画完同工具再开（标注编辑时不连开）；偏好 `drawingMagnet` / `drawingContinuous` |
 | 画线条分组 | 趋势线 / 斐波那契 / 画笔形状 / 文字标注 |
 | 指标芯片 / 库 | 开关指标；库内分类、搜索、收藏、自定义 |
 | 选中 overlay | 弹出样式条；标注类可改字 |

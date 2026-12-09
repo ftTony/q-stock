@@ -182,6 +182,8 @@
     "drawPrice": "価格線",
     "drawBrush": "ブラシ",
     "drawClear": "描画クリア",
+    "drawMagnet": "Magnet snap",
+    "drawContinuous": "Continuous draw",
     "setAlert": "価格アラートを設定",
     "addWatchlist": "ウォッチリストに追加",
     "inWatchlist": "ウォッチリスト内",

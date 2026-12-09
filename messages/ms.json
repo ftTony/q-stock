@@ -182,6 +182,8 @@
     "drawPrice": "Garis harga",
     "drawBrush": "Berus",
     "drawClear": "Kosongkan lukisan",
+    "drawMagnet": "Magnet snap",
+    "drawContinuous": "Continuous draw",
     "setAlert": "Tetapkan amaran harga",
     "addWatchlist": "Tambah ke senarai pantau",
     "inWatchlist": "Dalam senarai pantau",

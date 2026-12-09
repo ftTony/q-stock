@@ -184,6 +184,8 @@
     "drawPrice": "價格線",
     "drawBrush": "刷線",
     "drawClear": "清除劃線",
+    "drawMagnet": "磁吸",
+    "drawContinuous": "連續畫線",
     "setAlert": "設定價格提醒",
     "addWatchlist": "加自選",
     "inWatchlist": "已在自選",

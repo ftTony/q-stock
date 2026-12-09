@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, type RefObject } from "react";
 import type { LiveDrawingToolId } from "@/components/charts/chart-drawing-live";
+import { shouldContinueAfterDrawEnd } from "@/components/charts/chart-drawing-interaction";
 import type {
   AnnotationEditSession,
   DrawingChromeHandlers,
@@ -38,13 +39,29 @@ async function drawingApi() {
   return import("@/components/charts/chart-user-drawing");
 }
 
+export type DrawingChromeModeOptions = {
+  /** Current magnet preference (read at create time). */
+  getMagnet: () => boolean;
+  /** Continuous-draw preference. */
+  getContinuous: () => boolean;
+  /** Active strip tool — must still match for continue restart. */
+  getActiveTool: () => string;
+  /** Strip still visible (settings gate). */
+  getDrawingToolsOpen: () => boolean;
+  /** Re-enter drawing for the same tool (overlay ensure + create). */
+  onContinueTool: (tool: LiveDrawingToolId) => void;
+};
+
 /** Selection style bar + annotation text editor for user drawings. */
 export function useChartDrawingChrome(
   chartRef: RefObject<UserDrawingChart | null | undefined>,
   containerRef: ElRef,
+  modeOptions?: DrawingChromeModeOptions,
 ) {
   const [selection, setSelection] = useState<DrawingSelection | null>(null);
   const [annotate, setAnnotate] = useState<AnnotationEditSession | null>(null);
+  const modeRef = useRef(modeOptions);
+  modeRef.current = modeOptions;
 
   const handlersRef = useRef<DrawingChromeHandlers>({
     onSelect: () => {},
@@ -80,10 +97,33 @@ export function useChartDrawingChrome(
       void prefetchChartDrawingChrome();
       void drawingApi().then(({ createUserDrawingOverlay }) => {
         if (chartRef.current !== chart) return;
-        createUserDrawingOverlay(chart, tool, containerRef.current, {
-          onSelect: (sel) => handlersRef.current.onSelect(sel),
-          onAnnotateEdit: (edit) => handlersRef.current.onAnnotateEdit(edit),
-        });
+        const modes = modeRef.current;
+        createUserDrawingOverlay(
+          chart,
+          tool,
+          containerRef.current,
+          {
+            onSelect: (sel) => handlersRef.current.onSelect(sel),
+            onAnnotateEdit: (edit) => handlersRef.current.onAnnotateEdit(edit),
+          },
+          {
+            magnet: Boolean(modes?.getMagnet()),
+            onReadyForContinue: (finished) => {
+              const m = modeRef.current;
+              if (!m?.getDrawingToolsOpen()) return;
+              if (!m.getContinuous()) return;
+              if (m.getActiveTool() !== finished) return;
+              if (!shouldContinueAfterDrawEnd(finished, true)) return;
+              queueMicrotask(() => {
+                const latest = modeRef.current;
+                if (!latest?.getDrawingToolsOpen()) return;
+                if (!latest.getContinuous()) return;
+                if (latest.getActiveTool() !== finished) return;
+                latest.onContinueTool(finished);
+              });
+            },
+          },
+        );
       });
     },
     [chartRef, containerRef],

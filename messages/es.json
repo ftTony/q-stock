@@ -182,6 +182,8 @@
     "drawPrice": "Línea de precio",
     "drawBrush": "Pincel",
     "drawClear": "Borrar dibujos",
+    "drawMagnet": "Magnet snap",
+    "drawContinuous": "Continuous draw",
     "setAlert": "Configurar alerta de precio",
     "addWatchlist": "Añadir a la lista",
     "inWatchlist": "En la lista",

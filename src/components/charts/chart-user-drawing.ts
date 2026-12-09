@@ -5,6 +5,10 @@
 import { USER_DRAWINGS_GROUP } from "@/components/charts/candle-chart-trade-markers";
 import type { LiveDrawingToolId } from "@/components/charts/chart-drawing-live";
 import {
+  overlayMagnetFields,
+  shouldContinueAfterDrawEnd,
+} from "@/components/charts/chart-drawing-interaction";
+import {
   ANNOTATE_PALETTE,
   type AnnotateFillKind,
 } from "@/components/charts/chart-annotate-overlay-style";
@@ -231,6 +235,15 @@ export function removeUserDrawing(chart: UserDrawingChart, id: string): void {
   chart.removeOverlay({ id });
 }
 
+export type CreateUserDrawingOptions = {
+  magnet?: boolean;
+  /**
+   * Invoked after draw end when continuous restart is allowed
+   * (non-annotate). Caller decides whether continuous is on.
+   */
+  onReadyForContinue?: (tool: LiveDrawingToolId) => void;
+};
+
 /**
  * Create a user drawing overlay with selection chrome; text opens inline editor.
  */
@@ -239,6 +252,7 @@ export function createUserDrawingOverlay(
   tool: LiveDrawingToolId,
   container: HTMLElement | null,
   handlers: DrawingChromeHandlers,
+  options: CreateUserDrawingOptions = {},
 ): void {
   const isAnnotate = isTextAnnotationTool(tool);
   const isPriceTag = tool === "simpleTag";
@@ -246,6 +260,7 @@ export function createUserDrawingOverlay(
   const hasFill = annotationHasFill(tool);
   const plainText = isPlainTextAnnotation(tool);
   const defaultColor = DRAWING_STYLE_COLORS[0];
+  const magnet = overlayMagnetFields(Boolean(options.magnet));
   const initialStyles = isHighlighter
     ? {
         line: { size: 14, color: "rgba(255, 214, 10, 0.45)" },
@@ -266,6 +281,7 @@ export function createUserDrawingOverlay(
   chart.createOverlay({
     name: tool,
     groupId: USER_DRAWINGS_GROUP,
+    ...magnet,
     // Price tag keeps auto price until the user commits custom text.
     ...(isAnnotate && !isPriceTag ? { extendData: "" } : {}),
     styles: initialStyles,
@@ -275,6 +291,14 @@ export function createUserDrawingOverlay(
         handlers.onAnnotateEdit(
           toAnnotateEdit(chart, event.overlay, container, event),
         );
+        return;
+      }
+      // Continuous gate is caller's responsibility via shouldContinueAfterDrawEnd.
+      if (
+        options.onReadyForContinue &&
+        shouldContinueAfterDrawEnd(tool, true)
+      ) {
+        options.onReadyForContinue(tool);
       }
     },
     onSelected: (event: OverlayEventLike) => {

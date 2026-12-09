@@ -184,6 +184,8 @@
     "drawPrice": "Price line",
     "drawBrush": "Brush",
     "drawClear": "Clear drawings",
+    "drawMagnet": "Magnet snap",
+    "drawContinuous": "Continuous draw",
     "setAlert": "Set price alert",
     "addWatchlist": "Add to watchlist",
     "inWatchlist": "In watchlist",
