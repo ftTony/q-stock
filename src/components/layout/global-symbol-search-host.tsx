@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { prefetchGlobalSymbolSearchPalette } from "@/components/layout/shell-ui-prefetch";
 import { eventToChord } from "@/lib/shortcuts/chord";
 import {
   isEditableKeyboardTarget,
@@ -12,7 +13,7 @@ import { useGlobalSearchStore } from "@/stores/global-search-store";
 
 const GlobalSymbolSearchPalette = dynamic(
   () =>
-    import("@/components/layout/global-symbol-search-palette").then((m) => ({
+    prefetchGlobalSymbolSearchPalette().then((m) => ({
       default: m.GlobalSymbolSearchPalette,
     })),
   { ssr: false },
@@ -45,6 +46,7 @@ export function GlobalSymbolSearchHost() {
 
       e.preventDefault();
       e.stopPropagation();
+      void prefetchGlobalSymbolSearchPalette();
       openSearch();
     }
     window.addEventListener("keydown", onKey);

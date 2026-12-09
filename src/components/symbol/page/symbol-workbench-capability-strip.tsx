@@ -10,6 +10,12 @@ import {
   readChartUiSettings,
   writeChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
+import {
+  prefetchDrawingToolsAndChrome,
+  prefetchSymbolLayoutSettingsModal,
+  prefetchSymbolShortcutsHelp,
+} from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+
 import { chordLabelForAction } from "@/lib/shortcuts/chord-label-for-action";
 import type { LayoutMode } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 
@@ -46,6 +52,9 @@ export function SymbolWorkbenchCapabilityStrip({
 
   function toggleDrawing() {
     const cur = readChartUiSettings();
+    if (!cur.showDrawingTools) {
+      void prefetchDrawingToolsAndChrome();
+    }
     const next = { ...cur, showDrawingTools: !cur.showDrawingTools };
     writeChartUiSettings(next);
     setDrawingOn(next.showDrawingTools);
@@ -80,6 +89,9 @@ export function SymbolWorkbenchCapabilityStrip({
         title={drawingTitle}
         ariaLabel={drawingTitle}
         onClick={toggleDrawing}
+        onPrefetch={() => {
+          void prefetchDrawingToolsAndChrome();
+        }}
         active={drawingOn}
         chord={drawChord}
       >
@@ -89,6 +101,10 @@ export function SymbolWorkbenchCapabilityStrip({
         title={`${t("capShortcuts")} (${helpChord})`}
         ariaLabel={`${t("capShortcuts")} (${helpChord})`}
         onClick={onOpenShortcuts}
+        onPrefetch={() => {
+          void prefetchSymbolLayoutSettingsModal();
+          void prefetchSymbolShortcutsHelp();
+        }}
         chord={helpChord}
       >
         <IconKeys className="h-4 w-4" />
@@ -101,6 +117,7 @@ function CapBtn({
   title,
   ariaLabel,
   onClick,
+  onPrefetch,
   active,
   chord,
   children,
@@ -108,6 +125,7 @@ function CapBtn({
   title: string;
   ariaLabel: string;
   onClick: () => void;
+  onPrefetch?: () => void;
   active?: boolean;
   chord: string;
   children: ReactNode;
@@ -118,6 +136,8 @@ function CapBtn({
       title={title}
       aria-label={ariaLabel}
       aria-pressed={active}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       onClick={onClick}
       className={`inline-flex h-8 items-center gap-1 rounded-none px-1.5 text-[11px] tabular-nums transition ${
         active

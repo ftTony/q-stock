@@ -17,11 +17,24 @@ export type LiveDrawingToolId =
   | "priceLine"
   | "priceChannelLine"
   | "fibonacciLine"
+  | "fibExtension"
+  | "fibFan"
+  | "fibTimezone"
   | "brush"
   | "rect"
   | "arrow"
+  | "highlighter"
+  | "arrowUp"
+  | "arrowDown"
+  | "ellipse"
+  | "triangle"
+  | "polyline"
   | "simpleAnnotation"
-  | "simpleTag";
+  | "simpleTag"
+  | "callout"
+  | "note"
+  | "signpost"
+  | "tradeLog";
 
 const LIVE_IDS = new Set<string>([
   "segment",
@@ -37,11 +50,24 @@ const LIVE_IDS = new Set<string>([
   "priceLine",
   "priceChannelLine",
   "fibonacciLine",
+  "fibExtension",
+  "fibFan",
+  "fibTimezone",
   "brush",
   "rect",
   "arrow",
+  "highlighter",
+  "arrowUp",
+  "arrowDown",
+  "ellipse",
+  "triangle",
+  "polyline",
   "simpleAnnotation",
   "simpleTag",
+  "callout",
+  "note",
+  "signpost",
+  "tradeLog",
 ]);
 
 export function isLiveDrawingTool(id: string): id is LiveDrawingToolId {

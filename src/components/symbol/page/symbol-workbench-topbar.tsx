@@ -12,6 +12,7 @@ import { IconWatchlistExpand } from "@/components/symbol/watchlist/watchlist-tog
 import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { useMarketCredsPromptVisible } from "@/hooks/use-market-creds-prompt-visible";
 import { SYMBOL_PAGE_SHORTCUTS_NAMESPACES } from "@/i18n/symbol-page-namespaces";
+import { prefetchSymbolLayoutSettingsModal } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 import type { AssetType } from "@/lib/types";
 import type {
@@ -22,9 +23,9 @@ import type {
 
 const SymbolLayoutSettingsModal = dynamic(
   () =>
-    import("@/components/symbol/page/symbol-layout-settings-modal").then(
-      (m) => ({ default: m.SymbolLayoutSettingsModal }),
-    ),
+    prefetchSymbolLayoutSettingsModal().then((m) => ({
+      default: m.SymbolLayoutSettingsModal,
+    })),
   { ssr: false },
 );
 
@@ -132,6 +133,12 @@ export function SymbolWorkbenchTopbar({
             aria-label={t("open")}
             aria-haspopup="dialog"
             aria-expanded={layoutOpen}
+            onMouseEnter={() => {
+              void prefetchSymbolLayoutSettingsModal();
+            }}
+            onFocus={() => {
+              void prefetchSymbolLayoutSettingsModal();
+            }}
             onClick={() => {
               setSettingsTab("layout");
               setLayoutOpen(true);

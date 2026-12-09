@@ -10,12 +10,17 @@ import type {
   DrawingStylePatch,
   UserDrawingChart,
 } from "@/components/charts/chart-user-drawing";
+import {
+  prefetchChartAnnotationTextEditor,
+  prefetchChartDrawingChrome,
+  prefetchChartDrawingStyleBar,
+} from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 
 type ElRef = RefObject<HTMLElement | null>;
 
 const ChartDrawingStyleBar = dynamic(
   () =>
-    import("@/components/charts/chart-drawing-style-bar").then((m) => ({
+    prefetchChartDrawingStyleBar().then((m) => ({
       default: m.ChartDrawingStyleBar,
     })),
   { ssr: false },
@@ -23,7 +28,7 @@ const ChartDrawingStyleBar = dynamic(
 
 const ChartAnnotationTextEditor = dynamic(
   () =>
-    import("@/components/charts/chart-annotation-text-editor").then((m) => ({
+    prefetchChartAnnotationTextEditor().then((m) => ({
       default: m.ChartAnnotationTextEditor,
     })),
   { ssr: false },
@@ -59,6 +64,7 @@ export function useChartDrawingChrome(
     (tool: LiveDrawingToolId) => {
       const chart = chartRef.current;
       if (!chart) return;
+      void prefetchChartDrawingChrome();
       void drawingApi().then(({ createUserDrawingOverlay }) => {
         if (chartRef.current !== chart) return;
         createUserDrawingOverlay(chart, tool, containerRef.current, {

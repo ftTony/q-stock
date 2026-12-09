@@ -5,10 +5,12 @@ import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/routing";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
+import { prefetchLoginModal } from "@/components/layout/shell-ui-prefetch";
 import {
   SettingsPanel,
   type SettingsSection,
 } from "@/components/settings/settings-panel";
+
 
 type Props = {
   setupKeys?: boolean;
@@ -170,6 +172,12 @@ export function MinePage({ setupKeys = false, section = null }: Props) {
               <button
                 type="button"
                 className="text-[15px] font-semibold text-[var(--brand-text)]"
+                onMouseEnter={() => {
+                  void prefetchLoginModal();
+                }}
+                onFocus={() => {
+                  void prefetchLoginModal();
+                }}
                 onClick={() => loginModal?.openLogin()}
               >
                 {t("login")}

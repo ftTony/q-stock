@@ -7,6 +7,11 @@ import {
 } from "@/components/ui/panel-skeleton";
 import { SymbolDesktopRailSkeleton } from "@/components/symbol/rail/symbol-desktop-rail-skeleton";
 import { SymbolWatchlistPaneSkeleton } from "@/components/symbol/watchlist/symbol-watchlist-pane-skeleton";
+import {
+  prefetchSymbolSeoAboutDrawer,
+  prefetchSymbolShortcutsHelp,
+} from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+
 
 /**
  * Single source of truth for every lazily-loaded symbol page component.
@@ -125,7 +130,7 @@ export const SymbolMobilePlanDrawer = dynamic(
 /** Quote-bar「说明」— only after user opens; keep SEO crawl SSR elsewhere. */
 export const SymbolSeoAboutDrawer = dynamic(
   () =>
-    import("@/components/symbol/quote/symbol-seo-about-drawer").then((m) => ({
+    prefetchSymbolSeoAboutDrawer().then((m) => ({
       default: m.SymbolSeoAboutDrawer,
     })),
   { ssr: false, loading: () => null },
@@ -134,7 +139,7 @@ export const SymbolSeoAboutDrawer = dynamic(
 /** Shortcuts modal — Shift+/ only; not on first paint. */
 export const SymbolShortcutsHelp = dynamic(
   () =>
-    import("@/components/symbol/page/symbol-shortcuts-help").then((m) => ({
+    prefetchSymbolShortcutsHelp().then((m) => ({
       default: m.SymbolShortcutsHelp,
     })),
   { ssr: false, loading: () => null },

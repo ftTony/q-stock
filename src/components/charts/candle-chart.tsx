@@ -114,7 +114,7 @@ type CandleChartProps = {
   /** @deprecated KLineChart computes indicators internally */
   indicators?: unknown;
   flags: IndicatorFlags;
-  onFlagToggle?: (key: keyof IndicatorFlags) => void;
+  onFlagToggle?: (key: string) => void;
   indicatorsLabel?: string;
   /** False when a parent toolbar already lists MA/MACD/… */
   showFloatingIndicators?: boolean;
@@ -292,17 +292,50 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     syncCandleIndicators(chart, flagsRef.current, indicatorIdsRef.current);
   }, []);
 
+  useEffect(() => {
+    const onUserIndicatorsChanged = () => {
+      const KC = kcRef.current;
+      const chart = chartRef.current;
+      if (!KC || !chart) return;
+      void import("@/components/charts/chart-user-indicator-register").then(
+        ({ ensureUserIndicators, resetUserIndicatorRegistry }) => {
+          resetUserIndicatorRegistry();
+          ensureUserIndicators(KC.registerIndicator);
+          syncIndicators(chart);
+        },
+      );
+    };
+    window.addEventListener(
+      "qstock:user-indicators-changed",
+      onUserIndicatorsChanged,
+    );
+    return () =>
+      window.removeEventListener(
+        "qstock:user-indicators-changed",
+        onUserIndicatorsChanged,
+      );
+  }, [syncIndicators]);
+
   // Init chart (client-only dynamic import)
   useEffect(() => {
     let disposed = false;
     const el = containerRef.current;
     if (!el) return;
 
-    void import("klinecharts").then((KC) => {
+    void import("klinecharts").then(async (KC) => {
       if (disposed || !containerRef.current) return;
       kcRef.current = KC;
       ensurePaperFillOverlay(KC.registerOverlay);
       ensureCorporateEventOverlay(KC.registerOverlay);
+      const { ensureCustomIndicators } = await import(
+        "@/components/charts/chart-custom-indicators"
+      );
+      const { ensureUserIndicators } = await import(
+        "@/components/charts/chart-user-indicator-register"
+      );
+      if (disposed || !containerRef.current) return;
+      ensureCustomIndicators(KC.registerIndicator);
+      ensureUserIndicators(KC.registerIndicator);
       // Shape overlays (rect/arrow) register on first drawing use — see startDrawing.
       const axisChrome = axisChromeFromSettings(chartSettingsRef.current);
       const chart = KC.init(containerRef.current, {
@@ -809,13 +842,13 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       run();
       return;
     }
-    // Lazy: rect/arrow templates + drawing chrome stay out of cold chart init.
-    void import("@/components/charts/chart-shape-overlays").then(
-      ({ ensureShapeOverlays }) => {
-        ensureShapeOverlays(KC.registerOverlay);
-        run();
-      },
-    );
+    // Lazy + scoped: only the pack this tool needs (keeps cold chart thin).
+    void import("@/components/charts/chart-drawing-overlay-ensure")
+      .then(({ ensureOverlaysForDrawingTool }) =>
+        ensureOverlaysForDrawingTool(tool, KC.registerOverlay),
+      )
+      .then(() => run())
+      .catch(() => run());
   };
 
   const clearDrawings = () => {

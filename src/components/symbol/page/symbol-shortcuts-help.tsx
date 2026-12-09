@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl";
 import { SHORTCUT_ACTIONS } from "@/lib/shortcuts/defaults";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
 import { readEffectiveKeymap } from "@/lib/shortcuts/storage";
+import { prefetchSymbolLayoutSettingsModal } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import type { ShortcutGroupId } from "@/lib/shortcuts/types";
 import { useMounted } from "@/hooks/use-mounted";
+
 
 type Props = {
   open: boolean;
@@ -111,6 +113,12 @@ export function SymbolShortcutsHelp({ open, onClose }: Props) {
           <button
             type="button"
             className="text-[12px] text-[var(--brand-text)] hover:underline"
+            onMouseEnter={() => {
+              void prefetchSymbolLayoutSettingsModal();
+            }}
+            onFocus={() => {
+              void prefetchSymbolLayoutSettingsModal();
+            }}
             onClick={() => {
               onClose();
               emitSymbolShortcut("openShortcutsSettings");

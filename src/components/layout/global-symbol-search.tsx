@@ -5,6 +5,10 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { SearchGlyph } from "@/components/layout/global-symbol-search-shared";
+import {
+  prefetchGlobalSymbolSearchMobileSheet,
+  prefetchGlobalSymbolSearchPalette,
+} from "@/components/layout/shell-ui-prefetch";
 import { useGlobalSymbolSearch } from "@/hooks/use-global-symbol-search";
 import { useMounted } from "@/hooks/use-mounted";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
@@ -13,9 +17,9 @@ import { useGlobalSearchStore } from "@/stores/global-search-store";
 
 const GlobalSymbolSearchMobileSheet = dynamic(
   () =>
-    import("@/components/layout/global-symbol-search-mobile-sheet").then(
-      (m) => ({ default: m.GlobalSymbolSearchMobileSheet }),
-    ),
+    prefetchGlobalSymbolSearchMobileSheet().then((m) => ({
+      default: m.GlobalSymbolSearchMobileSheet,
+    })),
   { ssr: false },
 );
 
@@ -113,6 +117,12 @@ export function GlobalSymbolSearch({
             type="button"
             aria-label={msg("globalSearchLabel", "globalSearchPlaceholder")}
             title={msg("globalSearchLabel", "globalSearchPlaceholder")}
+            onMouseEnter={() => {
+              void prefetchGlobalSymbolSearchMobileSheet();
+            }}
+            onFocus={() => {
+              void prefetchGlobalSymbolSearchMobileSheet();
+            }}
             onClick={() => setCompactOpen(true)}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
           >
@@ -156,6 +166,12 @@ export function GlobalSymbolSearch({
     <div className={`flex min-w-0 items-center ${className}`}>
       <button
         type="button"
+        onMouseEnter={() => {
+          void prefetchGlobalSymbolSearchPalette();
+        }}
+        onFocus={() => {
+          void prefetchGlobalSymbolSearchPalette();
+        }}
         onClick={() => openSearch()}
         aria-label={msg("globalSearchLabel", "globalSearchPlaceholder")}
         title={`${msg("globalSearchLabel", "globalSearchPlaceholder")} (${searchChord})`}

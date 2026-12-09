@@ -2,8 +2,15 @@
 
 import { useRouter } from "@/i18n/routing";
 import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
+import {
+  prefetchDrawingToolsAndChrome,
+  prefetchSymbolShortcutsHelp,
+} from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
+import { readChartUiSettings } from "@/components/charts/candle-chart-settings";
+
 import { stackBottomTabsForAsset } from "@/components/symbol/page/symbol-stack-bottom-tabs";
+
 import {
   adjacentRecentSymbol,
   listRecentSymbols,
@@ -60,7 +67,11 @@ export function useSymbolPageShortcuts(args: Args) {
   } = args;
 
   useSymbolShortcuts(true, {
-    help: () => setShortcutsHelpOpen(true),
+    help: () => {
+      void prefetchSymbolShortcutsHelp();
+      setShortcutsHelpOpen(true);
+    },
+
     openPlan,
     openTrade: openOrderTicket,
     openReview: () => openReview(),
@@ -137,7 +148,13 @@ export function useSymbolPageShortcuts(args: Args) {
     setResolution,
     chartSettings: () => emitSymbolShortcut("openChartWorkbenchSettings"),
     clearDrawings: () => emitSymbolShortcut("clearDrawings"),
-    toggleDrawingTools: () => emitSymbolShortcut("toggleDrawingTools"),
+    toggleDrawingTools: () => {
+      if (!readChartUiSettings().showDrawingTools) {
+        void prefetchDrawingToolsAndChrome();
+      }
+      emitSymbolShortcut("toggleDrawingTools");
+    },
+
     toggleFullscreen: () => emitSymbolShortcut("toggleFullscreen"),
     screenshot: () => emitSymbolShortcut("screenshot"),
     alert: () => emitSymbolShortcut("alert"),

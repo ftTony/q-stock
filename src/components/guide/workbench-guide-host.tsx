@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { prefetchWorkbenchGuideModal } from "@/components/layout/shell-ui-prefetch";
 import { useWorkbenchGuideStore } from "@/stores/workbench-guide-store";
 
 const WorkbenchGuideModal = dynamic(
   () =>
-    import("@/components/guide/workbench-guide-modal").then((m) => ({
+    prefetchWorkbenchGuideModal().then((m) => ({
       default: m.WorkbenchGuideModal,
     })),
   { ssr: false },

@@ -3,17 +3,11 @@
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { DrawingTool } from "@/components/charts/chart-drawing-icons";
+import { prefetchCandleChartDrawingTools } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
-export type IndicatorFlags = {
-  ma: boolean;
-  ema: boolean;
-  boll: boolean;
-  rsi: boolean;
-  macd: boolean;
-  kdj: boolean;
-  sar: boolean;
-};
+/** Enabled indicator ids → on/off. Catalog is the id source of truth. */
+export type IndicatorFlags = Record<string, boolean>;
 
 const INDICATOR_KEYS = [
   ["ma", "MA", "indicatorNameMa"],
@@ -25,7 +19,7 @@ const INDICATOR_KEYS = [
 
 const CandleChartDrawingTools = dynamic(
   () =>
-    import("@/components/charts/candle-chart-drawing-tools").then((m) => ({
+    prefetchCandleChartDrawingTools().then((m) => ({
       default: m.CandleChartDrawingTools,
     })),
   { ssr: false },
@@ -38,7 +32,7 @@ type Props = {
   fullscreen: boolean;
   onToggleFullscreen: () => void;
   flags: IndicatorFlags;
-  onFlagToggle?: (key: keyof IndicatorFlags) => void;
+  onFlagToggle?: (key: string) => void;
   /** When false, hide floating MA/MACD pills (parent toolbar owns them). */
   showFloatingIndicators?: boolean;
   indicatorsLabel?: string;

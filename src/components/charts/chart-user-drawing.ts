@@ -86,8 +86,22 @@ function asLineStyle(v: unknown): DrawingLineStyle {
   return v === "dashed" ? "dashed" : "solid";
 }
 
+/** Overlays that store editable text in extendData and open the text editor. */
+const TEXT_ANNOTATION_NAMES = new Set<string>([
+  "simpleAnnotation",
+  "simpleTag",
+  "callout",
+  "note",
+  "signpost",
+  "tradeLog",
+]);
+
+export function isTextAnnotationTool(id: string): boolean {
+  return TEXT_ANNOTATION_NAMES.has(id);
+}
+
 function isTextOverlay(name: string): boolean {
-  return name === "simpleAnnotation";
+  return isTextAnnotationTool(name);
 }
 
 export function readDrawingSelectionStyles(overlay: OverlayLike): {
@@ -273,7 +287,11 @@ export function applyAnnotationText(
   id: string,
   text: string,
 ): void {
-  chart.overrideOverlay({ id, extendData: text });
+  // Empty clears custom label (simpleTag falls back to auto price).
+  chart.overrideOverlay({
+    id,
+    extendData: text.length > 0 ? text : null,
+  });
 }
 
 export function removeUserDrawing(chart: UserDrawingChart, id: string): void {
@@ -289,12 +307,22 @@ export function createUserDrawingOverlay(
   container: HTMLElement | null,
   handlers: DrawingChromeHandlers,
 ): void {
-  const isAnnotate = tool === "simpleAnnotation";
+  const isAnnotate = isTextAnnotationTool(tool);
+  const isPriceTag = tool === "simpleTag";
+  const isHighlighter = tool === "highlighter";
 
   chart.createOverlay({
     name: tool,
     groupId: USER_DRAWINGS_GROUP,
-    ...(isAnnotate ? { extendData: "" } : {}),
+    // Price tag keeps auto price until the user commits custom text.
+    ...(isAnnotate && !isPriceTag ? { extendData: "" } : {}),
+    ...(isHighlighter
+      ? {
+          styles: {
+            line: { size: 14, color: "rgba(255, 214, 10, 0.45)" },
+          },
+        }
+      : {}),
     onDrawEnd: (event: OverlayEventLike) => {
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
       if (isAnnotate) {

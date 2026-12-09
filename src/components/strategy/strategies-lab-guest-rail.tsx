@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { AuthLoginArt } from "@/components/auth/auth-login-gate";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
+import { prefetchLoginModal } from "@/components/layout/shell-ui-prefetch";
+
 
 /** Match 「+ 新建策略」: h-8 + kill qt-btn-primary default 8px vertical padding. */
 export const LAB_SIDEBAR_PRIMARY_BTN =
@@ -29,6 +31,12 @@ export function StrategiesLabGuestRail() {
       {loginModal ? (
         <button
           type="button"
+          onMouseEnter={() => {
+            void prefetchLoginModal();
+          }}
+          onFocus={() => {
+            void prefetchLoginModal();
+          }}
           onClick={loginModal.openLogin}
           className={LAB_SIDEBAR_PRIMARY_BTN}
         >

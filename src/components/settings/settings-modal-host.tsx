@@ -13,13 +13,17 @@ import {
 } from "@/components/auth/login-modal-context";
 import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import {
+  prefetchLoginModal,
+  prefetchSettingsModal,
+} from "@/components/layout/shell-ui-prefetch";
+import {
   SHELL_AUTH_LAZY_NAMESPACES,
   SHELL_SETTINGS_LAZY_NAMESPACES,
 } from "@/i18n/client-messages";
 
 const SettingsModal = dynamic(
   () =>
-    import("@/components/settings/settings-modal").then((m) => ({
+    prefetchSettingsModal().then((m) => ({
       default: m.SettingsModal,
     })),
   { ssr: false },
@@ -27,7 +31,7 @@ const SettingsModal = dynamic(
 
 const LoginModal = dynamic(
   () =>
-    import("@/components/auth/login-modal").then((m) => ({
+    prefetchLoginModal().then((m) => ({
       default: m.LoginModal,
     })),
   { ssr: false },

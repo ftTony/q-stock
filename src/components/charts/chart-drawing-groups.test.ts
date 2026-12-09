@@ -42,17 +42,9 @@ describe("chart-drawing-groups", () => {
       "brush",
       "annotate",
     ]);
-    expect(FIB_TOOLS.some((t) => t.id === "fibonacciLine" && !t.comingSoon)).toBe(
-      true,
-    );
-    expect(BRUSH_SHAPE_TOOLS.some((t) => t.id === "brush" && !t.comingSoon)).toBe(
-      true,
-    );
-    expect(BRUSH_SHAPE_TOOLS.some((t) => t.comingSoon)).toBe(true);
-    expect(
-      ANNOTATE_TOOLS.some((t) => t.id === "simpleAnnotation" && !t.comingSoon),
-    ).toBe(true);
-    expect(ANNOTATE_TOOLS.some((t) => t.comingSoon)).toBe(true);
+    expect(FIB_TOOLS.every((t) => !t.comingSoon)).toBe(true);
+    expect(BRUSH_SHAPE_TOOLS.every((t) => !t.comingSoon)).toBe(true);
+    expect(ANNOTATE_TOOLS.every((t) => !t.comingSoon)).toBe(true);
   });
 
   it("marks only wired overlays as live", () => {
@@ -60,8 +52,17 @@ describe("chart-drawing-groups", () => {
     expect(isLiveDrawingTool("simpleTag")).toBe(true);
     expect(isLiveDrawingTool("rect")).toBe(true);
     expect(isLiveDrawingTool("arrow")).toBe(true);
-    expect(isLiveDrawingTool("ellipse")).toBe(false);
-    expect(isLiveDrawingTool("callout")).toBe(false);
+    expect(isLiveDrawingTool("highlighter")).toBe(true);
+    expect(isLiveDrawingTool("ellipse")).toBe(true);
+    expect(isLiveDrawingTool("polyline")).toBe(true);
+    expect(isLiveDrawingTool("fibExtension")).toBe(true);
+    expect(isLiveDrawingTool("fibFan")).toBe(true);
+    expect(isLiveDrawingTool("fibTimezone")).toBe(true);
+    expect(isLiveDrawingTool("callout")).toBe(true);
+    expect(isLiveDrawingTool("tradeLog")).toBe(true);
+    expect(isLiveDrawingTool("comment")).toBe(false);
+    expect(isLiveDrawingTool("priceNote")).toBe(false);
+    expect(isLiveDrawingTool("ideaNote")).toBe(false);
   });
 
   it("every catalog entry has label and icon keys", () => {

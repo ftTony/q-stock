@@ -15,6 +15,10 @@ import {
 import { getEquitySession } from "@/lib/market/session";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
+import {
+  prefetchLoginModal,
+  prefetchSettingsModal,
+} from "@/components/layout/shell-ui-prefetch";
 import { TopbarPortalMenu } from "@/components/layout/topbar-portal-menu";
 import {
   NotificationsMenuPanel,
@@ -378,6 +382,12 @@ export function TopBarActions({
           <button
             type="button"
             className="qt-btn qt-btn-ghost h-7 w-7 text-[11px] font-bold"
+            onMouseEnter={() => {
+              void prefetchSettingsModal();
+            }}
+            onFocus={() => {
+              void prefetchSettingsModal();
+            }}
             onClick={() => {
               setMenuOpen((v) => !v);
               setNotifOpen(false);
@@ -416,6 +426,9 @@ export function TopBarActions({
               logoutLabel={t("logout")}
               onClose={() => setMenuOpen(false)}
               onOpenSettings={() => settingsModal?.openSettings()}
+              onPrefetchSettings={() => {
+                void prefetchSettingsModal();
+              }}
             />
           </ActionMenu>
         </div>
@@ -436,6 +449,12 @@ export function TopBarActions({
             <button
               type="button"
               className="qt-btn-primary inline-flex h-7 items-center justify-center px-2.5 text-[12px] font-medium leading-none"
+              onMouseEnter={() => {
+                void prefetchLoginModal();
+              }}
+              onFocus={() => {
+                void prefetchLoginModal();
+              }}
               onClick={loginModal.openLogin}
             >
               {t("login")}

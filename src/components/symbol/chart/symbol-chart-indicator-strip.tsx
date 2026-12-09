@@ -1,31 +1,44 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import { getCatalogEntry } from "@/components/charts/chart-indicator-catalog";
+import { getUserChartIndicator } from "@/components/charts/chart-user-indicator-store";
+import {
+  isUserIndicatorFlagId,
+  scriptIdFromFlagId,
+} from "@/components/charts/chart-user-indicator-types";
+import { prefetchIndicatorLibraryPanel } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
-/** Main-strip indicators; others live in the library shell. */
-export const PRIMARY_INDICATOR_KEYS = new Set<keyof IndicatorFlags>(["ma"]);
+/** Always-visible strip chip; other ons appear when enabled. */
+export const PRIMARY_INDICATOR_KEYS = new Set<string>(["ma"]);
 
-type KeyLabel = readonly [keyof IndicatorFlags, string, string];
+type KeyLabel = readonly [string, string, string];
 
 type Props = {
   flags: IndicatorFlags;
   keys: readonly KeyLabel[];
-  onFlagToggle: (key: keyof IndicatorFlags) => void;
+  onFlagToggle: (key: string) => void;
   label: string;
 };
 
 const ChartIndicatorLibraryPanel = dynamic(
   () =>
-    import("@/components/charts/chart-indicator-library-panel").then((m) => ({
+    prefetchIndicatorLibraryPanel().then((m) => ({
       default: m.ChartIndicatorLibraryPanel,
     })),
   { ssr: false },
 );
+
+type ExtraChip = {
+  key: string;
+  text: string;
+  tip: string;
+};
 
 /** Desktop chart toolbar indicator chips + indicator library entry. */
 export function SymbolChartIndicatorStrip({
@@ -39,7 +52,32 @@ export function SymbolChartIndicatorStrip({
   const [mounted, setMounted] = useState(false);
 
   const primary = keys.filter(([k]) => PRIMARY_INDICATOR_KEYS.has(k));
-  const secondaryOn = keys.filter(([k]) => !PRIMARY_INDICATOR_KEYS.has(k) && flags[k]);
+
+  const enabledExtras = useMemo(() => {
+    const chips: ExtraChip[] = [];
+    for (const [key, on] of Object.entries(flags)) {
+      if (!on || PRIMARY_INDICATOR_KEYS.has(key)) continue;
+      const entry = getCatalogEntry(key);
+      if (entry?.alwaysOn) continue;
+      if (entry) {
+        chips.push({
+          key,
+          text: entry.shortLabel,
+          tip: t(entry.nameKey),
+        });
+        continue;
+      }
+      if (isUserIndicatorFlagId(key)) {
+        const script = getUserChartIndicator(scriptIdFromFlagId(key));
+        chips.push({
+          key,
+          text: script?.shortLabel ?? "CUST",
+          tip: script?.name ?? t("indicatorCustomTitle"),
+        });
+      }
+    }
+    return chips;
+  }, [flags, t]);
 
   useEffect(() => {
     setMounted(true);
@@ -65,23 +103,29 @@ export function SymbolChartIndicatorStrip({
           </button>
         </NavIconTooltip>
       ))}
-      {secondaryOn.map(([key, text, nameKey]) => (
-        <NavIconTooltip key={key} label={t(nameKey)} side="bottom">
+      {enabledExtras.map((chip) => (
+        <NavIconTooltip key={chip.key} label={chip.tip} side="bottom">
           <button
             type="button"
-            onClick={() => onFlagToggle(key)}
-            data-active={flags[key]}
-            aria-label={t(nameKey)}
-            title={t(nameKey)}
+            onClick={() => onFlagToggle(chip.key)}
+            data-active
+            aria-label={chip.tip}
+            title={chip.tip}
             className="aw-toolbar-btn shrink-0"
           >
-            {text}
+            {chip.text}
           </button>
         </NavIconTooltip>
       ))}
       <button
         type="button"
         onClick={() => setLibraryOpen(true)}
+        onMouseEnter={() => {
+          void prefetchIndicatorLibraryPanel();
+        }}
+        onFocus={() => {
+          void prefetchIndicatorLibraryPanel();
+        }}
         data-active={libraryOpen || undefined}
         className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
         title={t("indicatorLibraryTitle")}

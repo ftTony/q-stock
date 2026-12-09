@@ -79,14 +79,9 @@ export type ChartUiSettings = {
   showIndicatorLastValue: boolean;
 };
 
+/** Defaults: MA on; other catalog toggles off (VOL is alwaysOn, not stored). */
 export const DEFAULT_INDICATOR_FLAGS: IndicatorFlags = {
   ma: true,
-  ema: false,
-  boll: false,
-  rsi: false,
-  macd: false,
-  kdj: false,
-  sar: false,
 };
 
 export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
@@ -132,15 +127,11 @@ function parseIndicators(raw: unknown): IndicatorFlags {
     return { ...DEFAULT_INDICATOR_FLAGS };
   }
   const o = raw as Record<string, unknown>;
-  return {
-    ma: typeof o.ma === "boolean" ? o.ma : DEFAULT_INDICATOR_FLAGS.ma,
-    ema: typeof o.ema === "boolean" ? o.ema : DEFAULT_INDICATOR_FLAGS.ema,
-    boll: typeof o.boll === "boolean" ? o.boll : DEFAULT_INDICATOR_FLAGS.boll,
-    rsi: typeof o.rsi === "boolean" ? o.rsi : DEFAULT_INDICATOR_FLAGS.rsi,
-    macd: typeof o.macd === "boolean" ? o.macd : DEFAULT_INDICATOR_FLAGS.macd,
-    kdj: typeof o.kdj === "boolean" ? o.kdj : DEFAULT_INDICATOR_FLAGS.kdj,
-    sar: typeof o.sar === "boolean" ? o.sar : DEFAULT_INDICATOR_FLAGS.sar,
-  };
+  const next: IndicatorFlags = { ...DEFAULT_INDICATOR_FLAGS };
+  for (const [key, value] of Object.entries(o)) {
+    if (typeof value === "boolean") next[key] = value;
+  }
+  return next;
 }
 
 function parseBool(v: unknown, fallback: boolean): boolean {

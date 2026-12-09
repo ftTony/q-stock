@@ -29,6 +29,8 @@ import {
 import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu";
 import { CandleChartToolbarActions } from "@/components/charts/candle-chart-toolbar-actions";
 import { SymbolChartIndicatorStrip } from "@/components/symbol/chart/symbol-chart-indicator-strip";
+
+
 import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
@@ -84,7 +86,9 @@ type Props = {
   indicatorsLabel: string;
   intradayUnavailableLabel: string;
   flags: IndicatorFlags;
-  onFlagToggle: (key: keyof IndicatorFlags) => void;
+  onFlagToggle: (key: string) => void;
+  /** Turn off all user-toggled indicators (keeps alwaysOn like VOL). */
+  onClearIndicators?: () => void;
   loadingChart: boolean;
   loadingLabel: string;
   candlesError?: boolean;
@@ -118,6 +122,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   intradayUnavailableLabel,
   flags,
   onFlagToggle,
+  onClearIndicators,
   loadingChart,
   loadingLabel,
   candlesErrorKind = null,
@@ -350,11 +355,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           queueMicrotask(() => notifyChartSettingsChanged());
         }}
         onClearDrawings={() => chartRef.current?.clearDrawings()}
-        onClearIndicators={() => {
-          (["ma", "ema", "boll", "rsi", "macd"] as const).forEach((key) => {
-            if (flags[key]) onFlagToggle(key);
-          });
-        }}
+        onClearIndicators={onClearIndicators}
         onOpenSettings={() => {
           emitSymbolShortcut("openChartWorkbenchSettings");
         }}

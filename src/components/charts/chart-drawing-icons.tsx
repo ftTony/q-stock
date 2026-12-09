@@ -121,13 +121,34 @@ export function DrawingToolIcon({
       );
     case "fibonacciLine":
     case "fibGroup":
-    case "fibExtension":
-    case "fibFan":
-    case "fibTimezone":
+      // Retracement: horizontal levels
       return (
         <Svg className={className}>
-          <path d="M4 5h16M4 10h16M4 14h16M4 19h16" />
-          <path d="M8 5v14" strokeDasharray="2 2" />
+          <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+        </Svg>
+      );
+    case "fibExtension":
+      // Extension: levels + short projection tick (no trend connectors)
+      return (
+        <Svg className={className}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+          <path d="M18 7v10" />
+        </Svg>
+      );
+    case "fibFan":
+      // Fan: rays from a corner
+      return (
+        <Svg className={className}>
+          <path d="M5 19V5" />
+          <path d="M5 19h14" />
+          <path d="M5 19 19 14M5 19 19 9M5 19 16 5" />
+        </Svg>
+      );
+    case "fibTimezone":
+      // Time zones: vertical intervals
+      return (
+        <Svg className={className}>
+          <path d="M6 4v16M11 4v16M15 4v16M18 4v16" />
         </Svg>
       );
     case "priceLine":
@@ -218,7 +239,7 @@ export function DrawingToolIcon({
         </Svg>
       );
     case "simpleTag":
-    case "priceNote":
+    case "priceTag":
       return (
         <Svg className={className}>
           <path d="M4 12h11" />
@@ -226,14 +247,12 @@ export function DrawingToolIcon({
         </Svg>
       );
     case "callout":
-    case "comment":
       return (
         <Svg className={className}>
           <path d="M5 6h14v9H9l-4 3V6z" />
         </Svg>
       );
     case "note":
-    case "ideaNote":
       return (
         <Svg className={className}>
           <path d="M7 4h8l4 4v12H7z" />

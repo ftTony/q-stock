@@ -1,53 +1,49 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useTranslations } from "next-intl";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 import {
+  INDICATOR_CATALOG,
   catalogByFamily,
   familiesWithEntries,
   getCatalogEntry,
+  isToggleableIndicatorId,
   type IndicatorCatalogEntry,
   type IndicatorFamily,
 } from "@/components/charts/chart-indicator-catalog";
 import {
-  isIndicatorFavorite,
+  FAMILY_LABEL_KEY,
+  matchesQuery,
+  navItemClass,
+  normalizeQuery,
+} from "@/components/charts/chart-indicator-library-helpers";
+import { ChartIndicatorLibraryDetail } from "@/components/charts/chart-indicator-library-detail";
+import { ChartIndicatorLibraryList } from "@/components/charts/chart-indicator-library-list";
+import {
   listIndicatorFavorites,
+  pullIndicatorFavoritesFromCloud,
   toggleIndicatorFavorite,
 } from "@/components/charts/chart-indicator-favorites";
+import { ChartIndicatorLibraryCustomPane } from "@/components/charts/chart-indicator-library-custom-pane";
+import { listUserChartIndicators } from "@/components/charts/chart-user-indicator-store";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   flags: IndicatorFlags;
-  onFlagToggle: (key: keyof IndicatorFlags) => void;
+  onFlagToggle: (key: string) => void;
 };
 
-const FAMILY_LABEL_KEY: Record<IndicatorFamily, string> = {
-  trend: "indicatorFamilyTrend",
-  momentum: "indicatorFamilyMomentum",
-  volatility: "indicatorFamilyVolatility",
-  volume: "indicatorFamilyVolume",
-  structure: "indicatorFamilyStructure",
-};
+type FamilyTab = IndicatorFamily | "favorites" | "custom";
 
-function flagOn(flags: IndicatorFlags, id: string): boolean {
-  return Boolean((flags as Record<string, boolean | undefined>)[id]);
-}
-
-function isToggleKey(id: string): id is keyof IndicatorFlags {
-  return id in { ma: 1, ema: 1, boll: 1, rsi: 1, macd: 1, kdj: 1, sar: 1 };
-}
-
-function navItemClass(active: boolean) {
-  return `flex h-8 w-full items-center border-l-2 px-2.5 text-left text-[12px] ${
-    active
-      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-      : "border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-  }`;
-}
-
-/** Family browse shell — App terminal chrome (直角 / hairline / dense). */
+/** Indicator library — reference 3-col layout, App terminal chrome. */
 export function ChartIndicatorLibraryPanel({
   open,
   onClose,
@@ -56,26 +52,194 @@ export function ChartIndicatorLibraryPanel({
 }: Props) {
   const t = useTranslations("symbol");
   const families = useMemo(() => familiesWithEntries(), []);
-  const [family, setFamily] = useState<IndicatorFamily | "favorites">(
+  const [family, setFamily] = useState<FamilyTab>(
     () => families[0] ?? "trend",
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [favTick, setFavTick] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const activeItemRef = useRef<HTMLButtonElement>(null);
 
-  const list = useMemo(() => {
+  const familyCounts = useMemo(() => {
+    const counts: Record<IndicatorFamily, number> = {
+      trend: 0,
+      momentum: 0,
+      volatility: 0,
+      volume: 0,
+    };
+    for (const row of INDICATOR_CATALOG) {
+      counts[row.family] += 1;
+    }
+    return counts;
+  }, []);
+
+  const favCount = useMemo(() => {
+    void favTick;
+    return listIndicatorFavorites().length;
+  }, [favTick]);
+
+  const customCount = useMemo(() => {
+    void favTick;
+    return listUserChartIndicators().length;
+  }, [favTick, open]);
+
+  const browsing = useMemo(() => {
     void favTick;
     if (family === "favorites") {
       return listIndicatorFavorites()
         .map((id) => getCatalogEntry(id))
         .filter((row): row is IndicatorCatalogEntry => Boolean(row));
     }
+    if (family === "custom") return [];
     return catalogByFamily(family);
   }, [family, favTick]);
+
+  const q = normalizeQuery(query);
+  const searching = q.length > 0;
+  const customMode = !searching && family === "custom";
+
+  const list = useMemo(() => {
+    if (customMode) return [];
+    const source = searching ? INDICATOR_CATALOG : browsing;
+    if (!searching) return source;
+    return source.filter((row) => matchesQuery(row, q, t(row.nameKey)));
+  }, [browsing, customMode, q, searching, t]);
 
   const selected =
     (selectedId && list.find((r) => r.id === selectedId)) || list[0] || null;
 
+  useEffect(() => {
+    if (!open) return;
+    setQuery("");
+    const id = window.setTimeout(() => searchRef.current?.focus(), 0);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    const run = () => {
+      void pullIndicatorFavoritesFromCloud().then(() => {
+        if (!cancelled) setFavTick((n) => n + 1);
+      });
+    };
+    // Don't contend with library first paint / chunk hydrate.
+    const ric = window.requestIdleCallback?.(run, { timeout: 1200 });
+    const tid =
+      ric == null ? window.setTimeout(run, 0) : undefined;
+    return () => {
+      cancelled = true;
+      if (ric != null) window.cancelIdleCallback?.(ric);
+      if (tid != null) window.clearTimeout(tid);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!selectedId || !list.some((r) => r.id === selectedId)) {
+      setSelectedId(list[0]?.id ?? null);
+    }
+  }, [list, selectedId]);
+
+  useEffect(() => {
+    activeItemRef.current?.scrollIntoView({ block: "nearest" });
+  }, [selected?.id]);
+
+  function applyToggle(row: IndicatorCatalogEntry | null) {
+    if (!row || row.alwaysOn || row.comingSoon) return;
+    if (!isToggleableIndicatorId(row.id)) return;
+    onFlagToggle(row.id);
+  }
+
+  function bumpFavorite(id: string) {
+    toggleIndicatorFavorite(id);
+    setFavTick((n) => n + 1);
+  }
+
+  function moveSelection(delta: number) {
+    if (list.length === 0) return;
+    const idx = selected
+      ? Math.max(0, list.findIndex((r) => r.id === selected.id))
+      : 0;
+    const next = Math.min(list.length - 1, Math.max(0, idx + delta));
+    setSelectedId(list[next].id);
+  }
+
+  function selectFamily(next: FamilyTab) {
+    setQuery("");
+    setFamily(next);
+  }
+
+  function onDialogKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement | null;
+    const typing =
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable);
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      moveSelection(1);
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      moveSelection(-1);
+      return;
+    }
+    if (e.key === "Home") {
+      e.preventDefault();
+      if (list[0]) setSelectedId(list[0].id);
+      return;
+    }
+    if (e.key === "End") {
+      e.preventDefault();
+      if (list.length) setSelectedId(list[list.length - 1].id);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      applyToggle(selected);
+      return;
+    }
+    if (
+      !typing &&
+      (e.key === "f" || e.key === "F") &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      e.preventDefault();
+      if (selected) bumpFavorite(selected.id);
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (query) {
+        setQuery("");
+        searchRef.current?.focus();
+      } else {
+        onClose();
+      }
+      return;
+    }
+    if (e.key === "/" && !typing) {
+      e.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    }
+  }
+
   if (!open) return null;
+
+  const listTitle = searching
+    ? t("indicatorLibrarySearchResults")
+    : family === "favorites"
+      ? t("indicatorLibraryFavorites")
+      : family === "custom"
+        ? t("indicatorCustomTitle")
+        : t(FAMILY_LABEL_KEY[family]);
 
   return (
     <div className="qt-portal-shell fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5">
@@ -89,170 +253,190 @@ export function ChartIndicatorLibraryPanel({
         role="dialog"
         aria-modal="true"
         aria-label={t("indicatorLibraryTitle")}
-        className="relative z-10 flex h-[min(85vh,32rem)] w-full max-w-3xl flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)]"
+        tabIndex={-1}
+        onKeyDown={onDialogKeyDown}
+        className="relative z-10 flex h-[min(92vh,42rem)] w-full max-w-5xl flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)] outline-none"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--aw-hairline,var(--border))] px-5 py-3">
-          <h2 className="text-[16px] font-semibold tracking-tight text-[var(--foreground)]">
-            {t("indicatorLibraryTitle")}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-            aria-label={t("indicatorLibraryClose")}
-          >
+        {/* Header aligns with body columns: title | search (list width) | close */}
+        <div className="flex shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))] py-2.5">
+          <div className="flex w-[9rem] shrink-0 items-center px-2.5">
+            <h2 className="truncate text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
+              {t("indicatorLibraryTitle")}
+            </h2>
+          </div>
+          <div className="relative min-w-0 flex-1 px-3">
             <svg
-              className="h-4 w-4"
+              className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.2"
+              strokeWidth="2"
               strokeLinecap="round"
+              strokeLinejoin="round"
               aria-hidden
             >
-              <path d="M6 6l12 12M18 6L6 18" />
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
             </svg>
-          </button>
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("indicatorLibrarySearchPlaceholder")}
+              aria-label={t("indicatorLibrarySearch")}
+              className="qt-input h-8 w-full rounded-none py-0 pl-8 pr-2.5 text-[12px] leading-none"
+            />
+          </div>
+          <div className="flex w-56 shrink-0 items-center justify-end px-3 sm:w-64">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+              aria-label={t("indicatorLibraryClose")}
+            >
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden
+              >
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div className="flex min-h-0 flex-1">
           <nav
-            className="flex w-[8.5rem] shrink-0 flex-col gap-0.5 border-r border-[var(--aw-hairline,var(--border))] py-2"
+            className="flex w-[9rem] shrink-0 flex-col gap-0.5 border-r border-[var(--aw-hairline,var(--border))] py-2"
             aria-label={t("indicatorLibraryFamilies")}
           >
+            <p className="px-2.5 pb-1 pt-0.5 text-[11px] font-medium text-[var(--muted)]">
+              {t("indicatorLibraryNavFamilies")}
+            </p>
             <button
               type="button"
-              onClick={() => setFamily("favorites")}
-              className={navItemClass(family === "favorites")}
+              onClick={() => selectFamily("favorites")}
+              className={navItemClass(!searching && family === "favorites")}
             >
-              {t("indicatorLibraryFavorites")}
+              <span className="truncate">
+                {t("indicatorLibraryFavorites")}
+              </span>
+              <span className="shrink-0 tabular-nums text-[11px] opacity-70">
+                {favCount}
+              </span>
             </button>
             {families.map((f) => (
               <button
                 key={f}
                 type="button"
-                onClick={() => setFamily(f)}
-                className={navItemClass(family === f)}
+                onClick={() => selectFamily(f)}
+                className={navItemClass(!searching && family === f)}
               >
-                {t(FAMILY_LABEL_KEY[f])}
+                <span className="truncate">{t(FAMILY_LABEL_KEY[f])}</span>
+                <span className="shrink-0 tabular-nums text-[11px] opacity-70">
+                  {familyCounts[f]}
+                </span>
               </button>
             ))}
+            <div className="mx-2 my-1 border-t border-[var(--aw-hairline,var(--border))]" />
+            <button
+              type="button"
+              onClick={() => selectFamily("custom")}
+              className={navItemClass(!searching && family === "custom")}
+            >
+              <span className="truncate">{t("indicatorCustomTitle")}</span>
+              <span className="shrink-0 tabular-nums text-[11px] opacity-70">
+                {customCount}
+              </span>
+            </button>
           </nav>
 
-          <div className="flex min-w-0 flex-1 flex-col border-r border-[var(--aw-hairline,var(--border))]">
-            <div className="flex h-9 shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))] px-3 text-[12px] font-medium text-[var(--muted)]">
-              {family === "favorites"
-                ? t("indicatorLibraryFavorites")
-                : t(FAMILY_LABEL_KEY[family])}
-            </div>
-            <ul className="min-h-0 flex-1 overflow-y-auto qt-scroll">
-              {list.length === 0 ? (
-                <li className="px-3 py-8 text-center text-[12px] text-[var(--muted)]">
-                  {t("indicatorLibraryEmpty")}
-                </li>
-              ) : (
-                list.map((row) => {
-                  const on = selected?.id === row.id;
-                  return (
-                    <li key={row.id}>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(row.id)}
-                        className={`flex h-9 w-full items-center justify-between gap-2 px-3 text-left text-[12px] ${
-                          on
-                            ? "bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                            : "text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                        }`}
-                      >
-                        <span className="truncate">
-                          {row.shortLabel}
-                          <span className="text-[var(--muted)]">
-                            {" "}
-                            · {t(row.nameKey)}
-                          </span>
-                        </span>
-                        {row.comingSoon ? (
-                          <span className="shrink-0 text-[11px] text-[var(--muted)]">
-                            {t("indicatorLibraryComingSoon")}
-                          </span>
-                        ) : flagOn(flags, row.id) || row.alwaysOn ? (
-                          <span className="shrink-0 text-[11px] text-[var(--brand-text)]">
-                            {t("indicatorLibraryOn")}
-                          </span>
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-          </div>
+          {customMode ? (
+            <ChartIndicatorLibraryCustomPane
+              flags={flags}
+              onFlagToggle={onFlagToggle}
+              onCountChanged={() => setFavTick((n) => n + 1)}
+              t={t}
+            />
+          ) : (
+            <>
+              <ChartIndicatorLibraryList
+                list={list}
+                selectedId={selected?.id ?? null}
+                flags={flags}
+                emptyLabel={
+                  searching
+                    ? t("indicatorLibrarySearchEmpty")
+                    : t("indicatorLibraryEmpty")
+                }
+                listTitle={listTitle}
+                onLabel={t("indicatorLibraryOn")}
+                comingSoonLabel={t("indicatorLibraryComingSoon")}
+                favoriteLabel={t("indicatorLibraryFavorite")}
+                unfavoriteLabel={t("indicatorLibraryUnfavorite")}
+                nameOf={(row) => t(row.nameKey)}
+                activeItemRef={activeItemRef}
+                onSelect={setSelectedId}
+                onToggleFavorite={bumpFavorite}
+                onActivate={applyToggle}
+              />
 
-          <div className="flex w-56 shrink-0 flex-col sm:w-64">
-            <div className="flex min-h-0 flex-1 flex-col px-3 py-3">
-              <h3 className="truncate text-[13px] font-semibold tracking-tight text-[var(--foreground)]">
-                {selected ? selected.shortLabel : "—"}
-              </h3>
-              {selected ? (
-                <p className="mt-0.5 text-[11px] text-[var(--muted)]">
-                  {t(FAMILY_LABEL_KEY[selected.family])}
-                </p>
-              ) : null}
-              <div className="mt-2 min-h-0 flex-1 overflow-y-auto qt-scroll">
-                <p className="text-[12px] leading-relaxed text-[var(--muted)]">
-                  {selected
-                    ? t(selected.descriptionKey)
-                    : t("indicatorLibraryEmpty")}
-                </p>
-                {selected?.comingSoon ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--muted)]">
-                    {t("indicatorLibraryComingSoonHint")}
-                  </p>
-                ) : null}
-              </div>
-              {selected ? (
-                <div className="mt-3 flex flex-col gap-1.5 border-t border-[var(--aw-hairline,var(--border))] pt-3">
-                  <button
-                    type="button"
-                    disabled={
-                      selected.alwaysOn || Boolean(selected.comingSoon)
-                    }
-                    onClick={() => {
-                      if (
-                        selected.alwaysOn ||
-                        selected.comingSoon ||
-                        !isToggleKey(selected.id)
-                      ) {
-                        return;
-                      }
-                      onFlagToggle(selected.id);
-                    }}
-                    className="qt-btn qt-btn-primary inline-flex h-8 w-full items-center justify-center rounded-none px-3 text-[12px] font-medium disabled:opacity-50"
-                  >
-                    {selected.comingSoon
-                      ? t("indicatorLibraryComingSoon")
-                      : selected.alwaysOn
-                        ? t("indicatorLibraryAlwaysOn")
-                        : flagOn(flags, selected.id)
-                          ? t("indicatorLibraryRemove")
-                          : t("indicatorLibraryAdd")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      toggleIndicatorFavorite(selected.id);
-                      setFavTick((n) => n + 1);
-                    }}
-                    className="qt-btn qt-btn-ghost inline-flex h-8 w-full items-center justify-center rounded-none border border-[var(--aw-hairline,var(--border))] px-3 text-[12px] font-medium"
-                  >
-                    {isIndicatorFavorite(selected.id)
-                      ? t("indicatorLibraryUnfavorite")
-                      : t("indicatorLibraryFavorite")}
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          </div>
+              <ChartIndicatorLibraryDetail
+                selected={selected}
+                flags={flags}
+                searching={searching}
+                t={t}
+                tHas={(key) => t.has(key)}
+                onToggle={applyToggle}
+                onToggleFavorite={bumpFavorite}
+              />
+            </>
+          )}
+        </div>
+
+        {/* Footer: shortcut legend */}
+        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--aw-hairline,var(--border))] px-4 py-2 text-[11px] text-[var(--muted)]">
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="border border-[var(--aw-hairline,var(--border))] px-1 py-px font-mono text-[10px]">
+              ↑
+            </kbd>
+            <kbd className="border border-[var(--aw-hairline,var(--border))] px-1 py-px font-mono text-[10px]">
+              ↓
+            </kbd>
+            <span>{t("indicatorLibraryShortcutBrowse")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="border border-[var(--aw-hairline,var(--border))] px-1 py-px font-mono text-[10px]">
+              Enter
+            </kbd>
+            <span>{t("indicatorLibraryShortcutAdd")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="border border-[var(--aw-hairline,var(--border))] px-1 py-px font-mono text-[10px]">
+              F
+            </kbd>
+            <span>{t("indicatorLibraryShortcutFavorite")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="border border-[var(--aw-hairline,var(--border))] px-1 py-px font-mono text-[10px]">
+              /
+            </kbd>
+            <span>{t("indicatorLibraryShortcutSearch")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="border border-[var(--aw-hairline,var(--border))] px-1 py-px font-mono text-[10px]">
+              Esc
+            </kbd>
+            <span>{t("indicatorLibraryShortcutClose")}</span>
+          </span>
+          <span className="ml-auto tabular-nums">
+            {t("indicatorLibraryScriptCount", { count: INDICATOR_CATALOG.length })}
+          </span>
         </div>
       </div>
     </div>

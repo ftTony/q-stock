@@ -425,6 +425,7 @@ function SymbolWorkbenchMainGrid({
                 highlightOrderId={p.highlightOrderId}
                 onBoundStrategyChange={p.onBoundStrategyChange}
                 onRequestOrder={isIndex ? undefined : openOrderTicket}
+                onCloseOrder={p.closeDock}
                 dragging={rail.dragging}
                 onResizeStart={rail.onResizeStart}
                 onResizeKeyNudge={rail.nudgeWidth}

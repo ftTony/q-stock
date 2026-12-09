@@ -18,26 +18,8 @@ export type DrawingIconId =
   | "fibGroup"
   | "brushGroup"
   | "annotateGroup"
-  | "highlighter"
-  | "arrow"
-  | "arrowUp"
-  | "arrowDown"
-  | "rect"
-  | "ellipse"
-  | "triangle"
-  | "polyline"
   | "text"
-  | "callout"
-  | "note"
-  | "priceNote"
-  | "comment"
-  | "priceTag"
-  | "signpost"
-  | "tradeLog"
-  | "ideaNote"
-  | "fibExtension"
-  | "fibFan"
-  | "fibTimezone";
+  | "priceTag";
 
 export type DrawingCatalogTool = {
   id: string;
@@ -90,14 +72,6 @@ function live(
   return { id, labelKey, icon };
 }
 
-function soon(
-  id: string,
-  labelKey: string,
-  icon: DrawingIconId,
-): DrawingCatalogTool {
-  return { id, labelKey, icon, comingSoon: true };
-}
-
 export const TREND_LINE_TOOLS: readonly DrawingCatalogTool[] = [
   live("segment", "drawSegment"),
   live("rayLine", "drawRay"),
@@ -115,33 +89,31 @@ export const TREND_LINE_TOOLS: readonly DrawingCatalogTool[] = [
 
 export const FIB_TOOLS: readonly DrawingCatalogTool[] = [
   live("fibonacciLine", "drawFib"),
-  soon("fibExtension", "drawFibExtension", "fibExtension"),
-  soon("fibFan", "drawFibFan", "fibFan"),
-  soon("fibTimezone", "drawFibTimezone", "fibTimezone"),
+  live("fibExtension", "drawFibExtension", "fibExtension"),
+  live("fibFan", "drawFibFan", "fibFan"),
+  live("fibTimezone", "drawFibTimezone", "fibTimezone"),
 ];
 
 export const BRUSH_SHAPE_TOOLS: readonly DrawingCatalogTool[] = [
   live("brush", "drawBrush"),
   live("rect", "drawRect"),
   live("arrow", "drawArrow"),
-  soon("highlighter", "drawHighlighter", "highlighter"),
-  soon("arrowUp", "drawArrowUp", "arrowUp"),
-  soon("arrowDown", "drawArrowDown", "arrowDown"),
-  soon("ellipse", "drawEllipse", "ellipse"),
-  soon("triangle", "drawTriangle", "triangle"),
-  soon("polyline", "drawPolyline", "polyline"),
+  live("highlighter", "drawHighlighter", "highlighter"),
+  live("arrowUp", "drawArrowUp", "arrowUp"),
+  live("arrowDown", "drawArrowDown", "arrowDown"),
+  live("ellipse", "drawEllipse", "ellipse"),
+  live("triangle", "drawTriangle", "triangle"),
+  live("polyline", "drawPolyline", "polyline"),
 ];
 
+/** Lean annotate set: text / price / callout / sticky / signpost / trade pin. */
 export const ANNOTATE_TOOLS: readonly DrawingCatalogTool[] = [
   live("simpleAnnotation", "drawText"),
   live("simpleTag", "drawPriceTag"),
-  soon("callout", "drawCallout", "callout"),
-  soon("note", "drawNote", "note"),
-  soon("comment", "drawComment", "comment"),
-  soon("priceNote", "drawPriceNote", "priceNote"),
-  soon("signpost", "drawSignpost", "signpost"),
-  soon("tradeLog", "drawTradeLog", "tradeLog"),
-  soon("ideaNote", "drawIdeaNote", "ideaNote"),
+  live("callout", "drawCallout", "callout"),
+  live("note", "drawNote", "note"),
+  live("signpost", "drawSignpost", "signpost"),
+  live("tradeLog", "drawTradeLog", "tradeLog"),
 ];
 
 /** Strip groups (excludes pointer / clear). */
