@@ -56,6 +56,18 @@ function ToggleRow({
   );
 }
 
+/** Read-only preference note (no control) — same density as ToggleRow. */
+function HintRow({ label, hint }: { label: string; hint: string }) {
+  return (
+    <div className="border-b border-[var(--aw-hairline,var(--border))] py-3 last:border-b-0">
+      <p className="text-[13px] text-[var(--foreground)]">{label}</p>
+      <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--muted)]">
+        {hint}
+      </p>
+    </div>
+  );
+}
+
 type SettingsChartFormProps = {
   /** When true, omit in-form reset (modal footer owns it). */
   hideReset?: boolean;
@@ -115,6 +127,10 @@ export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps 
         onChange={(v) => patch({ includeExtendedHours: v })}
         label={tSymbol("chartExtendedHours")}
         hint={tSymbol("chartExtendedHoursHint")}
+      />
+      <HintRow
+        label={tSymbol("chartTimeDisplay")}
+        hint={tSymbol("chartTimeDisplayHint")}
       />
 
       <div className="space-y-1.5 border-b border-[var(--aw-hairline,var(--border))] py-3">

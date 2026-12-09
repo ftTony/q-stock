@@ -3,7 +3,7 @@
 > 状态：**实现中**（工作台骨架已落地；**交易抽屉 IA P0** 见 §4.5.1，票头/折叠账户/可读策略/提交反馈已落地，按 §8 清单回归）  
 > 目标：把 `/symbol/[assetType]/[symbol]` 从「看盘 + 下单」收成 **简洁、精专的规则驱动交易台**：看清价与图的同时，能在行动前写清/绑定规则、在本标的上看历史代价、模拟执行后对照偏差并修正规则。  
 > 产品主张与分期：[策略与回测方向](../strategy-backtest-direction.md) · [策略与回测 PRD](./strategy-and-backtest.md) · [交易员能力边界](./trader-capability-boundary.md)  
-> 配套能力：[symbol-advanced-and-futu-paper.md](./symbol-advanced-and-futu-paper.md) · [行情 AI 功能](../行情AI功能.md) · [模拟盘风险控制](./risk-control.md)  
+> 配套能力：[symbol-advanced-and-futu-paper.md](./symbol-advanced-and-futu-paper.md) · [行情 AI 功能](../行情AI功能.md) · [模拟盘风险控制](./risk-control.md) · [画线与指标](./symbol-workbench-chart-tools.md)  
 > 技术参考：[financial-chart-tech.md](../financial-chart-tech.md) · [longbridge-web-trade-tech.md](../longbridge-web-trade-tech.md)
 
 **核心闭环（个股页必须可走完，不强制跳走）：**

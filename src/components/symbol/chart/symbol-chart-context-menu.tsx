@@ -5,10 +5,7 @@ import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
-import {
-  prefetchDrawingToolsAndChrome,
-  prefetchSymbolLayoutSettingsModal,
-} from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import { prefetchSymbolLayoutSettingsModal } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import {
   useAddWatchlistGroupItems,
   useWatchlistGroups,
@@ -33,10 +30,6 @@ type Props = {
   onToggleWatchlist: () => void | Promise<void>;
   /** Open paper-trade ticket (hidden for indices). Optional bar close → limit. */
   onOpenTrade?: (barClose?: number | null) => void;
-  /** Toggle the left drawing strip (settings gate). */
-  onToggleDrawing?: () => void;
-  /** Current strip visibility — drives menu label. */
-  drawingToolsOpen?: boolean;
   onClearDrawings?: () => void;
   onClearIndicators?: () => void;
   /** Open platform settings (chart section). */
@@ -100,8 +93,6 @@ export function SymbolChartContextMenu({
   watchBusy,
   onToggleWatchlist,
   onOpenTrade,
-  onToggleDrawing,
-  drawingToolsOpen = false,
   onClearDrawings,
   onClearIndicators,
   onOpenSettings,
@@ -256,22 +247,6 @@ export function SymbolChartContextMenu({
 
       <MenuSep />
 
-      {onToggleDrawing ? (
-        <MenuItem
-          label={
-            drawingToolsOpen
-              ? t("chartCtxHideDrawing")
-              : t("chartCtxEnableDrawing")
-          }
-          onPrefetch={() => {
-            if (!drawingToolsOpen) void prefetchDrawingToolsAndChrome();
-          }}
-          onClick={() => {
-            onToggleDrawing();
-            onClose();
-          }}
-        />
-      ) : null}
       {onClearDrawings ? (
         <MenuItem
           label={t("chartCtxClearDrawings")}

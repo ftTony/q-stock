@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { SymbolRelatedLinksClient } from "@/components/symbol/quote/symbol-related-links-client";
 import { SymbolSeoAboutBody } from "@/components/symbol/quote/symbol-seo-about-body";
 import { SymbolSeoAboutShortcuts } from "@/components/symbol/quote/symbol-seo-about-shortcuts";
+import { SymbolChartToolsHelp } from "@/components/symbol/page/symbol-chart-tools-help";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
 import type { AssetType } from "@/lib/types";
@@ -52,6 +53,7 @@ export function SymbolSeoAboutDrawer({
     >
       <div className="space-y-4 p-4">
         <SymbolSeoAboutBody copy={copy} />
+        <SymbolChartToolsHelp compact />
         {peers.length ? (
           <div>
             <p className="mb-1.5 text-[11px] font-medium text-[var(--foreground)]/80">

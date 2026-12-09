@@ -10,7 +10,7 @@ import { prefetchSymbolLayoutSettingsModal } from "@/components/symbol/chart/sym
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import type { ShortcutGroupId } from "@/lib/shortcuts/types";
 import { useMounted } from "@/hooks/use-mounted";
-
+import { SymbolChartToolsHelp } from "@/components/symbol/page/symbol-chart-tools-help";
 
 type Props = {
   open: boolean;
@@ -107,6 +107,7 @@ export function SymbolShortcutsHelp({ open, onClose }: Props) {
               </section>
             );
           })}
+          <SymbolChartToolsHelp />
         </div>
 
         <div className="shrink-0 border-t border-[var(--border)] px-4 py-2.5">
