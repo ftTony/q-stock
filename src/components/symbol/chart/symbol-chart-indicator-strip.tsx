@@ -1,24 +1,46 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import { getCatalogEntry } from "@/components/charts/chart-indicator-catalog";
+import { getUserChartIndicator } from "@/components/charts/chart-user-indicator-store";
+import {
+  isUserIndicatorFlagId,
+  scriptIdFromFlagId,
+} from "@/components/charts/chart-user-indicator-types";
+import { prefetchIndicatorLibraryPanel } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
-/** Main-strip indicators; others go behind「更多」unless already on. */
-export const PRIMARY_INDICATOR_KEYS = new Set<keyof IndicatorFlags>(["ma"]);
+/** Always-visible strip chip; other ons appear when enabled. */
+export const PRIMARY_INDICATOR_KEYS = new Set<string>(["ma"]);
 
-type KeyLabel = readonly [keyof IndicatorFlags, string, string];
+type KeyLabel = readonly [string, string, string];
 
 type Props = {
   flags: IndicatorFlags;
   keys: readonly KeyLabel[];
-  onFlagToggle: (key: keyof IndicatorFlags) => void;
+  onFlagToggle: (key: string) => void;
   label: string;
 };
 
-/** Desktop chart toolbar indicator chips with overflow menu (portal). */
+const ChartIndicatorLibraryPanel = dynamic(
+  () =>
+    prefetchIndicatorLibraryPanel().then((m) => ({
+      default: m.ChartIndicatorLibraryPanel,
+    })),
+  { ssr: false },
+);
+
+type ExtraChip = {
+  key: string;
+  text: string;
+  tip: string;
+};
+
+/** Desktop chart toolbar indicator chips + indicator library entry. */
 export function SymbolChartIndicatorStrip({
   flags,
   keys,
@@ -26,59 +48,40 @@ export function SymbolChartIndicatorStrip({
   label,
 }: Props) {
   const t = useTranslations("symbol");
-  const [open, setOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const primary = keys.filter(([k]) => PRIMARY_INDICATOR_KEYS.has(k));
-  const secondary = keys.filter(([k]) => !PRIMARY_INDICATOR_KEYS.has(k));
-  const pinnedOn = secondary.filter(([k]) => flags[k]);
-  const overflow = secondary.filter(([k]) => !flags[k]);
+
+  const enabledExtras = useMemo(() => {
+    const chips: ExtraChip[] = [];
+    for (const [key, on] of Object.entries(flags)) {
+      if (!on || PRIMARY_INDICATOR_KEYS.has(key)) continue;
+      const entry = getCatalogEntry(key);
+      if (entry?.alwaysOn) continue;
+      if (entry) {
+        chips.push({
+          key,
+          text: entry.shortLabel,
+          tip: t(entry.nameKey),
+        });
+        continue;
+      }
+      if (isUserIndicatorFlagId(key)) {
+        const script = getUserChartIndicator(scriptIdFromFlagId(key));
+        chips.push({
+          key,
+          text: script?.shortLabel ?? "CUST",
+          tip: script?.name ?? t("indicatorCustomTitle"),
+        });
+      }
+    }
+    return chips;
+  }, [flags, t]);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useLayoutEffect(() => {
-    if (!open || !btnRef.current) {
-      setPos(null);
-      return;
-    }
-    function place() {
-      const r = btnRef.current?.getBoundingClientRect();
-      if (!r) return;
-      setPos({ top: r.bottom + 4, left: r.left });
-    }
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onDoc(e: MouseEvent) {
-      const node = e.target as Node;
-      if (btnRef.current?.contains(node) || menuRef.current?.contains(node)) {
-        return;
-      }
-      setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("click", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("click", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   return (
     <div
@@ -100,63 +103,47 @@ export function SymbolChartIndicatorStrip({
           </button>
         </NavIconTooltip>
       ))}
-      {pinnedOn.map(([key, text, nameKey]) => (
-        <NavIconTooltip key={key} label={t(nameKey)} side="bottom">
+      {enabledExtras.map((chip) => (
+        <NavIconTooltip key={chip.key} label={chip.tip} side="bottom">
           <button
             type="button"
-            onClick={() => onFlagToggle(key)}
-            data-active={flags[key]}
-            aria-label={t(nameKey)}
-            title={t(nameKey)}
+            onClick={() => onFlagToggle(chip.key)}
+            data-active
+            aria-label={chip.tip}
+            title={chip.tip}
             className="aw-toolbar-btn shrink-0"
           >
-            {text}
+            {chip.text}
           </button>
         </NavIconTooltip>
       ))}
-      {overflow.length > 0 ? (
-        <>
-          <button
-            ref={btnRef}
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            data-active={open || undefined}
-            className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
-            title={t("chartIndicatorsMore")}
-            aria-expanded={open}
-            aria-haspopup="menu"
-          >
-            {t("chartIndicatorsMore")}
-          </button>
-          {mounted && open && pos
-            ? createPortal(
-                <div
-                  ref={menuRef}
-                  role="menu"
-                  className="fixed z-[90] min-w-[7.5rem] overflow-hidden rounded-none border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
-                  style={{ top: pos.top, left: pos.left }}
-                >
-                  {overflow.map(([key, text, nameKey]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      role="menuitem"
-                      aria-label={t(nameKey)}
-                      onClick={() => {
-                        onFlagToggle(key);
-                        setOpen(false);
-                      }}
-                      className="flex w-full items-center px-3 py-1.5 text-left text-[12px] text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                    >
-                      {text} · {t(nameKey)}
-                    </button>
-                  ))}
-                </div>,
-                document.body,
-              )
-            : null}
-        </>
-      ) : null}
+      <button
+        type="button"
+        onClick={() => setLibraryOpen(true)}
+        onMouseEnter={() => {
+          void prefetchIndicatorLibraryPanel();
+        }}
+        onFocus={() => {
+          void prefetchIndicatorLibraryPanel();
+        }}
+        data-active={libraryOpen || undefined}
+        className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
+        title={t("indicatorLibraryTitle")}
+        aria-haspopup="dialog"
+      >
+        {t("chartIndicatorsMore")}
+      </button>
+      {mounted && libraryOpen
+        ? createPortal(
+            <ChartIndicatorLibraryPanel
+              open={libraryOpen}
+              onClose={() => setLibraryOpen(false)}
+              flags={flags}
+              onFlagToggle={onFlagToggle}
+            />,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

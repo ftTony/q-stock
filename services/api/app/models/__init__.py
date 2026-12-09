@@ -20,11 +20,18 @@ from app.models.social import (
 )
 from app.models.strategy import Strategy, StrategyReplay
 from app.models.suggestions import FeatureSuggestion
-from app.models.user import InviteCode, User, UserMarketCredential, UserServiceCredential
+from app.models.user import (
+    InviteCode,
+    User,
+    UserChartIndicator,
+    UserMarketCredential,
+    UserServiceCredential,
+)
 from app.models.watchlist import WatchlistGroup, WatchlistGroupMember, WatchlistItem
 
 __all__ = [
     "User",
+    "UserChartIndicator",
     "InviteCode",
     "UserMarketCredential",
     "UserServiceCredential",

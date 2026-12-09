@@ -1,8 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { prefetchSymbolShortcutsHelp } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
 import { readEffectiveKeymap } from "@/lib/shortcuts/storage";
+
 
 type Props = {
   onOpenFullHelp: () => void;
@@ -64,6 +66,12 @@ export function SymbolSeoAboutShortcuts({ onOpenFullHelp }: Props) {
       </ul>
       <button
         type="button"
+        onMouseEnter={() => {
+          void prefetchSymbolShortcutsHelp();
+        }}
+        onFocus={() => {
+          void prefetchSymbolShortcutsHelp();
+        }}
         onClick={onOpenFullHelp}
         className="aw-text-link mt-2 text-[12px]"
       >

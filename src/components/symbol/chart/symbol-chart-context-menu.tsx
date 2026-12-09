@@ -6,10 +6,15 @@ import { useSession } from "@/lib/auth/react";
 import { useTranslations } from "next-intl";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
 import {
+  prefetchDrawingToolsAndChrome,
+  prefetchSymbolLayoutSettingsModal,
+} from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import {
   useAddWatchlistGroupItems,
   useWatchlistGroups,
 } from "@/hooks/query/use-watchlist-groups";
 import type { AssetType } from "@/lib/types";
+
 
 export type ChartContextMenuState = {
   x: number;
@@ -43,12 +48,14 @@ type Props = {
 function MenuItem({
   label,
   onClick,
+  onPrefetch,
   disabled,
   danger,
   trailing,
 }: {
   label: string;
   onClick?: () => void;
+  onPrefetch?: () => void;
   disabled?: boolean;
   danger?: boolean;
   trailing?: ReactNode;
@@ -57,6 +64,8 @@ function MenuItem({
     <button
       type="button"
       disabled={disabled}
+      onMouseEnter={onPrefetch}
+      onFocus={onPrefetch}
       onClick={onClick}
       className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-[13px] transition ${
         disabled
@@ -254,6 +263,9 @@ export function SymbolChartContextMenu({
               ? t("chartCtxHideDrawing")
               : t("chartCtxEnableDrawing")
           }
+          onPrefetch={() => {
+            if (!drawingToolsOpen) void prefetchDrawingToolsAndChrome();
+          }}
           onClick={() => {
             onToggleDrawing();
             onClose();
@@ -281,6 +293,9 @@ export function SymbolChartContextMenu({
       {onOpenSettings ? (
         <MenuItem
           label={t("chartCtxSettings")}
+          onPrefetch={() => {
+            void prefetchSymbolLayoutSettingsModal();
+          }}
           onClick={() => {
             onOpenSettings();
             onClose();

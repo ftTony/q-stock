@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { fmtMoney } from "@/components/portfolio/format";
 import { PortfolioTodayRiskCard } from "@/components/portfolio/portfolio-today-risk-card";
 import type { PaperOrder, PaperPosition } from "@/components/portfolio/types";
+import { prefetchSettingsModal } from "@/components/layout/shell-ui-prefetch";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 import { useSession } from "@/lib/auth/react";
 import { FxConvertPanel } from "@/components/trading/fx-convert-panel";
@@ -105,6 +106,12 @@ export function PortfolioPaperSection({
             <button
               type="button"
               className={actionBtn}
+              onMouseEnter={() => {
+                void prefetchSettingsModal();
+              }}
+              onFocus={() => {
+                void prefetchSettingsModal();
+              }}
               onClick={() => settingsModal.openSettings()}
             >
               {labels.riskSettings}

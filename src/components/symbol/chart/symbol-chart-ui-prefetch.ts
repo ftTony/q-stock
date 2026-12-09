@@ -1,0 +1,103 @@
+/**
+ * Idle / hover prefetch for chart chrome chunks — keeps symbol first paint thin.
+ * Same import paths as next/dynamic so the bundler reuses one chunk.
+ */
+
+type LibraryPanelMod =
+  typeof import("@/components/charts/chart-indicator-library-panel");
+type LayoutSettingsMod =
+  typeof import("@/components/symbol/page/symbol-layout-settings-modal");
+type DrawingToolsMod =
+  typeof import("@/components/charts/candle-chart-drawing-tools");
+type DrawingStyleBarMod =
+  typeof import("@/components/charts/chart-drawing-style-bar");
+type AnnotateEditorMod =
+  typeof import("@/components/charts/chart-annotation-text-editor");
+type ShortcutsHelpMod =
+  typeof import("@/components/symbol/page/symbol-shortcuts-help");
+type SeoAboutDrawerMod =
+  typeof import("@/components/symbol/quote/symbol-seo-about-drawer");
+
+let libraryPanel: Promise<LibraryPanelMod> | null = null;
+let layoutSettingsModal: Promise<LayoutSettingsMod> | null = null;
+let drawingTools: Promise<DrawingToolsMod> | null = null;
+let drawingStyleBar: Promise<DrawingStyleBarMod> | null = null;
+let annotateEditor: Promise<AnnotateEditorMod> | null = null;
+let shortcutsHelp: Promise<ShortcutsHelpMod> | null = null;
+let seoAboutDrawer: Promise<SeoAboutDrawerMod> | null = null;
+
+export function prefetchIndicatorLibraryPanel() {
+  if (!libraryPanel) {
+    libraryPanel = import("@/components/charts/chart-indicator-library-panel");
+  }
+  return libraryPanel;
+}
+
+export function prefetchSymbolLayoutSettingsModal() {
+  if (!layoutSettingsModal) {
+    layoutSettingsModal = import(
+      "@/components/symbol/page/symbol-layout-settings-modal"
+    );
+  }
+  return layoutSettingsModal;
+}
+
+export function prefetchCandleChartDrawingTools() {
+  if (!drawingTools) {
+    drawingTools = import("@/components/charts/candle-chart-drawing-tools");
+  }
+  return drawingTools;
+}
+
+/** Style bar + annotate editor — first select / edit after draw. */
+export function prefetchChartDrawingChrome() {
+  if (!drawingStyleBar) {
+    drawingStyleBar = import("@/components/charts/chart-drawing-style-bar");
+  }
+  if (!annotateEditor) {
+    annotateEditor = import(
+      "@/components/charts/chart-annotation-text-editor"
+    );
+  }
+  return Promise.all([drawingStyleBar, annotateEditor]);
+}
+
+export function prefetchChartDrawingStyleBar() {
+  if (!drawingStyleBar) {
+    drawingStyleBar = import("@/components/charts/chart-drawing-style-bar");
+  }
+  return drawingStyleBar;
+}
+
+export function prefetchChartAnnotationTextEditor() {
+  if (!annotateEditor) {
+    annotateEditor = import(
+      "@/components/charts/chart-annotation-text-editor"
+    );
+  }
+  return annotateEditor;
+}
+
+export function prefetchSymbolShortcutsHelp() {
+  if (!shortcutsHelp) {
+    shortcutsHelp = import("@/components/symbol/page/symbol-shortcuts-help");
+  }
+  return shortcutsHelp;
+}
+
+export function prefetchSymbolSeoAboutDrawer() {
+  if (!seoAboutDrawer) {
+    seoAboutDrawer = import(
+      "@/components/symbol/quote/symbol-seo-about-drawer"
+    );
+  }
+  return seoAboutDrawer;
+}
+
+/** CapBtn / context-menu: strip + selection chrome together. */
+export function prefetchDrawingToolsAndChrome() {
+  return Promise.all([
+    prefetchCandleChartDrawingTools(),
+    prefetchChartDrawingChrome(),
+  ]);
+}

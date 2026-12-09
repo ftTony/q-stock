@@ -1,35 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   DEFAULT_CHART_UI_SETTINGS,
   readChartUiSettings,
-  resolveCandleType,
   writeChartUiSettings,
-  type ChartCandleType,
   type ChartPriceAdjust,
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
-import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 import {
-  CHART_TYPE_LABEL_KEY,
-  CHART_TYPE_OPTIONS,
-} from "@/components/charts/candle-chart-type-options";
-import { ChartTypeIcon } from "@/components/charts/candle-chart-type-icons";
-import { usePreference } from "@/components/providers/preference-provider";
-import { ChangeColorSchemeIcon } from "@/components/settings/change-color-scheme-icon";
-import { QtSelect } from "@/components/ui/qt-select";
+  notifyChartSettingsChanged,
+  subscribeChartSettingsChanged,
+} from "@/components/charts/chart-settings-events";
+import { SettingsChartAxisSection } from "@/components/settings/settings-chart-axis-section";
 import { QtSwitch } from "@/components/ui/qt-switch";
-import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 
-const INDICATOR_KEYS = [
-  ["ma", "MA"],
-  ["ema", "EMA"],
-  ["boll", "BOLL"],
-  ["rsi", "RSI"],
-  ["macd", "MACD"],
-] as const;
+export {
+  notifyChartSettingsChanged,
+  subscribeChartSettingsChanged,
+} from "@/components/charts/chart-settings-events";
+
+const PRICE_ADJUST_OPTIONS: readonly {
+  value: ChartPriceAdjust;
+  labelKey: "chartAdjustForward" | "chartAdjustBackward" | "chartAdjustNone";
+}[] = [
+  { value: "forward", labelKey: "chartAdjustForward" },
+  { value: "backward", labelKey: "chartAdjustBackward" },
+  { value: "none", labelKey: "chartAdjustNone" },
+];
 
 function ToggleRow({
   checked,
@@ -57,30 +56,6 @@ function ToggleRow({
   );
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
-  return (
-    <p className="pb-1.5 pt-1 text-[11px] font-medium text-[var(--muted)]">
-      {children}
-    </p>
-  );
-}
-
-const CHART_SETTINGS_EVENT = "qstock-chart-settings";
-
-export function notifyChartSettingsChanged() {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new Event(CHART_SETTINGS_EVENT));
-}
-
-export function subscribeChartSettingsChanged(handler: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHART_SETTINGS_EVENT, handler);
-  return () => window.removeEventListener(CHART_SETTINGS_EVENT, handler);
-}
-
-const chipClass =
-  "border px-2.5 py-1.5 text-[12px] border-[var(--border)] text-[var(--muted)] data-[active=true]:border-[var(--brand)] data-[active=true]:bg-[var(--brand-soft)] data-[active=true]:text-[var(--brand-text)]";
-
 type SettingsChartFormProps = {
   /** When true, omit in-form reset (modal footer owns it). */
   hideReset?: boolean;
@@ -90,7 +65,6 @@ type SettingsChartFormProps = {
 export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps = {}) {
   const t = useTranslations("symbolLayout");
   const tSymbol = useTranslations("symbol");
-  const { changeColorScheme, setChangeColorScheme } = usePreference();
   const [prefs, setPrefs] = useState<ChartUiSettings>(() =>
     readChartUiSettings(),
   );
@@ -112,20 +86,6 @@ export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps 
     queueMicrotask(() => notifyChartSettingsChanged());
   }, []);
 
-  const toggleIndicator = useCallback((key: keyof IndicatorFlags) => {
-    setPrefs((prev) => {
-      const next: ChartUiSettings = {
-        ...prev,
-        indicators: { ...prev.indicators, [key]: !prev.indicators[key] },
-      };
-      writeChartUiSettings(next);
-      return next;
-    });
-    queueMicrotask(() => notifyChartSettingsChanged());
-  }, []);
-
-  const activeChartType = resolveCandleType(prefs, "D");
-
   return (
     <div className="settings-ui space-y-1">
       <div className="pb-2">
@@ -133,51 +93,6 @@ export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps 
           {t("chartSettingsHint")}
         </p>
       </div>
-
-      <div className="space-y-1.5 border-b border-[var(--aw-hairline,var(--border))] py-3">
-        <span className="block text-[13px] text-[var(--foreground)]">
-          {tSymbol("chartTypeLabel")}
-        </span>
-        <QtSelect
-          value={activeChartType}
-          onChange={(v) => patch({ chartType: v as ChartCandleType })}
-          aria-label={tSymbol("chartTypeLabel")}
-          options={CHART_TYPE_OPTIONS.map((type) => ({
-            value: type,
-            label: tSymbol(CHART_TYPE_LABEL_KEY[type].full),
-            icon: <ChartTypeIcon type={type} className="h-3.5 w-3.5" />,
-          }))}
-        />
-      </div>
-
-      <section className="border-b border-[var(--aw-hairline,var(--border))] py-3">
-        <SectionTitle>{tSymbol("chartSettingsColors")}</SectionTitle>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              { id: "cn" as const, label: tSymbol("chartColorCn") },
-              { id: "us" as const, label: tSymbol("chartColorUs") },
-            ] as const
-          ).map((opt) => {
-            const selected = changeColorScheme === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setChangeColorScheme(opt.id)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-none border px-2.5 py-2 text-[12px] transition ${
-                  selected
-                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                    : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
-                }`}
-              >
-                <ChangeColorSchemeIcon scheme={opt.id} />
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
 
       <ToggleRow
         checked={prefs.showTradeMarkers}
@@ -206,52 +121,34 @@ export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps 
         <span className="block text-[13px] text-[var(--foreground)]">
           {tSymbol("chartAdjustLabel")}
         </span>
-        <QtSelect
-          value={prefs.priceAdjust}
-          onChange={(v) => patch({ priceAdjust: v as ChartPriceAdjust })}
-          options={[
-            { value: "forward", label: tSymbol("chartAdjustForward") },
-            { value: "backward", label: tSymbol("chartAdjustBackward") },
-            { value: "none", label: tSymbol("chartAdjustNone") },
-          ]}
-        />
-      </div>
-
-      <section className="border-b border-[var(--aw-hairline,var(--border))] py-3">
-        <SectionTitle>{tSymbol("indicators")}</SectionTitle>
-        <div className="flex flex-wrap gap-1.5">
-          {INDICATOR_KEYS.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => toggleIndicator(key)}
-              data-active={prefs.indicators[key]}
-              className={chipClass}
-            >
-              {label}
-            </button>
-          ))}
+        <div
+          role="radiogroup"
+          aria-label={tSymbol("chartAdjustLabel")}
+          className="grid grid-cols-3 gap-1.5"
+        >
+          {PRICE_ADJUST_OPTIONS.map((opt) => {
+            const selected = prefs.priceAdjust === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => patch({ priceAdjust: opt.value })}
+                className={`inline-flex h-9 items-center justify-center rounded-none border px-2 text-[12px] transition ${
+                  selected
+                    ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
+                    : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                {tSymbol(opt.labelKey)}
+              </button>
+            );
+          })}
         </div>
-      </section>
-
-      <div className="border-b border-[var(--aw-hairline,var(--border))] py-1">
-        <button
-          type="button"
-          onClick={() => emitSymbolShortcut("clearDrawings")}
-          className="flex w-full py-2.5 text-left text-[13px] text-[var(--foreground)] hover:text-[var(--brand-text)]"
-        >
-          {tSymbol("drawClear")}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            emitSymbolShortcut("toggleFullscreen");
-          }}
-          className="flex w-full py-2.5 text-left text-[13px] text-[var(--foreground)] hover:text-[var(--brand-text)]"
-        >
-          {tSymbol("fullscreen")}
-        </button>
       </div>
+
+      <SettingsChartAxisSection prefs={prefs} onPatch={patch} />
 
       {hideReset ? null : (
         <button

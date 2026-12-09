@@ -12,6 +12,7 @@ import { IconWatchlistExpand } from "@/components/symbol/watchlist/watchlist-tog
 import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { useMarketCredsPromptVisible } from "@/hooks/use-market-creds-prompt-visible";
 import { SYMBOL_PAGE_SHORTCUTS_NAMESPACES } from "@/i18n/symbol-page-namespaces";
+import { prefetchSymbolLayoutSettingsModal } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { subscribeSymbolShortcut } from "@/lib/shortcuts/bus";
 import type { AssetType } from "@/lib/types";
 import type {
@@ -22,9 +23,9 @@ import type {
 
 const SymbolLayoutSettingsModal = dynamic(
   () =>
-    import("@/components/symbol/page/symbol-layout-settings-modal").then(
-      (m) => ({ default: m.SymbolLayoutSettingsModal }),
-    ),
+    prefetchSymbolLayoutSettingsModal().then((m) => ({
+      default: m.SymbolLayoutSettingsModal,
+    })),
   { ssr: false },
 );
 
@@ -80,7 +81,7 @@ export function SymbolWorkbenchTopbar({
 
   return (
     <>
-      <div className="aw-workbench-topbar box-border hidden h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-stretch gap-2 overflow-hidden bg-[var(--aw-canvas)] px-2 lg:flex">
+      <div className="aw-workbench-topbar wb-edge-b box-border hidden h-[var(--wb-topbar-h,40px)] max-h-[var(--wb-topbar-h,40px)] min-h-[var(--wb-topbar-h,40px)] shrink-0 items-stretch gap-2 overflow-hidden bg-[var(--aw-canvas)] px-2 lg:flex">
         {showWatchlistExpand && onExpandWatchlist ? (
           <div className="flex shrink-0 items-center gap-1.5 self-center pr-0.5">
             <button
@@ -132,6 +133,12 @@ export function SymbolWorkbenchTopbar({
             aria-label={t("open")}
             aria-haspopup="dialog"
             aria-expanded={layoutOpen}
+            onMouseEnter={() => {
+              void prefetchSymbolLayoutSettingsModal();
+            }}
+            onFocus={() => {
+              void prefetchSymbolLayoutSettingsModal();
+            }}
             onClick={() => {
               setSettingsTab("layout");
               setLayoutOpen(true);

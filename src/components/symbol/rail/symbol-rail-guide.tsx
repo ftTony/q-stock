@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import {
@@ -18,8 +18,13 @@ export { SYMBOL_RAIL_GUIDE_STORAGE_KEY };
 
 type Props = {
   onGoPlan: () => void;
-  onGoOrder: () => void;
+  /** Opens paper-trade ticket (quote bar / dock). Omit when canOrder is false. */
+  onGoOrder?: () => void;
+  /** Close trade dock when leaving the order step so review/plan stays visible. */
+  onLeaveOrder?: () => void;
   onGoReview: () => void;
+  /** When false (e.g. index), order step is removed from the tour. */
+  canOrder?: boolean;
 };
 
 type Step = {
@@ -29,7 +34,7 @@ type Step = {
   prepare: "plan" | "order" | "review";
 };
 
-const STEPS: Step[] = [
+const ALL_STEPS: Step[] = [
   {
     selector: '[data-tour="rail-plan"]',
     titleKey: "guidePlanTitle",
@@ -37,7 +42,8 @@ const STEPS: Step[] = [
     prepare: "plan",
   },
   {
-    selector: '[data-tour="rail-order"]',
+    // Quote-bar primary only — avoid off-screen plan CTA with the same tour id.
+    selector: '[data-tour="rail-order"][data-guide-primary]',
     titleKey: "guideOrderTitle",
     bodyKey: "guideOrderBody",
     prepare: "order",
@@ -50,15 +56,23 @@ const STEPS: Step[] = [
   },
 ];
 
+const STEPS_NO_ORDER: Step[] = ALL_STEPS.filter((s) => s.prepare !== "order");
+
 type Hole = { top: number; left: number; width: number; height: number };
 
 function firstVisible(selector: string): Element | null {
   const nodes = document.querySelectorAll(selector);
+  let fallback: Element | null = null;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 0;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 0;
   for (const el of nodes) {
     const r = el.getBoundingClientRect();
-    if (r.width >= 2 && r.height >= 2) return el;
+    if (r.width < 2 || r.height < 2) continue;
+    if (!fallback) fallback = el;
+    const inView = r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
+    if (inView) return el;
   }
-  return null;
+  return fallback;
 }
 
 function measure(selector: string): Hole | null {
@@ -85,8 +99,19 @@ function wantsForceGuide() {
 }
 
 /** Mask tour on symbol rail: 计划 → 下单入口 → 复盘. */
-export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
+export function SymbolRailGuide({
+  onGoPlan,
+  onGoOrder,
+  onLeaveOrder,
+  onGoReview,
+  canOrder = true,
+}: Props) {
   const t = useTranslations("symbolRail");
+  const orderEnabled = Boolean(canOrder && onGoOrder);
+  const steps = useMemo(
+    () => (orderEnabled ? ALL_STEPS : STEPS_NO_ORDER),
+    [orderEnabled],
+  );
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
   const [index, setIndex] = useState(0);
@@ -109,27 +134,39 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
     }
   }, []);
 
+  useEffect(() => {
+    setIndex((i) => Math.min(i, Math.max(0, steps.length - 1)));
+  }, [steps.length]);
+
   const prepare = useCallback(
     (key: Step["prepare"]) => {
-      if (key === "plan") onGoPlan();
-      else if (key === "order") onGoOrder();
-      else onGoReview();
+      if (key === "plan") {
+        onLeaveOrder?.();
+        onGoPlan();
+        return;
+      }
+      if (key === "order") {
+        onGoOrder?.();
+        return;
+      }
+      onLeaveOrder?.();
+      onGoReview();
     },
-    [onGoPlan, onGoOrder, onGoReview],
+    [onGoPlan, onGoOrder, onLeaveOrder, onGoReview],
   );
 
   const refresh = useCallback(() => {
-    const step = STEPS[Math.min(index, STEPS.length - 1)];
+    const step = steps[Math.min(index, steps.length - 1)];
     if (!step) {
       setHole(null);
       return;
     }
     setHole(measure(step.selector));
-  }, [index]);
+  }, [index, steps]);
 
   useEffect(() => {
-    if (!active || !mounted) return;
-    prepare(STEPS[Math.min(index, STEPS.length - 1)]!.prepare);
+    if (!active || !mounted || steps.length === 0) return;
+    prepare(steps[Math.min(index, steps.length - 1)]!.prepare);
     const timers = [40, 160, 400].map((ms) => window.setTimeout(refresh, ms));
     refresh();
     const onResize = () => refresh();
@@ -140,7 +177,7 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
       window.removeEventListener("scroll", onResize, true);
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [active, mounted, index, prepare, refresh]);
+  }, [active, mounted, index, prepare, refresh, steps]);
 
   function finish() {
     try {
@@ -148,6 +185,7 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
     } catch {
       /* ignore */
     }
+    onLeaveOrder?.();
     setActive(false);
   }
 
@@ -155,7 +193,7 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
     setIndex((i) => {
       const next = i + delta;
       if (next < 0) return 0;
-      if (next >= STEPS.length) {
+      if (next >= steps.length) {
         finish();
         return i;
       }
@@ -163,10 +201,13 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
     });
   }
 
-  if (!mounted || !active) return null;
+  if (!mounted || !active || steps.length === 0) return null;
 
-  const step = STEPS[Math.min(index, STEPS.length - 1)]!;
-  const tipW = Math.min(280, typeof window !== "undefined" ? window.innerWidth - 24 : 280);
+  const step = steps[Math.min(index, steps.length - 1)]!;
+  const tipW = Math.min(
+    280,
+    typeof window !== "undefined" ? window.innerWidth - 24 : 280,
+  );
   let tipTop = 80;
   let tipLeft = 12;
   if (hole && typeof window !== "undefined") {
@@ -213,7 +254,7 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <p className={`text-[11px] tabular-nums ${spotlightTipMutedClassName}`}>
-          {index + 1} / {STEPS.length}
+          {index + 1} / {steps.length}
         </p>
         <h2 className={spotlightTipTitleClassName}>{t(step.titleKey)}</h2>
         <p className={spotlightTipBodyClassName}>{t(step.bodyKey)}</p>
@@ -240,7 +281,7 @@ export function SymbolRailGuide({ onGoPlan, onGoOrder, onGoReview }: Props) {
               className="qt-btn qt-btn-primary h-8 px-2.5 text-[12px]"
               onClick={() => go(1)}
             >
-              {index >= STEPS.length - 1 ? t("guideDone") : t("guideNext")}
+              {index >= steps.length - 1 ? t("guideDone") : t("guideNext")}
             </button>
           </div>
         </div>

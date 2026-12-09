@@ -20,7 +20,9 @@ import { SettingsGeneralForm } from "@/components/settings/settings-general-form
 import { NotificationsSettingsPanel } from "@/components/settings/notifications-settings-panel";
 import { AuthLoginGate } from "@/components/auth/auth-login-gate";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
+import { prefetchLoginModal } from "@/components/layout/shell-ui-prefetch";
 import { useMounted } from "@/hooks/use-mounted";
+
 
 export type SettingsSection =
   | "general"
@@ -43,7 +45,17 @@ function LoginCta({
   const loginModal = useLoginModalOptional();
   if (loginModal) {
     return (
-      <button type="button" className={className} onClick={loginModal.openLogin}>
+      <button
+        type="button"
+        className={className}
+        onMouseEnter={() => {
+          void prefetchLoginModal();
+        }}
+        onFocus={() => {
+          void prefetchLoginModal();
+        }}
+        onClick={loginModal.openLogin}
+      >
         {label}
       </button>
     );

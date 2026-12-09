@@ -163,7 +163,7 @@ export function QtSelect({
               width: pos.width,
               maxHeight: pos.maxHeight,
             }}
-            className={`${portalShell} fixed z-[80] overflow-auto rounded-[var(--radius)] border border-[var(--border)] !bg-[var(--panel)] p-1.5 shadow-[0_12px_40px_rgba(15,23,42,0.16)] qt-scroll`}
+            className={`${portalShell} fixed z-[110] overflow-auto rounded-[var(--radius)] border border-[var(--border)] !bg-[var(--panel)] p-1.5 shadow-[0_12px_40px_rgba(15,23,42,0.16)] qt-scroll`}
           >
             {options.map((opt, index) => {
               const active = opt.value === value;
@@ -234,7 +234,7 @@ export function QtSelect({
       /* H5 bottom sheet — same pattern as EarningsPeriodPicker's sheet:
          no hover dependency, 44px touch rows, safe-area padding. */
       createPortal(
-        <div className="fixed inset-0 z-[80]">
+        <div className="fixed inset-0 z-[110]">
           <button
             type="button"
             aria-label="close"

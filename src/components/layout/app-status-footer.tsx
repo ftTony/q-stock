@@ -80,7 +80,7 @@ export function AppStatusFooter({
 
   return (
     <footer
-      className={`sticky z-30 box-border flex h-8 shrink-0 items-center gap-1.5 border-t border-[var(--border)] bg-[var(--panel)] px-2 sm:px-3 ${
+      className={`wb-edge-t sticky z-30 box-border flex h-8 shrink-0 items-center gap-1.5 bg-[var(--panel)] px-2 sm:px-3 ${
         mobileBottom
           ? "bottom-[calc(3.25rem+env(safe-area-inset-bottom,0px))]"
           : "bottom-0"

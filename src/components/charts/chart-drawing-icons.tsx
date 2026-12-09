@@ -1,14 +1,9 @@
-export type DrawingTool =
-  | "none"
-  | "segment"
-  | "rayLine"
-  | "straightLine"
-  | "horizontalStraightLine"
-  | "verticalStraightLine"
-  | "parallelStraightLine"
-  | "fibonacciLine"
-  | "priceLine"
-  | "brush";
+import type {
+  DrawingIconId,
+  LiveDrawingToolId,
+} from "@/components/charts/chart-drawing-groups";
+
+export type DrawingTool = "none" | LiveDrawingToolId;
 
 const iconClass = "h-4 w-4";
 
@@ -39,7 +34,7 @@ export function DrawingToolIcon({
   tool,
   className = iconClass,
 }: {
-  tool: DrawingTool | "clear";
+  tool: DrawingTool | DrawingIconId | "clear";
   className?: string;
 }) {
   switch (tool) {
@@ -79,10 +74,42 @@ export function DrawingToolIcon({
           <path d="M3 12h18" />
         </Svg>
       );
+    case "horizontalRayLine":
+      return (
+        <Svg className={className}>
+          <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <path d="M6.5 12H21" />
+          <path d="M18 9.5 21 12l-3 2.5" />
+        </Svg>
+      );
+    case "horizontalSegment":
+      return (
+        <Svg className={className}>
+          <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <path d="M6.5 12h11" />
+        </Svg>
+      );
     case "verticalStraightLine":
       return (
         <Svg className={className}>
           <path d="M12 3v18" />
+        </Svg>
+      );
+    case "verticalRayLine":
+      return (
+        <Svg className={className}>
+          <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" />
+          <path d="M12 17.5V3" />
+          <path d="M9.5 6 12 3l2.5 3" />
+        </Svg>
+      );
+    case "verticalSegment":
+      return (
+        <Svg className={className}>
+          <circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" />
+          <path d="M12 6.5v11" />
         </Svg>
       );
     case "parallelStraightLine":
@@ -93,24 +120,157 @@ export function DrawingToolIcon({
         </Svg>
       );
     case "fibonacciLine":
+    case "fibGroup":
+      // Retracement: horizontal levels
       return (
         <Svg className={className}>
-          <path d="M4 5h16M4 10h16M4 14h16M4 19h16" />
-          <path d="M8 5v14" strokeDasharray="2 2" />
+          <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+        </Svg>
+      );
+    case "fibExtension":
+      // Extension: levels + short projection tick (no trend connectors)
+      return (
+        <Svg className={className}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+          <path d="M18 7v10" />
+        </Svg>
+      );
+    case "fibFan":
+      // Fan: rays from a corner
+      return (
+        <Svg className={className}>
+          <path d="M5 19V5" />
+          <path d="M5 19h14" />
+          <path d="M5 19 19 14M5 19 19 9M5 19 16 5" />
+        </Svg>
+      );
+    case "fibTimezone":
+      // Time zones: vertical intervals
+      return (
+        <Svg className={className}>
+          <path d="M6 4v16M11 4v16M15 4v16M18 4v16" />
         </Svg>
       );
     case "priceLine":
+    case "priceTag":
       return (
         <Svg className={className}>
           <path d="M3 12h12" />
           <rect x="15" y="9" width="6" height="6" rx="1" />
         </Svg>
       );
+    case "priceChannelLine":
+      return (
+        <Svg className={className}>
+          <path d="M4 18 16 6" />
+          <path d="M6 20 18 8" />
+          <path d="M8 16 20 4" />
+        </Svg>
+      );
+    case "trendGroup":
+      return (
+        <Svg className={className}>
+          <path d="M4 20 20 4" />
+          <path d="M14 4h6v6" />
+        </Svg>
+      );
     case "brush":
+    case "brushGroup":
+    case "highlighter":
       return (
         <Svg className={className}>
           <path d="M4 20c2-1 3-3 4-5l9-9a2.1 2.1 0 0 1 3 3l-9 9c-2 1-4 2-7 2z" />
           <path d="M14 7l3 3" />
+        </Svg>
+      );
+    case "arrow":
+      return (
+        <Svg className={className}>
+          <path d="M6 18 18 6" />
+          <path d="M10 6h8v8" />
+        </Svg>
+      );
+    case "arrowUp":
+      return (
+        <Svg className={className}>
+          <path d="M12 19V5" />
+          <path d="M7 10l5-5 5 5" />
+        </Svg>
+      );
+    case "arrowDown":
+      return (
+        <Svg className={className}>
+          <path d="M12 5v14" />
+          <path d="M7 14l5 5 5-5" />
+        </Svg>
+      );
+    case "rect":
+      return (
+        <Svg className={className}>
+          <rect x="5" y="6" width="14" height="12" />
+        </Svg>
+      );
+    case "ellipse":
+      return (
+        <Svg className={className}>
+          <ellipse cx="12" cy="12" rx="8" ry="5.5" />
+        </Svg>
+      );
+    case "triangle":
+      return (
+        <Svg className={className}>
+          <path d="M12 5 20 19H4z" />
+        </Svg>
+      );
+    case "polyline":
+      return (
+        <Svg className={className}>
+          <path d="M4 16 8 8l4 6 4-8 4 6" />
+        </Svg>
+      );
+    case "simpleAnnotation":
+    case "text":
+    case "annotateGroup":
+      return (
+        <Svg className={className}>
+          <path d="M5 6h14" />
+          <path d="M12 6v12" />
+          <path d="M8 18h8" />
+        </Svg>
+      );
+    case "simpleTag":
+    case "priceTag":
+      return (
+        <Svg className={className}>
+          <path d="M4 12h11" />
+          <path d="M15 8h5l-2 4 2 4h-5" />
+        </Svg>
+      );
+    case "callout":
+      return (
+        <Svg className={className}>
+          <path d="M5 6h14v9H9l-4 3V6z" />
+        </Svg>
+      );
+    case "note":
+      return (
+        <Svg className={className}>
+          <path d="M7 4h8l4 4v12H7z" />
+          <path d="M15 4v4h4" />
+          <path d="M9 12h6M9 15h6" />
+        </Svg>
+      );
+    case "signpost":
+      return (
+        <Svg className={className}>
+          <path d="M12 20V4" />
+          <path d="M12 6h7l-1.5 2.5L19 11H12" />
+        </Svg>
+      );
+    case "tradeLog":
+      return (
+        <Svg className={className}>
+          <path d="M6 18V9l3 3 3-5 3 4 3-2v9" />
         </Svg>
       );
     case "clear":

@@ -8,8 +8,10 @@ import {
   AUTH_LOGIN_CTA_COMPACT,
   AUTH_LOGIN_CTA_DEFAULT,
 } from "@/components/auth/auth-login-cta";
+import { prefetchLoginModal } from "@/components/layout/shell-ui-prefetch";
 import { LazyMergeMessages } from "@/components/providers/lazy-merge-messages";
 import { SHELL_AUTH_LAZY_NAMESPACES } from "@/i18n/client-messages";
+
 
 export { AUTH_LOGIN_CTA_COMPACT, AUTH_LOGIN_CTA_DEFAULT };
 
@@ -121,7 +123,17 @@ function AuthLoginGateInner(props: AuthLoginGateProps) {
         {body}
       </p>
       {loginModal ? (
-        <button type="button" className={ctaClass} onClick={loginModal.openLogin}>
+        <button
+          type="button"
+          className={ctaClass}
+          onMouseEnter={() => {
+            void prefetchLoginModal();
+          }}
+          onFocus={() => {
+            void prefetchLoginModal();
+          }}
+          onClick={loginModal.openLogin}
+        >
           {tNav("login")}
         </button>
       ) : (

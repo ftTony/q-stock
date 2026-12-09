@@ -29,6 +29,8 @@ import {
 import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu";
 import { CandleChartToolbarActions } from "@/components/charts/candle-chart-toolbar-actions";
 import { SymbolChartIndicatorStrip } from "@/components/symbol/chart/symbol-chart-indicator-strip";
+
+
 import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
@@ -61,7 +63,7 @@ import { isMarketIndexSymbol } from "@/lib/market/indices";
 import {
   notifyChartSettingsChanged,
   subscribeChartSettingsChanged,
-} from "@/components/settings/settings-chart-form";
+} from "@/components/charts/chart-settings-events";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 import {
   isIntradayResolution,
@@ -84,7 +86,9 @@ type Props = {
   indicatorsLabel: string;
   intradayUnavailableLabel: string;
   flags: IndicatorFlags;
-  onFlagToggle: (key: keyof IndicatorFlags) => void;
+  onFlagToggle: (key: string) => void;
+  /** Turn off all user-toggled indicators (keeps alwaysOn like VOL). */
+  onClearIndicators?: () => void;
   loadingChart: boolean;
   loadingLabel: string;
   candlesError?: boolean;
@@ -118,9 +122,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   intradayUnavailableLabel,
   flags,
   onFlagToggle,
+  onClearIndicators,
   loadingChart,
   loadingLabel,
-  candlesError = false,
   candlesErrorKind = null,
   onRetryCandles,
   bars,
@@ -351,11 +355,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           queueMicrotask(() => notifyChartSettingsChanged());
         }}
         onClearDrawings={() => chartRef.current?.clearDrawings()}
-        onClearIndicators={() => {
-          (["ma", "ema", "boll", "rsi", "macd"] as const).forEach((key) => {
-            if (flags[key]) onFlagToggle(key);
-          });
-        }}
+        onClearIndicators={onClearIndicators}
         onOpenSettings={() => {
           emitSymbolShortcut("openChartWorkbenchSettings");
         }}
@@ -364,7 +364,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           setSoonToast(tCommon("watchAdded"));
         }}
       />
-      <div className="aw-chart-toolbar relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 border-b border-[var(--border)] bg-[var(--surface)] px-2">
+      <div className="aw-chart-toolbar wb-edge-b relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 bg-[var(--surface)] px-2">
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {periods.map((key) => (
             <button
@@ -489,6 +489,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             onLoadMore={onLoadMore}
             loadingMore={loadingMore}
             hasMore={hasMore}
+            onHistoryGap={onHistoryGap}
             tradeMarkers={
               chartSettings.showTradeMarkers ? tradeMarkers : []
             }

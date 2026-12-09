@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +26,7 @@ import {
 } from "@/components/symbol/page/symbol-recent-tabs-context-menu";
 import { ensureRecentTabVisible } from "@/components/symbol/page/ensure-recent-tab-visible";
 import { recentTabHoverTitle } from "@/components/symbol/page/recent-tab-hover-title";
+import { prefetchSymbolHot } from "@/lib/symbol/prefetch-symbol-hot";
 import {
   dismissOtherRecentSymbols,
   dismissRecentSymbol,
@@ -58,21 +60,17 @@ function useRecentSymbols(): RecentSymbol[] {
   );
 }
 
-function displayLabel(item: RecentSymbol): string {
-  return item.label?.trim() || item.symbol;
-}
-
 function RecentTabLink({
   item,
   active,
-  label,
   onNavigate,
+  onWarm,
   quote,
 }: {
   item: RecentSymbol;
   active: boolean;
-  label: string;
   onNavigate: (item: RecentSymbol) => void;
+  onWarm: (item: RecentSymbol) => void;
   quote?: { price: number; percentChange: number } | null;
 }) {
   const locale = useLocale();
@@ -94,6 +92,8 @@ function RecentTabLink({
     liveForLocale || undefined,
     locale,
   );
+  // Custom rename wins; otherwise show company name (00700 → 腾讯控股).
+  const tabLabel = item.label?.trim() || companyName;
 
   return (
     <Link
@@ -101,6 +101,12 @@ function RecentTabLink({
       role="tab"
       aria-selected={active}
       title={recentTabHoverTitle(item, companyName, quote, locale)}
+      onPointerEnter={() => {
+        if (!active) onWarm(item);
+      }}
+      onFocus={() => {
+        if (!active) onWarm(item);
+      }}
       onClick={() => onNavigate(item)}
       className={`inline-flex max-w-[10.5rem] items-center gap-1.5 px-2.5 text-[12px] font-medium leading-none tracking-[-0.12px] no-underline ${
         active
@@ -113,7 +119,7 @@ function RecentTabLink({
         assetType={item.assetType}
         size={16}
       />
-      <span className="truncate">{label}</span>
+      <span className="truncate">{tabLabel}</span>
     </Link>
   );
 }
@@ -149,16 +155,20 @@ export function SymbolRecentTabs({
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  /** Reserve arrow slots whenever content overflows — avoid mount flash. */
+  const [scrollChrome, setScrollChrome] = useState(false);
 
   const updateScrollEdges = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) {
       setCanScrollLeft(false);
       setCanScrollRight(false);
+      setScrollChrome(false);
       return;
     }
     const max = el.scrollWidth - el.clientWidth;
     const left = el.scrollLeft;
+    setScrollChrome(max > 1);
     setCanScrollLeft(left > 1);
     setCanScrollRight(max > 1 && left < max - 1);
   }, []);
@@ -170,7 +180,7 @@ export function SymbolRecentTabs({
   }, [renamingKey]);
 
   const revealActiveTab = useCallback(
-    (behavior: ScrollBehavior = "smooth") => {
+    (behavior: ScrollBehavior = "auto") => {
       const el = scrollerRef.current;
       if (!el) return;
       const active = el.querySelector<HTMLElement>('[data-active="true"]');
@@ -180,10 +190,16 @@ export function SymbolRecentTabs({
     [updateScrollEdges],
   );
 
+  // Before paint: measure overflow + align active tab so remounts do not
+  // flash arrow chrome or scroll position for a frame.
+  useLayoutEffect(() => {
+    updateScrollEdges();
+    revealActiveTab("auto");
+  }, [activeKey, items.length, updateScrollEdges, revealActiveTab]);
+
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
-    updateScrollEdges();
     const onScroll = () => updateScrollEdges();
     el.addEventListener("scroll", onScroll, { passive: true });
     // Only re-reveal when the strip's *viewport* width changes (creds prompt
@@ -206,19 +222,6 @@ export function SymbolRecentTabs({
     };
   }, [items.length, updateScrollEdges, revealActiveTab]);
 
-  useEffect(() => {
-    // Instant align after soft-nav — smooth scroll on active change reads as
-    // a topbar "shake" once quote/layout data settles a frame later.
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => revealActiveTab("auto"));
-    });
-    return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-    };
-  }, [activeKey, items.length, revealActiveTab]);
-
   const scrollByDir = useCallback(
     (dir: -1 | 1) => {
       const el = scrollerRef.current;
@@ -235,6 +238,25 @@ export function SymbolRecentTabs({
     dismissRecentSymbol(item);
   }, []);
 
+  const onWarm = useCallback(
+    (item: RecentSymbol) => {
+      if (
+        item.symbol === currentSymbol &&
+        item.assetType === currentAssetType
+      ) {
+        return;
+      }
+      const href = `/symbol/${item.assetType}/${encodeURIComponent(item.symbol)}`;
+      try {
+        router.prefetch(href);
+      } catch {
+        /* ignore */
+      }
+      prefetchSymbolHot(queryClient, item.assetType, item.symbol);
+    },
+    [currentAssetType, currentSymbol, queryClient, router],
+  );
+
   const onNavigate = useCallback(
     (item: RecentSymbol) => {
       if (
@@ -243,9 +265,10 @@ export function SymbolRecentTabs({
       ) {
         return;
       }
+      onWarm(item);
       setPending({ symbol: item.symbol, assetType: item.assetType });
     },
-    [currentSymbol, currentAssetType, setPending],
+    [currentSymbol, currentAssetType, onWarm, setPending],
   );
 
   const onContextMenu = useCallback(
@@ -332,14 +355,12 @@ export function SymbolRecentTabs({
 
   if (items.length === 0) return null;
 
-  const showArrows = canScrollLeft || canScrollRight;
-
   return (
     <>
       <div
         className={`aw-recent-tabs-shell flex min-h-0 min-w-0 flex-1 items-stretch ${className}`}
       >
-        {showArrows ? (
+        {scrollChrome ? (
           <ScrollArrow
             dir="left"
             disabled={!canScrollLeft}
@@ -357,7 +378,6 @@ export function SymbolRecentTabs({
             const key = recentIdentityKey(item);
             const active = key === activeKey;
             const renaming = renamingKey === key;
-            const label = displayLabel(item);
             return (
               <div
                 key={key}
@@ -380,8 +400,8 @@ export function SymbolRecentTabs({
                   <RecentTabLink
                     item={item}
                     active={active}
-                    label={label}
                     onNavigate={onNavigate}
+                    onWarm={onWarm}
                     quote={tabQuotes.get(key) ?? null}
                   />
                 )}
@@ -410,7 +430,7 @@ export function SymbolRecentTabs({
             );
           })}
         </div>
-        {showArrows ? (
+        {scrollChrome ? (
           <ScrollArrow
             dir="right"
             disabled={!canScrollRight}

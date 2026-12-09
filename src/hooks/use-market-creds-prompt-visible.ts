@@ -26,6 +26,8 @@ function pathExcluded(pathname: string): boolean {
 
 let dismissVersion = 0;
 const dismissListeners = new Set<() => void>();
+/** Survives symbol-page remounts so the marquee idle gate does not re-hide. */
+let credsIdleLatched = false;
 
 function subscribeDismiss(listener: () => void): () => void {
   dismissListeners.add(listener);
@@ -73,7 +75,7 @@ export function useMarketCredsPromptVisible(): {
     getDismissVersion,
     () => 0,
   );
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(readDismissed);
 
   useEffect(() => {
     setDismissed(readDismissed());
@@ -84,9 +86,12 @@ export function useMarketCredsPromptVisible(): {
   const sessionReady = sessionStatus !== "loading";
   const canCheck = sessionReady && authed && !excluded && !dismissed;
   // First visit only: let symbol quote/candles claim bandwidth before BYOK fetch.
-  // Symbol soft-nav remounts this hook — do not hide the marquee again when
-  // React Query already has market-credentials in cache.
-  const credsIdle = useDeferredReady(2600, canCheck);
+  // Latch across [symbol] remounts so the topbar half-width + marquee stay put.
+  const deferredIdle = useDeferredReady(2600, canCheck && !credsIdleLatched);
+  const credsIdle = credsIdleLatched || deferredIdle;
+  useEffect(() => {
+    if (credsIdle) credsIdleLatched = true;
+  }, [credsIdle]);
   const { data: creds, isLoading: credsLoading } = useMarketCredentials(
     canCheck && credsIdle,
   );

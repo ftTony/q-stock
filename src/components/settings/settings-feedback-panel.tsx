@@ -7,8 +7,10 @@ import { LEGAL_CONTACT_EMAIL } from "@/lib/legal/legal-shared";
 import { SETTINGS_BTN_PRIMARY } from "@/components/settings/settings-btn";
 import { PanelSkeleton } from "@/components/ui/panel-skeleton";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
+import { prefetchLoginModal } from "@/components/layout/shell-ui-prefetch";
 import { useMounted } from "@/hooks/use-mounted";
 import { apiFetchJson } from "@/lib/api/client";
+
 
 type View = "compose" | "history";
 
@@ -189,6 +191,12 @@ export function SettingsFeedbackPanel() {
               <button
                 type="button"
                 className="font-medium text-[var(--brand-text)]"
+                onMouseEnter={() => {
+                  void prefetchLoginModal();
+                }}
+                onFocus={() => {
+                  void prefetchLoginModal();
+                }}
                 onClick={loginModal.openLogin}
               >
                 {t("login")}

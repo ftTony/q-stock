@@ -106,9 +106,18 @@ export function SymbolWorkbenchBody({
 }: Props) {
   // First paint: quote + candles own the wire. Watchlist fan-out + rail
   // strategies wake after idle so they do not starve the chart request.
-  const secondaryReady = useDeferredReady(2200, isDesktop);
-  const railReady = useDeferredReady(2200, isDesktop && rail.open);
-  const sideIconsReady = useDeferredReady(1600, isDesktop && !isStack);
+  // Latch across recent-tab remounts — do not re-skeleton for 2s every switch.
+  const secondaryReady = useDeferredReady(2200, isDesktop, "aw-secondary");
+  const railReady = useDeferredReady(
+    2200,
+    isDesktop && rail.open,
+    "aw-rail",
+  );
+  const sideIconsReady = useDeferredReady(
+    1600,
+    isDesktop && !isStack,
+    "aw-side-icons",
+  );
 
   const stackBelow = isStack ? (
     <SymbolStackBottomPanel
@@ -197,7 +206,7 @@ export function SymbolWorkbenchBody({
       ) : null}
 
       <div className="aw-workbench-main relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <SymbolNavPendingOverlay label={s.tCommon("loading")} />
+        {/* Topbar stays above the soft-nav veil — dimming tabs/marquee reads as flicker. */}
         <SymbolWorkbenchTopbar
           symbol={symbol}
           assetType={assetType}
@@ -210,35 +219,38 @@ export function SymbolWorkbenchBody({
             isDesktop ? () => setWatchOpen(true) : undefined
           }
         />
-        {/* Single MainGrid so side↔stack does not remount CandleChart. */}
-        <SymbolWorkbenchMainGrid
-          symbol={symbol}
-          assetType={assetType}
-          isIndex={isIndex}
-          isDesktop={isDesktop}
-          isStack={isStack}
-          layoutPrefs={layoutPrefs}
-          s={s}
-          p={p}
-          rail={rail}
-          setRailOpen={setRailOpen}
-          panelTab={panelTab}
-          desktopQuoteTabs={desktopQuoteTabs}
-          mobileMoreTabs={mobileMoreTabs}
-          chartSlot={chartSlot}
-          marketCap={marketCap}
-          stackKey={stackKey}
-          newsFeedTab={newsFeedTab}
-          openOrderTicket={openOrderTicket}
-          openPlan={openPlan}
-          onSideSelect={onSideSelect}
-          onToggleWatchlist={onToggleWatchlist}
-          aboutLabel={aboutLabel}
-          onOpenAbout={onOpenAbout}
-          stackBelow={stackBelow}
-          railReady={railReady}
-          sideIconsReady={sideIconsReady}
-        />
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <SymbolNavPendingOverlay label={s.tCommon("loading")} />
+          {/* Single MainGrid so side↔stack does not remount CandleChart. */}
+          <SymbolWorkbenchMainGrid
+            symbol={symbol}
+            assetType={assetType}
+            isIndex={isIndex}
+            isDesktop={isDesktop}
+            isStack={isStack}
+            layoutPrefs={layoutPrefs}
+            s={s}
+            p={p}
+            rail={rail}
+            setRailOpen={setRailOpen}
+            panelTab={panelTab}
+            desktopQuoteTabs={desktopQuoteTabs}
+            mobileMoreTabs={mobileMoreTabs}
+            chartSlot={chartSlot}
+            marketCap={marketCap}
+            stackKey={stackKey}
+            newsFeedTab={newsFeedTab}
+            openOrderTicket={openOrderTicket}
+            openPlan={openPlan}
+            onSideSelect={onSideSelect}
+            onToggleWatchlist={onToggleWatchlist}
+            aboutLabel={aboutLabel}
+            onOpenAbout={onOpenAbout}
+            stackBelow={stackBelow}
+            railReady={railReady}
+            sideIconsReady={sideIconsReady}
+          />
+        </div>
       </div>
     </div>
   );
@@ -413,6 +425,7 @@ function SymbolWorkbenchMainGrid({
                 highlightOrderId={p.highlightOrderId}
                 onBoundStrategyChange={p.onBoundStrategyChange}
                 onRequestOrder={isIndex ? undefined : openOrderTicket}
+                onCloseOrder={p.closeDock}
                 dragging={rail.dragging}
                 onResizeStart={rail.onResizeStart}
                 onResizeKeyNudge={rail.nudgeWidth}

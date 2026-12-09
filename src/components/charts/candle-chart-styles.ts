@@ -1,6 +1,22 @@
-import type { ChartCandleType } from "@/components/charts/candle-chart-settings";
+import type {
+  ChartCandleType,
+  ChartCrosshairStyle,
+} from "@/components/charts/candle-chart-settings";
 import { resolveCandleType } from "@/components/charts/candle-chart-settings";
 import type { OhlcvBar } from "@/lib/types";
+
+export type ChartAxisChromeOpts = {
+  showLastPriceLine?: boolean;
+  showLastPriceLabel?: boolean;
+  showYAxisTickLabels?: boolean;
+  /** "" / omit = theme border. */
+  yAxisBorderColor?: string;
+  /** "" / omit = theme muted. */
+  crosshairColor?: string;
+  crosshairSize?: number;
+  crosshairStyle?: ChartCrosshairStyle;
+  showIndicatorLastValue?: boolean;
+};
 
 export type TipLabels = {
   time: string;
@@ -81,10 +97,29 @@ export function buildChartStyles(
     noDrawingStrip?: boolean;
     /** Corporate-action detail for the hovered bar (added as a tip row). */
     corporateDetailFor?: (timestampMs: number) => string | null;
+    axis?: ChartAxisChromeOpts;
   },
 ) {
   const c = readThemeColors();
   const flushEdge = Boolean(opts?.flushEdge);
+  const axis = opts?.axis;
+  const showLastLine = axis?.showLastPriceLine !== false;
+  const showLastLabel = axis?.showLastPriceLabel !== false;
+  const showYTickLabels = axis?.showYAxisTickLabels !== false;
+  const showIndicatorLast = axis?.showIndicatorLastValue !== false;
+  const yBorder =
+    axis?.yAxisBorderColor && axis.yAxisBorderColor.length > 0
+      ? axis.yAxisBorderColor
+      : c.border;
+  const crossColor =
+    axis?.crosshairColor && axis.crosshairColor.length > 0
+      ? axis.crosshairColor
+      : c.muted;
+  const crossSize =
+    typeof axis?.crosshairSize === "number" && axis.crosshairSize > 0
+      ? axis.crosshairSize
+      : 1;
+  const crossStyle = axis?.crosshairStyle === "dashed" ? "dashed" : "solid";
   // Always use a dark glass tip + light text. Do NOT bind tipLabel/tipValue to
   // theme `--foreground` / `--muted`: in light mode those are near-black and
   // vanish on this rect (looks like empty OHLC values).
@@ -177,9 +212,20 @@ export function buildChartStyles(
           textSize: 10,
         },
         last: {
+          show: showLastLine || showLastLabel,
           upColor: c.up,
           downColor: c.down,
           noChangeColor: c.muted,
+          line: { show: showLastLine },
+          text: {
+            show: showLastLabel,
+            // Compact badge so axis auto-width / inside overlay stays tight.
+            paddingLeft: 4,
+            paddingRight: 4,
+            paddingTop: flushEdge ? 2 : 4,
+            paddingBottom: flushEdge ? 2 : 4,
+            size: flushEdge ? 11 : 12,
+          },
         },
       },
       tooltip: {
@@ -249,6 +295,9 @@ export function buildChartStyles(
       },
     },
     indicator: {
+      lastValueMark: {
+        show: showIndicatorLast,
+      },
       tooltip: {
         showRule: narrow ? "follow_cross" : "always",
         showType: "standard",
@@ -282,35 +331,51 @@ export function buildChartStyles(
         size: flushEdge ? 0 : 1,
       },
       tickLine: { color: c.border },
-      tickText: { color: c.muted },
+      // Same tick size as yAxis (klinecharts default 12; keep explicit so they stay locked).
+      tickText: { color: c.muted, size: 12 },
     },
     yAxis: {
       // Right y-axis spine sits on the chart|rail split — hide it when the
       // workbench draws its own hairline, or the seam reads as a double line.
       axisLine: {
         show: !flushEdge,
-        color: flushEdge ? "transparent" : c.border,
+        color: flushEdge ? "transparent" : yBorder,
         size: flushEdge ? 0 : 1,
       },
       tickLine: {
         show: !flushEdge,
-        color: c.border,
+        color: flushEdge ? c.border : yBorder,
         length: flushEdge ? 0 : 3,
       },
       tickText: {
+        show: showYTickLabels,
         color: c.muted,
-        // Sit labels closer to the panel split (default marginEnd is 6).
-        marginEnd: flushEdge ? 2 : 6,
-        marginStart: flushEdge ? 2 : 4,
+        // With inside:true (see applyChartYAxisOverride):
+        // - right axis → gap from rail via marginEnd
+        // - left axis  → gap from left edge via marginStart
+        // Keep both sides the same breathing room.
+        marginEnd: flushEdge ? 6 : 4,
+        marginStart: flushEdge ? 6 : 4,
+        size: 12,
       },
     },
     crosshair: {
       horizontal: {
-        line: { color: c.muted },
+        line: {
+          color: crossColor,
+          size: crossSize,
+          style: crossStyle,
+          dashedValue: [4, 3],
+        },
         text: { backgroundColor: c.border, color: c.fg },
       },
       vertical: {
-        line: { color: c.muted },
+        line: {
+          color: crossColor,
+          size: crossSize,
+          style: crossStyle,
+          dashedValue: [4, 3],
+        },
         text: { backgroundColor: c.border, color: c.fg },
       },
     },
@@ -338,14 +403,21 @@ export const FILL_PARENT_CHART_LAYOUT = {
 } as const;
 
 /** Workbench charts: no empty strip after the last bar; reinforce y-axis gap. */
-export function applyFillParentChartLayout(chart: {
-  setOffsetRightDistance: (distance: number) => void;
-  overrideYAxis?: (yAxis: {
-    gap: { top: number; bottom: number };
-  }) => void;
-}) {
+export function applyFillParentChartLayout(
+  chart: {
+    setOffsetRightDistance: (distance: number) => void;
+    overrideYAxis?: (yAxis: {
+      gap?: { top: number; bottom: number };
+      reverse?: boolean;
+    }) => void;
+  },
+  reverse = false,
+) {
   chart.setOffsetRightDistance(0);
-  chart.overrideYAxis?.(FILL_PARENT_CHART_LAYOUT.yAxis);
+  chart.overrideYAxis?.({
+    ...FILL_PARENT_CHART_LAYOUT.yAxis,
+    reverse,
+  });
 }
 
 export function candleChartShellClass(

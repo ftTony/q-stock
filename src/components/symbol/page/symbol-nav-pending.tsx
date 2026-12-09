@@ -76,9 +76,9 @@ export function SymbolNavPendingProvider({
 }
 
 /**
- * Cover only the workbench (quote + chart + rail), not the watchlist.
- * Dim/block clicks while soft-nav resolves — do not render a second spinner;
- * the chart pane already owns `ChartLoadingOverlay`.
+ * Cover quote + chart + rail only (parent must wrap that region, not the
+ * workbench topbar). Dim/block clicks while soft-nav resolves — no second
+ * spinner; the chart pane already owns `ChartLoadingOverlay`.
  */
 export function SymbolNavPendingOverlay({ label }: { label?: string }) {
   const { isSwitching } = useSymbolNavPending();

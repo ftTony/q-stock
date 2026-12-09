@@ -12,10 +12,8 @@ import {
   DEFAULT_CHART_UI_SETTINGS,
   writeChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
-import {
-  SettingsChartForm,
-  notifyChartSettingsChanged,
-} from "@/components/settings/settings-chart-form";
+import { notifyChartSettingsChanged } from "@/components/charts/chart-settings-events";
+import { SettingsChartForm } from "@/components/settings/settings-chart-form";
 import { SymbolShortcutsSettings } from "@/components/symbol/page/symbol-shortcuts-settings";
 import { QtSwitch } from "@/components/ui/qt-switch";
 import { resetShortcutOverrides } from "@/lib/shortcuts/storage";
@@ -122,7 +120,10 @@ export function SymbolLayoutSettingsModal({
       return;
     }
     if (tab === "chart") {
-      writeChartUiSettings({ ...DEFAULT_CHART_UI_SETTINGS });
+      writeChartUiSettings({
+        ...DEFAULT_CHART_UI_SETTINGS,
+        indicators: { ...DEFAULT_CHART_UI_SETTINGS.indicators },
+      });
       setChartRevision((n) => n + 1);
       queueMicrotask(() => notifyChartSettingsChanged());
       return;

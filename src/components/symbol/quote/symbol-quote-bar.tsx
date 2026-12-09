@@ -5,7 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { GlobalSymbolSearch } from "@/components/layout/global-symbol-search";
 import { ChangeAbs, ChangePct, PriceText } from "@/components/market/price";
+import { prefetchSymbolSeoAboutDrawer } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { useLiveSymbolQuote } from "@/components/symbol/hooks/use-live-symbol-quote";
+
 import {
   SymbolFeedStatus,
   type FeedStatusKind,
@@ -183,7 +185,7 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
   ) : null;
 
   return (
-    <div className="aw-quote-bar flex max-w-full flex-col overflow-hidden border-b border-[var(--aw-hairline,var(--border))] bg-[var(--aw-canvas)] lg:flex-row lg:items-stretch">
+    <div className="aw-quote-bar wb-edge-b flex max-w-full flex-col overflow-hidden bg-[var(--aw-canvas)] lg:flex-row lg:items-stretch">
       {/*
         H5: back · ticker/price · search · (bound-rule chip) · trade.
         Unbound plan lives only in under-chart segment.
@@ -327,6 +329,12 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
           {onOpenAbout && aboutLabel ? (
             <button
               type="button"
+              onMouseEnter={() => {
+                void prefetchSymbolSeoAboutDrawer();
+              }}
+              onFocus={() => {
+                void prefetchSymbolSeoAboutDrawer();
+              }}
               onClick={onOpenAbout}
               title={aboutLabel}
               aria-label={aboutLabel}
@@ -345,6 +353,7 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
                 className="aw-btn-pill"
                 title={tradeButtonLabel ?? t("tradeDock")}
                 data-tour="rail-order"
+                data-guide-primary=""
               >
                 {tradeButtonLabel ?? t("tradeDock")}
               </button>

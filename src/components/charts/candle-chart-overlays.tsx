@@ -1,32 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import {
-  DrawingToolIcon,
-  type DrawingTool,
-} from "@/components/charts/chart-drawing-icons";
+import type { DrawingTool } from "@/components/charts/chart-drawing-icons";
+import { prefetchCandleChartDrawingTools } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
-export type IndicatorFlags = {
-  ma: boolean;
-  ema: boolean;
-  boll: boolean;
-  rsi: boolean;
-  macd: boolean;
-};
-
-const DRAWING_TOOLS: { id: DrawingTool; labelKey: string }[] = [
-  { id: "segment", labelKey: "drawSegment" },
-  { id: "rayLine", labelKey: "drawRay" },
-  { id: "straightLine", labelKey: "drawLine" },
-  { id: "horizontalStraightLine", labelKey: "drawHLine" },
-  { id: "verticalStraightLine", labelKey: "drawVLine" },
-  { id: "parallelStraightLine", labelKey: "drawParallel" },
-  { id: "fibonacciLine", labelKey: "drawFib" },
-  { id: "priceLine", labelKey: "drawPrice" },
-  { id: "brush", labelKey: "drawBrush" },
-];
+/** Enabled indicator ids → on/off. Catalog is the id source of truth. */
+export type IndicatorFlags = Record<string, boolean>;
 
 const INDICATOR_KEYS = [
   ["ma", "MA", "indicatorNameMa"],
@@ -36,6 +17,14 @@ const INDICATOR_KEYS = [
   ["macd", "MACD", "indicatorNameMacd"],
 ] as const;
 
+const CandleChartDrawingTools = dynamic(
+  () =>
+    prefetchCandleChartDrawingTools().then((m) => ({
+      default: m.CandleChartDrawingTools,
+    })),
+  { ssr: false },
+);
+
 type Props = {
   drawingTool: DrawingTool;
   onStartDrawing: (tool: DrawingTool) => void;
@@ -43,7 +32,7 @@ type Props = {
   fullscreen: boolean;
   onToggleFullscreen: () => void;
   flags: IndicatorFlags;
-  onFlagToggle?: (key: keyof IndicatorFlags) => void;
+  onFlagToggle?: (key: string) => void;
   /** When false, hide floating MA/MACD pills (parent toolbar owns them). */
   showFloatingIndicators?: boolean;
   indicatorsLabel?: string;
@@ -53,14 +42,6 @@ type Props = {
   /** When false, hide left drawing strip (multi-chart / read-only). */
   showDrawingTools?: boolean;
 };
-
-function toolBtnClass(active: boolean) {
-  return `flex h-8 w-8 items-center justify-center rounded-md border ${
-    active
-      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-      : "border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
-  }`;
-}
 
 /** Drawing strip, indicator pills, fullscreen — responsive for small screens. */
 export function CandleChartOverlays({
@@ -78,84 +59,16 @@ export function CandleChartOverlays({
   showDrawingTools = true,
 }: Props) {
   const t = useTranslations("symbol");
-  const [mounted, setMounted] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (drawingTool !== "none") setMobileToolsOpen(true);
-  }, [drawingTool]);
-
-  const strip = (
-    <div className="pointer-events-auto flex max-h-full w-10 flex-col items-center gap-0.5 overflow-y-auto rounded-lg border border-[var(--border)]/80 bg-[var(--panel)]/90 py-1 shadow-sm backdrop-blur-sm qt-scroll sm:w-11">
-      <button
-        type="button"
-        title={t("drawPan")}
-        aria-label={t("drawPan")}
-        onClick={() => {
-          onStartDrawing("none");
-          setMobileToolsOpen(false);
-        }}
-        className={toolBtnClass(drawingTool === "none")}
-      >
-        <DrawingToolIcon tool="none" />
-      </button>
-      {DRAWING_TOOLS.map((tool) => (
-        <button
-          key={tool.id}
-          type="button"
-          title={t(tool.labelKey)}
-          aria-label={t(tool.labelKey)}
-          onClick={() => onStartDrawing(tool.id)}
-          className={toolBtnClass(drawingTool === tool.id)}
-        >
-          <DrawingToolIcon tool={tool.id} />
-        </button>
-      ))}
-      <button
-        type="button"
-        title={t("drawClear")}
-        aria-label={t("drawClear")}
-        onClick={() => {
-          onClearDrawings();
-          setMobileToolsOpen(false);
-        }}
-        className="flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[var(--muted)] hover:border-[var(--border)] hover:text-[var(--foreground)]"
-      >
-        <DrawingToolIcon tool="clear" />
-      </button>
-    </div>
-  );
 
   return (
     <>
       {showDrawingTools ? (
         /* Period toolbar lives outside the chart shell — strip starts at canvas top. */
-        <div className="pointer-events-none absolute bottom-10 left-0 top-0 z-10 flex flex-col items-start gap-1 p-1.5 sm:p-2">
-          {mounted ? (
-            <button
-              type="button"
-              title={t("drawing")}
-              aria-label={t("drawing")}
-              onClick={() => setMobileToolsOpen((o) => !o)}
-              className={`pointer-events-auto flex h-8 w-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm md:hidden ${
-                mobileToolsOpen || drawingTool !== "none"
-                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                  : "border-[var(--border)]/80 bg-[var(--panel)]/90 text-[var(--muted)]"
-              }`}
-            >
-              <DrawingToolIcon tool="segment" />
-            </button>
-          ) : null}
-          <div
-            className={`${mobileToolsOpen ? "flex" : "hidden"} md:flex`}
-          >
-            {strip}
-          </div>
-        </div>
+        <CandleChartDrawingTools
+          drawingTool={drawingTool}
+          onStartDrawing={onStartDrawing}
+          onClearDrawings={onClearDrawings}
+        />
       ) : null}
 
       {showFloatingChrome ? (
@@ -180,7 +93,6 @@ export function CandleChartOverlays({
         </div>
       ) : null}
 
-      {/* Floating indicators — hide when parent chart toolbar already exposes them */}
       {showFloatingIndicators && onFlagToggle ? (
         <div className="pointer-events-none absolute bottom-28 left-12 z-10 hidden sm:bottom-32 sm:left-14 md:block lg:bottom-36">
           <div className="pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--border)]/80 bg-[var(--panel)]/90 px-1.5 py-1 text-[11px] shadow-sm backdrop-blur-sm sm:text-xs">
@@ -188,7 +100,7 @@ export function CandleChartOverlays({
               <span className="px-1 text-[var(--muted)]">{indicatorsLabel}</span>
             ) : null}
             {INDICATOR_KEYS.map(([key, label, nameKey]) => (
-              <NavIconTooltip key={key} label={t(nameKey)} side="bottom" >
+              <NavIconTooltip key={key} label={t(nameKey)} side="bottom">
                 <button
                   type="button"
                   onClick={() => onFlagToggle(key)}

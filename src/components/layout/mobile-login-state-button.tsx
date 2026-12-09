@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
+import { prefetchLoginModal } from "@/components/layout/shell-ui-prefetch";
 import { useMounted } from "@/hooks/use-mounted";
 
 /** H5 login-state chip grouped with the setup CTA at the header's right edge. */
@@ -42,7 +43,17 @@ export function MobileLoginStateButton() {
 
   if (loginModal) {
     return (
-      <button type="button" className={cls} onClick={loginModal.openLogin}>
+      <button
+        type="button"
+        className={cls}
+        onMouseEnter={() => {
+          void prefetchLoginModal();
+        }}
+        onFocus={() => {
+          void prefetchLoginModal();
+        }}
+        onClick={loginModal.openLogin}
+      >
         {t("login")}
       </button>
     );

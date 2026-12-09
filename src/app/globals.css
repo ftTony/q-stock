@@ -218,6 +218,34 @@ body {
   }
 }
 
+/*
+ * App / workbench edge hairlines — paint via 1px background, not border-*.
+ * CSS borders and background fills rasterize differently on fractional DPR
+ * (common on Windows), so shell ::after, resizer ::after, and these utilities
+ * all use `background` at 1px for one optical weight.
+ * Bottom edge sits in the element's background (behind children) so tabs can mask it.
+ */
+.wb-edge-b {
+  border-bottom-width: 0 !important;
+  background-image: linear-gradient(
+    var(--aw-hairline, var(--border)),
+    var(--aw-hairline, var(--border))
+  );
+  background-size: 100% 1px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+}
+.wb-edge-t {
+  border-top-width: 0 !important;
+  background-image: linear-gradient(
+    var(--aw-hairline, var(--border)),
+    var(--aw-hairline, var(--border))
+  );
+  background-size: 100% 1px;
+  background-position: left top;
+  background-repeat: no-repeat;
+}
+
 /* Symbol workbench inherits sharp controls even if nested tokens remap colors. */
 .aw {
   --radius: 0;

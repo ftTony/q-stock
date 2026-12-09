@@ -156,8 +156,10 @@ export function useSymbolCandlesQuery(
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
+      // Chart paints OHLC via klinecharts; API indicators payload is unused.
       const data = await fetchJson<CandlesPayload>(
         candlesUrl(symbol, assetType, resolution, {
+          indicators: false,
           extendedHours: includeExtendedHours,
           adjust,
         }),

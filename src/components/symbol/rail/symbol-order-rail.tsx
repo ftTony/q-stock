@@ -3,7 +3,11 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { setBoundStrategyId } from "@/components/symbol/plan/symbol-plan-binding";
+import {
+  getBoundStrategyId,
+  setBoundStrategyId,
+} from "@/components/symbol/plan/symbol-plan-binding";
+
 import { SymbolRailGuide } from "@/components/symbol/rail/symbol-rail-guide";
 import {
   SymbolRailTabs,
@@ -61,6 +65,8 @@ type Props = {
   highlightOrderId?: string | null;
   /** Open trade in parent drawer (side icon / plan CTA). */
   onRequestOrder?: () => void;
+  /** Close trade dock (rail guide leaves order step). */
+  onCloseOrder?: () => void;
   /** Controlled tab (H5 quick actions). */
   tab?: RailTab;
   onTabChange?: (tab: RailTab) => void;
@@ -103,6 +109,7 @@ export function SymbolOrderRail({
   focusReviewToken = 0,
   highlightOrderId = null,
   onRequestOrder,
+  onCloseOrder,
   tab: tabProp,
   onTabChange,
   hideTabList = false,
@@ -124,6 +131,17 @@ export function SymbolOrderRail({
   const [strategyId, setStrategyId] = useState<string | null>(null);
   const [nameById, setNameById] = useState<Record<string, string>>({});
 
+  const canOrder = !isIndex && Boolean(onRequestOrder);
+  const goOrder = useCallback(() => {
+    onRequestOrder?.();
+  }, [onRequestOrder]);
+  const leaveOrder = useCallback(() => {
+    onCloseOrder?.();
+  }, [onCloseOrder]);
+  const goPlan = useCallback(() => setTab("plan"), [setTab]);
+  const goReview = useCallback(() => setTab("review"), [setTab]);
+
+
   useEffect(() => {
     if (focusPlanToken <= 0) return;
     setTab("plan");
@@ -137,12 +155,19 @@ export function SymbolOrderRail({
   const identityRef = useRef({ symbol, assetType });
   useEffect(() => {
     const prev = identityRef.current;
-    if (prev.symbol === symbol && prev.assetType === assetType) return;
+    const switched =
+      prev.symbol !== symbol || prev.assetType !== assetType;
     identityRef.current = { symbol, assetType };
-    setStrategyId(null);
-    if (!controlled) setInnerTab(defaultTab());
-    onBoundStrategyChange?.(null, null);
+    const bound = getBoundStrategyId(assetType, symbol);
+    setStrategyId(bound);
+    if (switched) {
+      if (!controlled) setInnerTab(defaultTab());
+      onBoundStrategyChange?.(null, bound);
+    } else if (bound) {
+      onBoundStrategyChange?.(null, bound);
+    }
   }, [symbol, assetType, controlled, onBoundStrategyChange]);
+
 
   useEffect(() => {
     if (!showMarket && tab === "market") setTab("plan");
@@ -192,9 +217,11 @@ export function SymbolOrderRail({
 
       {hideTabList ? null : (
         <SymbolRailGuide
-          onGoPlan={() => setTab("plan")}
-          onGoOrder={() => setTab("plan")}
-          onGoReview={() => setTab("review")}
+          onGoPlan={goPlan}
+          canOrder={canOrder}
+          onGoOrder={canOrder ? goOrder : undefined}
+          onLeaveOrder={canOrder ? leaveOrder : undefined}
+          onGoReview={goReview}
         />
       )}
 
@@ -232,8 +259,9 @@ export function SymbolOrderRail({
               symbol={symbol}
               assetType={assetType}
               strategyNameById={nameById}
+              boundStrategyId={strategyId}
               highlightOrderId={highlightOrderId}
-              onOpenPlan={() => setTab("plan")}
+              onOpenPlan={goPlan}
             />
           </div>
         </RailScroll>

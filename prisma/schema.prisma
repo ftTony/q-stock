@@ -148,6 +148,31 @@ model User {
   conversionEvents    ConversionEvent[]
   entitlementGrants   EntitlementGrant[]
   featureSuggestions  FeatureSuggestion[]
+  chartIndicators     UserChartIndicator[]
+  /**
+   * Chart UI prefs blob, e.g.
+   * { indicatorFavorites: string[], updatedAt: string }
+   */
+  chartPrefs          Json?
+}
+
+/** User-authored chart indicator scripts (source only; executed client-side). */
+model UserChartIndicator {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  shortLabel String
+  /** ts | py — py is stored for future; not executed in v1. */
+  lang       String   @default("ts")
+  /** candle | separate */
+  pane       String   @default("separate")
+  source     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /** AI 问股 conversation for a symbol (durable history). */

@@ -10,10 +10,6 @@ import { candleResolutionLabels } from "@/components/symbol/page/symbol-page-tab
 
 const LIGHT_FLAGS: IndicatorFlags = {
   ma: true,
-  ema: false,
-  boll: false,
-  rsi: false,
-  macd: false,
 };
 
 function MultiChartPageInner() {

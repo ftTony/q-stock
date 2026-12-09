@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/routing";
+import { Link, useRouter } from "@/i18n/routing";
 import { AuthLoginGate } from "@/components/auth/auth-login-gate";
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
+import { resolveReviseStrategyId } from "@/components/symbol/rail/resolve-revise-strategy-id";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
 import { useStrategiesList } from "@/hooks/query/use-strategies";
 import { useTradingOrders } from "@/hooks/query/use-trading";
@@ -38,6 +39,8 @@ type Props = {
   symbol: string;
   assetType: AssetType;
   strategyNameById?: Record<string, string>;
+  /** Live bound id from plan rail (preferred over localStorage). */
+  boundStrategyId?: string | null;
   highlightOrderId?: string | null;
   onOpenPlan?: () => void;
 };
@@ -70,11 +73,13 @@ export function SymbolReviewRail({
   symbol,
   assetType,
   strategyNameById = {},
+  boundStrategyId = null,
   highlightOrderId = null,
   onOpenPlan,
 }: Props) {
   const t = useTranslations("symbolRail");
   const locale = useLocale();
+  const router = useRouter();
   const mounted = useMounted();
   const { data: session, status } = useSession();
   const [filter, setFilter] = useState<Filter>("all");
@@ -116,6 +121,20 @@ export function SymbolReviewRail({
       return true;
     });
   }, [orders, filter, t]);
+
+  const onReviseRules = useCallback(() => {
+    const id = resolveReviseStrategyId(
+      assetType,
+      symbol,
+      orders,
+      boundStrategyId,
+    );
+    if (id) {
+      router.push(`/strategies/${id}`);
+      return;
+    }
+    onOpenPlan?.();
+  }, [assetType, symbol, orders, boundStrategyId, router, onOpenPlan]);
 
   useEffect(() => {
     if (!highlightOrderId || loading) return;
@@ -271,15 +290,13 @@ export function SymbolReviewRail({
       <div className="mt-auto shrink-0 space-y-1.5 border-t border-[var(--aw-hairline,var(--border))] pt-3">
         <p className="aw-caption leading-snug">{t("reviewFootnote")}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-1">
-          {onOpenPlan ? (
-            <button
-              type="button"
-              onClick={onOpenPlan}
-              className="aw-text-link text-[12px]"
-            >
-              {t("reviewRevise")}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={onReviseRules}
+            className="aw-text-link text-[12px]"
+          >
+            {t("reviewRevise")}
+          </button>
           <Link href="/review" className="aw-text-link text-[12px]">
             {t("reviewOpenDesk")}
           </Link>

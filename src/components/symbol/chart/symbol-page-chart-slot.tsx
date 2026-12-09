@@ -3,6 +3,10 @@
 import { useCallback, useMemo } from "react";
 import { SymbolChartSection } from "@/components/symbol/page/symbol-page-dynamics";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import {
+  canEnableIndicator,
+  getCatalogEntry,
+} from "@/components/charts/chart-indicator-catalog";
 import type { ChartPriceAdjust } from "@/components/charts/candle-chart-settings";
 import type {
   AssetType,
@@ -77,11 +81,33 @@ export function SymbolPageChartSlot({
   onToggleWatchlist,
 }: Props) {
   const onFlagToggle = useCallback(
-    (key: keyof IndicatorFlags) => {
-      onFlagsChange((f) => ({ ...f, [key]: !f[key] }));
+    (key: string) => {
+      onFlagsChange((f) => {
+        const turningOn = !f[key];
+        if (turningOn) {
+          const enabled = new Set(
+            Object.keys(f).filter((k) => f[k]),
+          );
+          if (!canEnableIndicator(enabled, key)) return f;
+        }
+        return { ...f, [key]: !f[key] };
+      });
     },
     [onFlagsChange],
   );
+
+  const onClearIndicators = useCallback(() => {
+    onFlagsChange((f) => {
+      const next = { ...f };
+      for (const key of Object.keys(next)) {
+        if (!next[key]) continue;
+        const entry = getCatalogEntry(key);
+        if (entry?.alwaysOn) continue;
+        next[key] = false;
+      }
+      return next;
+    });
+  }, [onFlagsChange]);
 
   return useMemo(
     () => (
@@ -97,6 +123,7 @@ export function SymbolPageChartSlot({
         intradayUnavailableLabel={intradayUnavailableLabel}
         flags={flags}
         onFlagToggle={onFlagToggle}
+        onClearIndicators={onClearIndicators}
         loadingChart={loadingChart}
         loadingLabel={loadingLabel}
         candlesError={candlesError}
@@ -128,6 +155,7 @@ export function SymbolPageChartSlot({
       intradayUnavailableLabel,
       flags,
       onFlagToggle,
+      onClearIndicators,
       loadingChart,
       loadingLabel,
       candlesError,

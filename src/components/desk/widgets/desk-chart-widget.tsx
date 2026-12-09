@@ -26,6 +26,8 @@ const LIGHT_FLAGS: IndicatorFlags = {
   boll: false,
   rsi: false,
   macd: false,
+  kdj: false,
+  sar: false,
 };
 
 const RES_OPTIONS: CandleResolution[] = ["T", "1", "5", "D", "W", "M"];

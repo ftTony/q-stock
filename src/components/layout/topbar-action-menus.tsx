@@ -86,6 +86,7 @@ export function UserMenuPanel({
   logoutLabel,
   onClose,
   onOpenSettings,
+  onPrefetchSettings,
 }: {
   name: string;
   email?: string | null;
@@ -95,6 +96,7 @@ export function UserMenuPanel({
   logoutLabel: string;
   onClose: () => void;
   onOpenSettings: () => void;
+  onPrefetchSettings?: () => void;
 }) {
   const router = useRouter();
 
@@ -113,6 +115,8 @@ export function UserMenuPanel({
       <button
         type="button"
         className="block w-full px-3 py-2 text-left text-sm hover:bg-[var(--sidebar-hover)]"
+        onMouseEnter={onPrefetchSettings}
+        onFocus={onPrefetchSettings}
         onClick={() => {
           onClose();
           onOpenSettings();

@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { prefetchSettingsModal } from "@/components/layout/shell-ui-prefetch";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
+
 import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import {
   fetchMarketCredsStatus,
@@ -82,6 +84,12 @@ export function SymbolMarketCredsEmpty({
         <button
           type="button"
           className={actionClass}
+          onMouseEnter={() => {
+            void prefetchSettingsModal();
+          }}
+          onFocus={() => {
+            void prefetchSettingsModal();
+          }}
           onClick={() => settingsModal.openSettings({ setupKeys: true })}
         >
           {t("credsPromptAction")}

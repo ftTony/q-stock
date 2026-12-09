@@ -4,7 +4,9 @@ import { useSession } from "@/lib/auth/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useMarketCredsPromptVisible } from "@/hooks/use-market-creds-prompt-visible";
+import { prefetchSettingsModal } from "@/components/layout/shell-ui-prefetch";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
+
 
 /**
  * Broker OpenAPI key notice.
@@ -68,6 +70,12 @@ export function MarketCredentialsPrompt({
             : actionClass
         }
         title={actionLabel}
+        onMouseEnter={() => {
+          void prefetchSettingsModal();
+        }}
+        onFocus={() => {
+          void prefetchSettingsModal();
+        }}
         onClick={() => settingsModal.openSettings({ setupKeys: true })}
       >
         {actionLabel}

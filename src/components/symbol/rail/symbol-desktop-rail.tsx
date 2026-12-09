@@ -35,6 +35,7 @@ type Props = {
   highlightOrderId?: string | null;
   onBoundStrategyChange: (name: string | null, id?: string | null) => void;
   onRequestOrder?: () => void;
+  onCloseOrder?: () => void;
   dragging: boolean;
   onResizeStart: (e: ReactPointerEvent<HTMLElement>) => void;
   onResizeKeyNudge?: (delta: number) => void;
@@ -64,6 +65,7 @@ export function SymbolDesktopRail({
   highlightOrderId = null,
   onBoundStrategyChange,
   onRequestOrder,
+  onCloseOrder,
   dragging,
   onResizeStart,
   onResizeKeyNudge,
@@ -124,6 +126,7 @@ export function SymbolDesktopRail({
           focusReviewToken={focusReviewToken}
           highlightOrderId={highlightOrderId}
           onRequestOrder={onRequestOrder}
+          onCloseOrder={onCloseOrder}
         />
       </aside>
     </>

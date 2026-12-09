@@ -5,6 +5,10 @@ import { Link, usePathname } from "@/i18n/routing";
 import { localizedPath } from "@/i18n/config";
 import { SiteLogo } from "@/components/brand/site-logo";
 import { IconSettingsGear } from "@/components/symbol/watchlist/watchlist-toggle-icons";
+import {
+  prefetchSettingsModal,
+  prefetchWorkbenchGuideModal,
+} from "@/components/layout/shell-ui-prefetch";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 import { useWorkbenchGuideStore } from "@/stores/workbench-guide-store";
@@ -116,6 +120,7 @@ function RailItem({
   onNavigate,
   hard,
   onClick,
+  onPrefetch,
   tourId,
 }: {
   href?: string;
@@ -127,6 +132,8 @@ function RailItem({
   hard?: boolean;
   /** Prefer over href when set (e.g. settings modal). */
   onClick?: () => void;
+  /** Hover/focus prefetch for click-opened lazy chunks. */
+  onPrefetch?: () => void;
   /** Spotlight tour target. */
   tourId?: string;
 }) {
@@ -145,6 +152,8 @@ function RailItem({
           aria-label={label}
           className={className}
           {...tourProps}
+          onMouseEnter={onPrefetch}
+          onFocus={onPrefetch}
           onClick={() => {
             onClick();
             onNavigate?.();
@@ -290,6 +299,9 @@ export function AppSidebar({ onNavigate }: Props) {
           icon={<IconIntro />}
           label={t("workbenchIntro")}
           onNavigate={onNavigate}
+          onPrefetch={() => {
+            void prefetchWorkbenchGuideModal();
+          }}
           onClick={() => openGuide()}
         />
         <RailItem
@@ -297,6 +309,9 @@ export function AppSidebar({ onNavigate }: Props) {
           icon={<IconSuggest />}
           label={t("featureSuggest")}
           onNavigate={onNavigate}
+          onPrefetch={() => {
+            void prefetchSettingsModal();
+          }}
           onClick={() => settingsModal?.openSettings({ section: "feedback" })}
         />
         <RailItem
@@ -307,6 +322,9 @@ export function AppSidebar({ onNavigate }: Props) {
           icon={<IconSettingsGear className="h-3.5 w-3.5" />}
           label={t("settings")}
           onNavigate={onNavigate}
+          onPrefetch={() => {
+            void prefetchSettingsModal();
+          }}
           onClick={() => settingsModal?.openSettings()}
         />
       </div>

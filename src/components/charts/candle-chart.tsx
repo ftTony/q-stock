@@ -8,15 +8,19 @@ import {
   useMemo,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import type { KLineData } from "klinecharts";
 import type { OhlcvBar } from "@/lib/types";
 import { usePreference } from "@/components/providers/preference-provider";
 import type { DrawingTool } from "@/components/charts/chart-drawing-icons";
+import { isLiveDrawingTool } from "@/components/charts/chart-drawing-live";
 import {
   CandleChartOverlays,
   type IndicatorFlags,
 } from "@/components/charts/candle-chart-overlays";
+import { useChartDrawingChrome } from "@/components/charts/use-chart-drawing-chrome";
+import type { UserDrawingChart } from "@/components/charts/chart-user-drawing";
 import { syncCandleIndicators } from "@/components/charts/candle-chart-indicators";
 import { createCandleGetBars } from "@/components/charts/candle-chart-data-loader";
 import { useCandleChartRestSync } from "@/components/charts/use-candle-chart-rest-sync";
@@ -26,14 +30,15 @@ import {
   createChartThousandsFormat,
 } from "@/components/charts/candle-chart-number-format";
 import {
-  applyFillParentChartLayout,
   buildChartStyles,
   candleChartPlotClass,
   candleChartShellClass,
   FILL_PARENT_CHART_LAYOUT,
   periodFromResolution,
 } from "@/components/charts/candle-chart-styles";
+import { applyChartYAxisOverride } from "@/components/charts/candle-chart-y-axis";
 import {
+  axisChromeFromSettings,
   DEFAULT_CHART_UI_SETTINGS,
   resolveCandleType,
   type ChartUiSettings,
@@ -109,7 +114,7 @@ type CandleChartProps = {
   /** @deprecated KLineChart computes indicators internally */
   indicators?: unknown;
   flags: IndicatorFlags;
-  onFlagToggle?: (key: keyof IndicatorFlags) => void;
+  onFlagToggle?: (key: string) => void;
   indicatorsLabel?: string;
   /** False when a parent toolbar already lists MA/MACD/… */
   showFloatingIndicators?: boolean;
@@ -287,17 +292,49 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     syncCandleIndicators(chart, flagsRef.current, indicatorIdsRef.current);
   }, []);
 
+  useEffect(() => {
+    const onUserIndicatorsChanged = () => {
+      const KC = kcRef.current;
+      const chart = chartRef.current;
+      if (!KC || !chart) return;
+      void import("@/components/charts/chart-user-indicator-register").then(
+        ({ ensureUserIndicators, resetUserIndicatorRegistry }) => {
+          resetUserIndicatorRegistry();
+          ensureUserIndicators(KC.registerIndicator);
+          syncIndicators(chart);
+        },
+      );
+    };
+    window.addEventListener(
+      "qstock:user-indicators-changed",
+      onUserIndicatorsChanged,
+    );
+    return () =>
+      window.removeEventListener(
+        "qstock:user-indicators-changed",
+        onUserIndicatorsChanged,
+      );
+  }, [syncIndicators]);
+
   // Init chart (client-only dynamic import)
   useEffect(() => {
     let disposed = false;
     const el = containerRef.current;
     if (!el) return;
 
-    void import("klinecharts").then((KC) => {
+    void Promise.all([
+      import("klinecharts"),
+      import("@/components/charts/chart-custom-indicators"),
+      import("@/components/charts/chart-user-indicator-register"),
+    ]).then(([KC, customInd, userInd]) => {
       if (disposed || !containerRef.current) return;
       kcRef.current = KC;
       ensurePaperFillOverlay(KC.registerOverlay);
       ensureCorporateEventOverlay(KC.registerOverlay);
+      customInd.ensureCustomIndicators(KC.registerIndicator);
+      userInd.ensureUserIndicators(KC.registerIndicator);
+      // Shape overlays (rect/arrow) register on first drawing use — see startDrawing.
+      const axisChrome = axisChromeFromSettings(chartSettingsRef.current);
       const chart = KC.init(containerRef.current, {
         styles: buildChartStyles(tipLabelsRef.current, resolution, {
           liveSession: isAssetSessionOpen(assetType),
@@ -305,6 +342,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           chartType: resolveCandleType(chartSettingsRef.current, resolution),
           noDrawingStrip: !showDrawingToolsRef.current,
           corporateDetailFor: (ts) => corporateDetailForRef.current(ts),
+          axis: axisChrome,
         }) as never,
         // Default exchange zone; footer clock toggle flips to local via setTimezone.
         timezone: resolveChartTimeZone(assetType, clockMode),
@@ -319,7 +357,12 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       });
       if (!chart) return;
       chartRef.current = chart;
-      if (fillParent) applyFillParentChartLayout(chart);
+      applyChartYAxisOverride(chart as never, {
+        fillParent,
+        reverse: axisChrome.yAxisReverse,
+        leftScale: axisChrome.yAxisLeftScale,
+        rightScale: axisChrome.yAxisRightScale,
+      });
 
       chart.setDataLoader({
         getBars: createCandleGetBars({
@@ -480,6 +523,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     syncIndicators(chart);
   }, [flags, ready, syncIndicators]);
 
+  const axisChrome = axisChromeFromSettings(chartSettings);
+
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !ready) return;
@@ -490,8 +535,18 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         chartType,
         noDrawingStrip: !showDrawingTools,
         corporateDetailFor: (ts) => corporateDetailForRef.current(ts),
+        axis: axisChrome,
       }) as never,
     );
+    applyChartYAxisOverride(chart as never, {
+      fillParent,
+      reverse: axisChrome.yAxisReverse,
+      leftScale: axisChrome.yAxisLeftScale,
+      rightScale: axisChrome.yAxisRightScale,
+    });
+    // tipLabelsRef is a stable ref; axisChrome fields listed intentionally
+    // (avoid re-setStyles on new chrome object identity each render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [
     changeColorScheme,
     resolvedTheme,
@@ -502,6 +557,17 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     fillParent,
     chartType,
     showDrawingTools,
+    axisChrome.yAxisReverse,
+    axisChrome.yAxisLeftScale,
+    axisChrome.yAxisRightScale,
+    axisChrome.showLastPriceLine,
+    axisChrome.showLastPriceLabel,
+    axisChrome.showYAxisTickLabels,
+    axisChrome.yAxisBorderColor,
+    axisChrome.crosshairColor,
+    axisChrome.crosshairSize,
+    axisChrome.crosshairStyle,
+    axisChrome.showIndicatorLastValue,
   ]);
 
   // Heikin rewrites bar OHLC — reload via setPeriod when entering/leaving it.
@@ -755,11 +821,31 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     }
   };
 
+  const {
+    startUserDrawing,
+    clearChrome: clearDrawingChrome,
+    chrome: drawingChrome,
+  } = useChartDrawingChrome(
+    chartRef as RefObject<UserDrawingChart | null>,
+    containerRef,
+  );
+
   const startDrawing = (tool: DrawingTool) => {
     setDrawingTool(tool);
-    if (tool !== "none") {
-      chartRef.current?.createOverlay({ name: tool, groupId: USER_DRAWINGS_GROUP });
+    if (tool === "none" || !isLiveDrawingTool(tool)) return;
+    const KC = kcRef.current;
+    const run = () => startUserDrawing(tool);
+    if (!KC) {
+      run();
+      return;
     }
+    // Lazy + scoped: only the pack this tool needs (keeps cold chart thin).
+    void import("@/components/charts/chart-drawing-overlay-ensure")
+      .then(({ ensureOverlaysForDrawingTool }) =>
+        ensureOverlaysForDrawingTool(tool, KC.registerOverlay),
+      )
+      .then(() => run())
+      .catch(() => run());
   };
 
   const clearDrawings = () => {
@@ -767,6 +853,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     if (!chart) return;
     chart.removeOverlay({ groupId: USER_DRAWINGS_GROUP });
     setDrawingTool("none");
+    clearDrawingChrome();
     syncTradeMarkers(
       chart,
       chartSettingsRef.current.showTradeMarkers ? tradeMarkersRef.current : [],
@@ -873,6 +960,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           shellWidth={shellRef.current?.clientWidth ?? 0}
         />
       )}
+
+      {drawingChrome}
     </div>
   );
   },

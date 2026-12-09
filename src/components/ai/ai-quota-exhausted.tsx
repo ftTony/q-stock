@@ -2,8 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
+import { prefetchSettingsModal } from "@/components/layout/shell-ui-prefetch";
 import { useSettingsModalOptional } from "@/components/settings/settings-modal-context";
 import { trackBillingClick } from "@/lib/billing/client-events";
+
 
 /** Three clear exits when platform AI quota is used up. */
 export function AiQuotaExhaustedHint({
@@ -20,10 +22,16 @@ export function AiQuotaExhaustedHint({
     settingsModal?.openSettings({ section: "account" });
   }
 
+  function prefetchAccount() {
+    void prefetchSettingsModal();
+  }
+
   const inviteBtn = settingsModal ? (
     <button
       type="button"
       className="font-medium text-[var(--brand-text)] underline"
+      onMouseEnter={prefetchAccount}
+      onFocus={prefetchAccount}
       onClick={() => {
         void trackBillingClick("click_invite");
         openAccount();
@@ -45,6 +53,8 @@ export function AiQuotaExhaustedHint({
     <button
       type="button"
       className="font-medium text-[var(--brand-text)] underline"
+      onMouseEnter={prefetchAccount}
+      onFocus={prefetchAccount}
       onClick={() => {
         void trackBillingClick("click_byok");
         openAccount();
@@ -66,6 +76,8 @@ export function AiQuotaExhaustedHint({
     <button
       type="button"
       className="font-medium text-[var(--brand-text)] underline"
+      onMouseEnter={prefetchAccount}
+      onFocus={prefetchAccount}
       onClick={() => {
         void trackBillingClick("click_upgrade");
         openAccount();

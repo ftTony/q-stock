@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
@@ -49,10 +50,44 @@ class User(Base):
     stripeSubscriptionId: Mapped[str | None] = mapped_column(String, unique=True)
     aiUsagePeriod: Mapped[str | None] = mapped_column(String)
     aiPeriodUsageCount: Mapped[int] = mapped_column(Integer, default=0)
+    # Chart UI prefs blob, e.g. { indicatorFavorites: string[], updatedAt: string }
+    chartPrefs: Mapped[dict | None] = mapped_column(JSONB)
 
     market_credentials: Mapped[list[UserMarketCredential]] = relationship(
         back_populates="user"
     )
+    chart_indicators: Mapped[list[UserChartIndicator]] = relationship(
+        back_populates="user"
+    )
+
+
+class UserChartIndicator(Base):
+    """User-authored chart indicator scripts (source only; executed client-side)."""
+
+    __tablename__ = "UserChartIndicator"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    userId: Mapped[str] = mapped_column(
+        String, ForeignKey("User.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    shortLabel: Mapped[str] = mapped_column(String, nullable=False)
+    # ts | py — py stored for future; not executed in v1.
+    lang: Mapped[str] = mapped_column(String, default="ts", nullable=False)
+    # candle | separate
+    pane: Mapped[str] = mapped_column(String, default="separate", nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    createdAt: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), default=func.now()
+    )
+    updatedAt: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        default=func.now(),
+        onupdate=func.now(),
+    )
+
+    user: Mapped[User] = relationship(back_populates="chart_indicators")
 
 
 class InviteCode(Base):

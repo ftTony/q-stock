@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { ChartCaptureMode } from "@/components/charts/candle-chart-screenshot";
+import { prefetchSymbolLayoutSettingsModal } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 
 type Props = {
@@ -233,6 +234,12 @@ export function CandleChartToolbarActions({
         className={toolClass()}
         title={t("chartSettings")}
         aria-label={t("chartSettings")}
+        onMouseEnter={() => {
+          void prefetchSymbolLayoutSettingsModal();
+        }}
+        onFocus={() => {
+          void prefetchSymbolLayoutSettingsModal();
+        }}
         onClick={() => emitSymbolShortcut("openChartWorkbenchSettings")}
       >
         <svg
