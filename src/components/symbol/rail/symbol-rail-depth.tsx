@@ -1,13 +1,36 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import { useRailDepth } from "@/components/symbol/hooks/use-rail-depth";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
 import { formatNumber, formatTime } from "@/lib/format-number";
 import type { DepthBook, TradeTick } from "@/lib/market/book-types";
 import type { AssetType } from "@/lib/types";
+
+/** Compact empty — no hero art; keeps 行情 rail usable when book is closed. */
+function DepthSectionNotice({
+  title,
+  label,
+  children,
+}: {
+  title: string;
+  label: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="px-3 py-2.5">
+      <p className="text-[12px] font-semibold leading-none tracking-[-0.12px] text-[var(--aw-ink,var(--foreground))]">
+        {title}
+      </p>
+      <p className="mt-1.5 text-[11px] leading-snug text-[var(--aw-ink-muted-48,var(--muted))]">
+        {label}
+      </p>
+      {children ? <div className="mt-1.5">{children}</div> : null}
+    </div>
+  );
+}
 
 type Mode = "book" | "ticks" | "split";
 
@@ -90,7 +113,9 @@ function TicksList({
         {title}
       </p>
       {rows.length === 0 ? (
-        <EmptyStateBlock art="depth" label={empty} compact />
+        <p className="mt-1.5 text-[11px] leading-snug text-[var(--aw-ink-muted-48,var(--muted))]">
+          {empty}
+        </p>
       ) : (
         <div className="mt-2">
           <div
@@ -138,14 +163,7 @@ function BookList({
   empty: string;
 }) {
   if (!book) {
-    return (
-      <div className="px-3 py-2.5">
-        <p className="text-[12px] font-semibold leading-none tracking-[-0.12px] text-[var(--aw-ink,var(--foreground))]">
-          {labels.title}
-        </p>
-        <EmptyStateBlock art="depth" label={empty} compact />
-      </div>
-    );
+    return <DepthSectionNotice title={labels.title} label={empty} />;
   }
   const maxVol = Math.max(
     1,
@@ -248,24 +266,25 @@ export function SymbolRailDepth({
     return <RailPanelSkeleton rows={8} className="min-h-[200px]" />;
   }
 
+  const advancedLink = locked ? (
+    <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
+      {t("advancedQuotes")} →
+    </Link>
+  ) : null;
+
   if (unavailable) {
     return (
-      <EmptyStateBlock
-        art="depth"
+      <DepthSectionNotice
+        title={mode === "ticks" ? t("ticksTitle") : t("bookTitle")}
         label={emptyLabel(
           t,
           mode === "ticks" ? "ticks" : "book",
           emptyReason,
           locked,
         )}
-        compact
       >
-        {locked ? (
-          <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
-            {t("advancedQuotes")}
-          </Link>
-        ) : null}
-      </EmptyStateBlock>
+        {advancedLink}
+      </DepthSectionNotice>
     );
   }
 
@@ -274,19 +293,19 @@ export function SymbolRailDepth({
     return (
       <div className="divide-y divide-[var(--border)]">
         {splitEmpty ? (
-          <EmptyStateBlock
-            art="depth"
-            label={emptyLabel(t, "book", emptyReason, locked)}
-            compact
-          >
-            {locked ? (
-              <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
-                {t("advancedQuotes")} →
-              </Link>
-            ) : null}
-          </EmptyStateBlock>
-        ) : null}
-        {splitEmpty ? null : (
+          <>
+            <DepthSectionNotice
+              title={t("bookTitle")}
+              label={emptyLabel(t, "book", emptyReason, locked)}
+            >
+              {advancedLink}
+            </DepthSectionNotice>
+            <DepthSectionNotice
+              title={t("ticksTitle")}
+              label={emptyLabel(t, "ticks", emptyReason, locked)}
+            />
+          </>
+        ) : (
           <>
             <TicksList
               trades={trades}

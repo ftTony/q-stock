@@ -4,6 +4,7 @@ import {
   isExpectedEmptyBookMessage,
   isUpstreamConnectMessage,
 } from "@/lib/market/book-empty";
+import { fetchFutuShort } from "@/lib/market/providers/futu-short";
 import { fetchLbShort } from "@/lib/market/providers/longbridge-research";
 import { withUserMarket } from "@/lib/market/with-user-market";
 import { parseAssetType } from "@/lib/types";
@@ -27,33 +28,47 @@ export async function GET(req: Request) {
           reason: "empty_book",
         });
       }
+
+      const errors: string[] = [];
       try {
         const rows = await fetchLbShort(symbol, assetType, 30);
-        return NextResponse.json({ rows });
+        return NextResponse.json({ rows, source: "longbridge" });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (isExpectedEmptyBookMessage(msg)) {
-          return NextResponse.json({
-            rows: [],
-            unavailable: true,
-            reason: "empty_book",
-          });
-        }
-        if (isUpstreamConnectMessage(msg)) {
-          console.warn("[short] upstream connect");
-          return NextResponse.json({
-            rows: [],
-            unavailable: true,
-            reason: "upstream",
-          });
-        }
-        console.warn("[short]", msg);
+        errors.push(
+          `longbridge: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      try {
+        const rows = await fetchFutuShort(symbol, assetType, 30);
+        return NextResponse.json({ rows, source: "futu" });
+      } catch (err) {
+        errors.push(
+          `futu: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+
+      const joined = errors.join(" | ");
+      if (isExpectedEmptyBookMessage(joined)) {
         return NextResponse.json({
           rows: [],
           unavailable: true,
           reason: "empty_book",
         });
       }
+      if (isUpstreamConnectMessage(joined)) {
+        console.warn("[short] upstream connect");
+        return NextResponse.json({
+          rows: [],
+          unavailable: true,
+          reason: "upstream",
+        });
+      }
+      console.warn("[short]", joined);
+      return NextResponse.json({
+        rows: [],
+        unavailable: true,
+        reason: "empty_book",
+      });
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "short failed";

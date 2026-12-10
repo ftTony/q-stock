@@ -9,14 +9,19 @@ import {
   type ReactNode,
 } from "react";
 import { SymbolRailDepth } from "@/components/symbol/rail/symbol-rail-depth";
+import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
 import type { AssetType } from "@/lib/types";
+
+function MarketPanelFallback({ rows = 5 }: { rows?: number }) {
+  return <RailPanelSkeleton rows={rows} className="min-h-[10rem] p-0" />;
+}
 
 const SymbolFundsPanel = dynamic(
   () =>
     import("@/components/symbol/panels/symbol-funds-panel").then((m) => ({
       default: m.SymbolFundsPanel,
     })),
-  { ssr: false },
+  { ssr: false, loading: () => <MarketPanelFallback rows={4} /> },
 );
 
 const SymbolShortPanel = dynamic(
@@ -24,7 +29,7 @@ const SymbolShortPanel = dynamic(
     import("@/components/symbol/panels/symbol-short-panel").then((m) => ({
       default: m.SymbolShortPanel,
     })),
-  { ssr: false },
+  { ssr: false, loading: () => <MarketPanelFallback rows={3} /> },
 );
 
 const SymbolChipsPanel = dynamic(
@@ -32,7 +37,7 @@ const SymbolChipsPanel = dynamic(
     import("@/components/symbol/panels/symbol-chips-panel").then((m) => ({
       default: m.SymbolChipsPanel,
     })),
-  { ssr: false },
+  { ssr: false, loading: () => <MarketPanelFallback rows={4} /> },
 );
 
 type Props = {
@@ -45,19 +50,20 @@ type Props = {
    * Desktop callers omit this and keep the original eager behavior.
    */
   deferDepth?: boolean;
-  /** H5 only: put capital distribution before time & sales. */
+  /** Prefer funds before depth (stocks / H5); crypto keeps depth first. */
   fundsFirst?: boolean;
 };
 
 type MarketSection = "depth" | "funds" | "short" | "chips";
 
+/** Product order: funds → depth(+trades) → chips → short. */
 export function marketSectionOrder(fundsFirst: boolean): MarketSection[] {
   return fundsFirst
-    ? ["funds", "depth", "short", "chips"]
-    : ["depth", "funds", "short", "chips"];
+    ? ["funds", "depth", "chips", "short"]
+    : ["depth", "funds", "chips", "short"];
 }
 
-/** Mount below-fold Market panels after idle / first paint to avoid candle fan-out. */
+/** Mount heavy panels after idle — shells stay reserved so the rail does not jump. */
 function useDeferredMount(delayMs = 400) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -79,21 +85,40 @@ function useDeferredMount(delayMs = 400) {
   return ready;
 }
 
-function LazySection({
+function SectionShell({
   children,
-  rootMargin = "120px",
   className = "border-t border-[var(--aw-hairline)] px-3 py-3",
-  placeholderClassName = "h-16",
+  minClassName = "min-h-[10rem]",
 }: {
   children: ReactNode;
+  className?: string;
+  minClassName?: string;
+}) {
+  return <div className={`${className} ${minClassName}`}>{children}</div>;
+}
+
+function LazySection({
+  children,
+  ready,
+  rootMargin = "120px",
+  className = "border-t border-[var(--aw-hairline)] px-3 py-3",
+  minClassName = "min-h-[10rem]",
+  fallbackRows = 4,
+}: {
+  children: ReactNode;
+  /** When false, keep the reserved skeleton (do not mount the panel yet). */
+  ready?: boolean;
   rootMargin?: string;
   className?: string;
-  placeholderClassName?: string;
+  minClassName?: string;
+  fallbackRows?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const canMount = ready !== false;
 
   useEffect(() => {
+    if (!canMount) return;
     const el = ref.current;
     if (!el || visible) return;
     if (typeof IntersectionObserver === "undefined") {
@@ -111,11 +136,15 @@ function LazySection({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [visible, rootMargin]);
+  }, [visible, rootMargin, canMount]);
 
   return (
-    <div ref={ref} className={className}>
-      {visible ? children : <div className={placeholderClassName} aria-hidden />}
+    <div ref={ref} className={`${className} ${minClassName}`}>
+      {canMount && visible ? (
+        children
+      ) : (
+        <MarketPanelFallback rows={fallbackRows} />
+      )}
     </div>
   );
 }
@@ -132,6 +161,8 @@ export function SymbolRailMarket({
   const showChips =
     assetType === "stock" || assetType === "hk" || assetType === "cn";
   const deferred = useDeferredMount(500);
+  // Equity: funds first (session summary). Crypto: depth first (no funds).
+  const preferFundsFirst = fundsFirst || showFunds;
 
   const depth = (
     <SymbolRailDepth mode="split" symbol={symbol} assetType={assetType} />
@@ -139,38 +170,58 @@ export function SymbolRailMarket({
   const sections: Record<MarketSection, ReactNode> = {
     depth: deferDepth ? (
       <LazySection
+        ready
         rootMargin="120px"
-        className=""
-        placeholderClassName="min-h-[9rem]"
+        className="border-t border-[var(--aw-hairline)]"
+        minClassName="min-h-[8rem]"
+        fallbackRows={6}
       >
         {depth}
       </LazySection>
     ) : (
-      depth
+      <SectionShell
+        className="border-t border-[var(--aw-hairline)]"
+        minClassName="min-h-[8rem]"
+      >
+        {depth}
+      </SectionShell>
     ),
-    funds:
-      deferred && showFunds ? (
-        <LazySection>
+    funds: showFunds ? (
+      preferFundsFirst ? (
+        // No border-b — next section's border-t is the only hairline (avoid 2px stack).
+        <SectionShell className="px-3 py-3" minClassName="min-h-[12rem]">
+          <SymbolFundsPanel symbol={symbol} assetType={assetType} />
+        </SectionShell>
+      ) : (
+        <LazySection
+          ready={deferred}
+          minClassName="min-h-[12rem]"
+          fallbackRows={4}
+        >
           <SymbolFundsPanel symbol={symbol} assetType={assetType} />
         </LazySection>
-      ) : null,
-    short:
-      deferred && showShort ? (
-        <LazySection>
-          <SymbolShortPanel symbol={symbol} assetType={assetType} />
-        </LazySection>
-      ) : null,
-    chips:
-      deferred && showChips ? (
-        <LazySection rootMargin="200px">
-          <SymbolChipsPanel symbol={symbol} assetType={assetType} />
-        </LazySection>
-      ) : null,
+      )
+    ) : null,
+    short: showShort ? (
+      <LazySection ready={deferred} minClassName="min-h-[10rem]" fallbackRows={3}>
+        <SymbolShortPanel symbol={symbol} assetType={assetType} />
+      </LazySection>
+    ) : null,
+    chips: showChips ? (
+      <LazySection
+        ready={deferred}
+        rootMargin="200px"
+        minClassName="min-h-[12rem]"
+        fallbackRows={4}
+      >
+        <SymbolChipsPanel symbol={symbol} assetType={assetType} />
+      </LazySection>
+    ) : null,
   };
 
   return (
     <div className="bg-[var(--aw-canvas)]">
-      {marketSectionOrder(fundsFirst).map((section) => (
+      {marketSectionOrder(preferFundsFirst).map((section) => (
         <Fragment key={section}>{sections[section]}</Fragment>
       ))}
     </div>

@@ -16,7 +16,7 @@ export function DeskFundsWidget({ widget, onChangeSymbol }: Props) {
     <DeskSymbolBinder widget={widget} onChangeSymbol={onChangeSymbol}>
       {({ symbol, assetType, openPicker }) => (
         <DeskBoundBody openPicker={openPicker}>
-          <div className="qt-scroll h-full overflow-y-auto pt-6">
+          <div className="qt-scroll h-full overflow-y-auto px-3 pb-3 pt-7">
             <SymbolFundsPanel symbol={symbol} assetType={assetType} />
           </div>
         </DeskBoundBody>

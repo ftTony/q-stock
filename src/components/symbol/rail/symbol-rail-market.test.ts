@@ -8,24 +8,28 @@ vi.mock("@/components/symbol/rail/symbol-rail-depth", () => ({
   SymbolRailDepth: () => null,
 }));
 
+vi.mock("@/components/ui/panel-skeleton", () => ({
+  RailPanelSkeleton: () => null,
+}));
+
 import { marketSectionOrder } from "./symbol-rail-market";
 
 describe("marketSectionOrder", () => {
-  it("keeps the depth panel before funds by default", () => {
+  it("keeps depth first when funds are not preferred (e.g. crypto)", () => {
     expect(marketSectionOrder(false)).toEqual([
       "depth",
       "funds",
-      "short",
       "chips",
+      "short",
     ]);
   });
 
-  it("places funds before depth when requested for mobile", () => {
+  it("places funds → depth → chips → short when preferred (stocks / H5)", () => {
     expect(marketSectionOrder(true)).toEqual([
       "funds",
       "depth",
-      "short",
       "chips",
+      "short",
     ]);
   });
 });

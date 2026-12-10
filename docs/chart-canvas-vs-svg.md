@@ -47,7 +47,7 @@
 |---|---|---|
 | 主行情 K 线 / 分时（`candle-chart` / klinecharts） | Canvas | 大量蜡烛 + 缩放平移 + 截图导出 |
 | 筹码分布（`symbol-chips-chart`） | SVG | 面板级柱状，元素可控 |
-| 资金饼 / 环图（`symbol-funds-donut`） | SVG | 少量扇区，易绑交互与主题色 |
+| 资金饼 / 环图（`symbol-funds-donut`）+ 条（`symbol-funds-bars`） | SVG + HTML | 扇区占比 + 大中小对称条 |
 | 做空相关小图（`symbol-short-chart`） | SVG | 附属面板，非高频全量重绘 |
 | 分析对比小图（`analysis-compare-panel`） | SVG | 对比条数少，点选/标注友好 |
 | 营销示意（`marketing-quote-level-visuals`） | SVG | 静态/轻动效插图 |
