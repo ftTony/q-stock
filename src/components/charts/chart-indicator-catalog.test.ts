@@ -5,6 +5,7 @@ import {
   canEnableIndicator,
   catalogByFamily,
   familiesWithEntries,
+  indicatorWhenKey,
   MAX_USER_INDICATORS,
 } from "@/components/charts/chart-indicator-catalog";
 
@@ -52,5 +53,11 @@ describe("chart-indicator-catalog", () => {
     expect(canEnableIndicator(enabled, "boll", MAX_USER_INDICATORS)).toBe(
       true,
     );
+  });
+
+  it("derives when-to-use message keys from descriptionKey", () => {
+    const ma = INDICATOR_CATALOG.find((r) => r.id === "ma");
+    expect(ma).toBeTruthy();
+    expect(indicatorWhenKey(ma!)).toBe("indicatorWhenMa");
   });
 });

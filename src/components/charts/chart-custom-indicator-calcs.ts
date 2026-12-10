@@ -137,3 +137,173 @@ export function hmaFromWma(values: number[], period: number): (number | null)[] 
   const hma = wmaSeries(compact, sqrtP);
   return hma.map((v, i) => (raw[i] == null ? null : v));
 }
+
+/** Least-squares MA (endpoint of linear regression over `period`). */
+export function lsmaSeries(
+  values: number[],
+  period: number,
+): (number | null)[] {
+  const out: (number | null)[] = Array(values.length).fill(null);
+  const n = Math.max(2, period);
+  const xMean = (n - 1) / 2;
+  let sumX2 = 0;
+  for (let x = 0; x < n; x++) sumX2 += (x - xMean) ** 2;
+  for (let i = n - 1; i < values.length; i++) {
+    let sumY = 0;
+    let sumXy = 0;
+    for (let j = 0; j < n; j++) {
+      const y = values[i - n + 1 + j];
+      sumY += y;
+      sumXy += (j - xMean) * y;
+    }
+    const yMean = sumY / n;
+    const slope = sumX2 === 0 ? 0 : sumXy / sumX2;
+    const intercept = yMean - slope * xMean;
+    out[i] = intercept + slope * (n - 1);
+  }
+  return out;
+}
+
+/** Wilder ASI (Accumulation Swing Index) — cumulative SI. */
+export function asiSeries(bars: Bar[], limit = 3): (number | null)[] {
+  const out: (number | null)[] = Array(bars.length).fill(null);
+  if (bars.length < 2) return out;
+  let asi = 0;
+  out[0] = 0;
+  for (let i = 1; i < bars.length; i++) {
+    const cur = bars[i];
+    const prev = bars[i - 1];
+    const a = Math.abs(cur.high - prev.close);
+    const b = Math.abs(cur.low - prev.close);
+    const c = Math.abs(cur.high - prev.low);
+    const d = Math.abs(prev.close - prev.open);
+    let r: number;
+    if (a >= b && a >= c) r = a + 0.5 * b + 0.25 * d;
+    else if (b >= a && b >= c) r = b + 0.5 * a + 0.25 * d;
+    else r = c + 0.25 * d;
+    const e = cur.close - prev.close;
+    const f = cur.close - cur.open;
+    const g = prev.close - prev.open;
+    const x = e + 0.5 * f + g;
+    const k = Math.max(a, b);
+    const si = r === 0 ? 0 : (50 * x) / r * (k / Math.max(limit, 1e-9));
+    asi += si;
+    out[i] = asi;
+  }
+  return out;
+}
+
+/**
+ * Chop Zone–style reading: close vs EMA, ATR-scaled into ≈[-100, 100].
+ * Descriptive regime aid (not an entry signal).
+ */
+export function chopZoneSeries(
+  bars: Bar[],
+  emaPeriod = 34,
+  atrPeriod = 14,
+): (number | null)[] {
+  const closes = bars.map((b) => b.close);
+  const ema = emaSeries(closes, emaPeriod);
+  const atr = atrSeries(bars, atrPeriod);
+  return bars.map((_, i) => {
+    if (ema[i] == null || atr[i] == null || !(atr[i]! > 0)) return null;
+    const raw = (100 * (closes[i] - ema[i]!)) / (3 * atr[i]!);
+    return Math.max(-100, Math.min(100, raw));
+  });
+}
+
+/** Close-to-close historical volatility (% annualized, 252). */
+export function hvCloseToCloseSeries(
+  closes: number[],
+  period: number,
+  tradingDays = 252,
+): (number | null)[] {
+  const out: (number | null)[] = Array(closes.length).fill(null);
+  const n = Math.max(2, period);
+  const logRet: (number | null)[] = Array(closes.length).fill(null);
+  for (let i = 1; i < closes.length; i++) {
+    if (closes[i - 1] > 0 && closes[i] > 0) {
+      logRet[i] = Math.log(closes[i] / closes[i - 1]);
+    }
+  }
+  for (let i = n; i < closes.length; i++) {
+    const slice: number[] = [];
+    for (let j = i - n + 1; j <= i; j++) {
+      const r = logRet[j];
+      if (r == null) {
+        slice.length = 0;
+        break;
+      }
+      slice.push(r);
+    }
+    if (slice.length !== n) continue;
+    const mean = slice.reduce((a, b) => a + b, 0) / n;
+    const variance =
+      slice.reduce((s, v) => s + (v - mean) ** 2, 0) / n;
+    out[i] = Math.sqrt(variance) * Math.sqrt(tradingDays) * 100;
+  }
+  return out;
+}
+
+/**
+ * Bar-estimated volume delta: +volume on up closes, −volume on down.
+ * Not true bid/ask delta — OHLCV proxy only.
+ */
+export function volumeDeltaSeries(bars: Bar[]): (number | null)[] {
+  return bars.map((b) => {
+    const vol = Number(b.volume ?? 0);
+    if (!(vol >= 0) || !Number.isFinite(vol)) return null;
+    if (b.close > b.open) return vol;
+    if (b.close < b.open) return -vol;
+    return 0;
+  });
+}
+
+/** Cumulative sum of {@link volumeDeltaSeries}. */
+export function cvdSeries(bars: Bar[]): (number | null)[] {
+  const deltas = volumeDeltaSeries(bars);
+  const out: (number | null)[] = Array(bars.length).fill(null);
+  let sum = 0;
+  let started = false;
+  for (let i = 0; i < deltas.length; i++) {
+    const d = deltas[i];
+    if (d == null) continue;
+    sum += d;
+    started = true;
+    out[i] = sum;
+  }
+  if (!started) return out;
+  return out;
+}
+
+/** Garman–Klass OHLC historical volatility (% annualized, 252). */
+export function hvOhlcSeries(
+  bars: Bar[],
+  period: number,
+  tradingDays = 252,
+): (number | null)[] {
+  const out: (number | null)[] = Array(bars.length).fill(null);
+  const n = Math.max(2, period);
+  const gk: (number | null)[] = bars.map((b) => {
+    if (!(b.high > 0 && b.low > 0 && b.open > 0 && b.close > 0)) return null;
+    if (!(b.high >= b.low)) return null;
+    const hl = Math.log(b.high / b.low);
+    const co = Math.log(b.close / b.open);
+    return 0.5 * hl * hl - (2 * Math.log(2) - 1) * co * co;
+  });
+  for (let i = n - 1; i < bars.length; i++) {
+    let sum = 0;
+    let ok = true;
+    for (let j = i - n + 1; j <= i; j++) {
+      const v = gk[j];
+      if (v == null || !(v >= 0)) {
+        ok = false;
+        break;
+      }
+      sum += v;
+    }
+    if (!ok) continue;
+    out[i] = Math.sqrt(sum / n) * Math.sqrt(tradingDays) * 100;
+  }
+  return out;
+}

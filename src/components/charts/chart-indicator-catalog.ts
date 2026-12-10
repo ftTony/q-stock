@@ -15,6 +15,7 @@ export {
   MAX_USER_INDICATORS,
   indicatorCalcKey,
   indicatorPurposeKey,
+  indicatorWhenKey,
   type IndicatorCatalogEntry,
   type IndicatorFamily,
 } from "./chart-indicator-catalog-types";
