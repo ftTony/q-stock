@@ -34,9 +34,9 @@ export function matchesQuery(
 }
 
 export function navItemClass(active: boolean) {
-  return `flex h-8 w-full items-center justify-between gap-2 border-l-2 px-2.5 text-left text-[12px] ${
+  return `flex h-8 w-full items-center justify-between gap-2 border-l-2 px-2.5 text-left text-[13px] ${
     active
-      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]"
-      : "border-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
+      ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)] font-medium"
+      : "border-transparent text-[var(--foreground)] hover:bg-[var(--surface-2)]"
   }`;
 }

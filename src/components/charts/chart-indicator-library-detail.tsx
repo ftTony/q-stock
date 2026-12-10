@@ -8,6 +8,7 @@ import {
 import {
   indicatorCalcKey,
   indicatorPurposeKey,
+  indicatorWhenKey,
 } from "@/components/charts/chart-indicator-catalog";
 import { isIndicatorFavorite } from "@/components/charts/chart-indicator-favorites";
 
@@ -21,7 +22,24 @@ type Props = {
   onToggleFavorite: (id: string) => void;
 };
 
-/** Right detail column — purpose / calc / primary actions. */
+function DetailBlock({
+  title,
+  body,
+}: {
+  title: string;
+  body: string;
+}) {
+  return (
+    <div>
+      <p className="text-[12px] font-medium text-[var(--foreground)]">{title}</p>
+      <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
+        {body}
+      </p>
+    </div>
+  );
+}
+
+/** Right detail column — purpose / when / calc / primary actions. */
 export function ChartIndicatorLibraryDetail({
   selected,
   flags,
@@ -31,6 +49,10 @@ export function ChartIndicatorLibraryDetail({
   onToggle,
   onToggleFavorite,
 }: Props) {
+  const purposeKey = selected ? indicatorPurposeKey(selected) : null;
+  const whenKey = selected ? indicatorWhenKey(selected) : null;
+  const calcKey = selected ? indicatorCalcKey(selected) : null;
+
   return (
     <div className="flex w-56 shrink-0 flex-col sm:w-64">
       <div className="flex min-h-0 flex-1 flex-col px-3 py-3">
@@ -49,26 +71,28 @@ export function ChartIndicatorLibraryDetail({
         <div className="mt-2 min-h-0 flex-1 space-y-3 overflow-y-auto qt-scroll">
           {selected ? (
             <>
-              <div>
-                <p className="text-[11px] font-medium text-[var(--foreground)]">
-                  {t("indicatorLibraryPurpose")}
-                </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
-                  {tHas(indicatorPurposeKey(selected))
-                    ? t(indicatorPurposeKey(selected))
-                    : t(selected.descriptionKey)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium text-[var(--foreground)]">
-                  {t("indicatorLibraryCalc")}
-                </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[var(--muted)]">
-                  {tHas(indicatorCalcKey(selected))
-                    ? t(indicatorCalcKey(selected))
-                    : t(selected.descriptionKey)}
-                </p>
-              </div>
+              <DetailBlock
+                title={t("indicatorLibraryPurpose")}
+                body={
+                  purposeKey && tHas(purposeKey)
+                    ? t(purposeKey)
+                    : t(selected.descriptionKey)
+                }
+              />
+              {whenKey && tHas(whenKey) ? (
+                <DetailBlock
+                  title={t("indicatorLibraryWhen")}
+                  body={t(whenKey)}
+                />
+              ) : null}
+              <DetailBlock
+                title={t("indicatorLibraryCalc")}
+                body={
+                  calcKey && tHas(calcKey)
+                    ? t(calcKey)
+                    : t(selected.descriptionKey)
+                }
+              />
               {selected.comingSoon ? (
                 <p className="text-[11px] leading-relaxed text-[var(--muted)]">
                   {t("indicatorLibraryComingSoonHint")}

@@ -18,6 +18,7 @@ import {
   type IndicatorCatalogEntry,
   type IndicatorFamily,
 } from "@/components/charts/chart-indicator-catalog";
+import { SUBGROUP_LABEL_KEY } from "@/components/charts/chart-indicator-catalog-groups";
 import {
   FAMILY_LABEL_KEY,
   matchesQuery,
@@ -315,7 +316,7 @@ export function ChartIndicatorLibraryPanel({
             className="flex w-[9rem] shrink-0 flex-col gap-0.5 border-r border-[var(--aw-hairline,var(--border))] py-2"
             aria-label={t("indicatorLibraryFamilies")}
           >
-            <p className="px-2.5 pb-1 pt-0.5 text-[11px] font-medium text-[var(--muted)]">
+            <p className="px-2.5 pb-1.5 pt-0.5 text-[11px] font-medium tracking-tight text-[var(--muted)]">
               {t("indicatorLibraryNavFamilies")}
             </p>
             <button
@@ -367,6 +368,13 @@ export function ChartIndicatorLibraryPanel({
             <>
               <ChartIndicatorLibraryList
                 list={list}
+                groupFamily={
+                  !searching &&
+                  family !== "favorites" &&
+                  family !== "custom"
+                    ? family
+                    : null
+                }
                 selectedId={selected?.id ?? null}
                 flags={flags}
                 emptyLabel={
@@ -380,6 +388,7 @@ export function ChartIndicatorLibraryPanel({
                 favoriteLabel={t("indicatorLibraryFavorite")}
                 unfavoriteLabel={t("indicatorLibraryUnfavorite")}
                 nameOf={(row) => t(row.nameKey)}
+                subgroupLabel={(key) => t(SUBGROUP_LABEL_KEY[key])}
                 activeItemRef={activeItemRef}
                 onSelect={setSelectedId}
                 onToggleFavorite={bumpFavorite}

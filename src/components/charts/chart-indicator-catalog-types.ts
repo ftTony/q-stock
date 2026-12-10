@@ -46,3 +46,8 @@ export function indicatorPurposeKey(entry: IndicatorCatalogEntry): string {
 export function indicatorCalcKey(entry: IndicatorCatalogEntry): string {
   return entry.descriptionKey.replace(/^indicatorDesc/, "indicatorCalc");
 }
+
+/** Library detail: 适用场景 — derived from descriptionKey naming. */
+export function indicatorWhenKey(entry: IndicatorCatalogEntry): string {
+  return entry.descriptionKey.replace(/^indicatorDesc/, "indicatorWhen");
+}

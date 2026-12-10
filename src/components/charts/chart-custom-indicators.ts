@@ -8,6 +8,7 @@ import { registerCustomIndicatorsPartC } from "@/components/charts/chart-custom-
 import { registerCustomIndicatorsPartD } from "@/components/charts/chart-custom-indicators-part-d";
 import { registerCustomIndicatorsPartE } from "@/components/charts/chart-custom-indicators-part-e";
 import { registerCustomIndicatorsPartF } from "@/components/charts/chart-custom-indicators-part-f";
+import { registerCustomIndicatorsPartG } from "@/components/charts/chart-custom-indicators-part-g";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- chart lib template variance
 type RegisterIndicator = (template: any) => unknown;
@@ -24,6 +25,7 @@ export function ensureCustomIndicators(registerIndicator: RegisterIndicator) {
   registerCustomIndicatorsPartD(registerIndicator);
   registerCustomIndicatorsPartE(registerIndicator);
   registerCustomIndicatorsPartF(registerIndicator);
+  registerCustomIndicatorsPartG(registerIndicator);
 }
 
 /** Test helper — reset the once-flag between vitest cases. */

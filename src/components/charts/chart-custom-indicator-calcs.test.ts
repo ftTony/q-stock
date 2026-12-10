@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   atrSeries,
   emaSeries,
+  cvdSeries,
+  hvCloseToCloseSeries,
+  lsmaSeries,
   trueRange,
+  volumeDeltaSeries,
   type Bar,
 } from "@/components/charts/chart-custom-indicator-calcs";
 import {
@@ -32,6 +36,26 @@ describe("chart-custom-indicator-calcs", () => {
     expect(ema[2]).not.toBeNull();
     expect(ema[7]).not.toBeNull();
   });
+
+  it("lsmaSeries and hvCloseToClose produce finite tails", () => {
+    const values = Array.from({ length: 40 }, (_, i) => 100 + i * 0.5);
+    const lsma = lsmaSeries(values, 10);
+    expect(lsma[9]).not.toBeNull();
+    expect(Number.isFinite(lsma[39]!)).toBe(true);
+    const hv = hvCloseToCloseSeries(values, 10);
+    expect(hv[10]).not.toBeNull();
+    expect(hv[39]!).toBeGreaterThan(0);
+  });
+
+  it("volumeDelta and cvd follow candle direction", () => {
+    const bars: Bar[] = [
+      { open: 10, high: 11, low: 9, close: 11, volume: 100 },
+      { open: 11, high: 12, low: 10, close: 10, volume: 50 },
+      { open: 10, high: 10.5, low: 9.5, close: 10, volume: 20 },
+    ];
+    expect(volumeDeltaSeries(bars)).toEqual([100, -50, 0]);
+    expect(cvdSeries(bars)).toEqual([100, 50, 50]);
+  });
 });
 
 describe("ensureCustomIndicators", () => {
@@ -58,6 +82,12 @@ describe("ensureCustomIndicators", () => {
     expect(names).toContain("STDERR");
     expect(names).toContain("GMMA");
     expect(names).toContain("TII");
+    expect(names).toContain("ASI");
+    expect(names).toContain("LSMA");
+    expect(names).toContain("CHOPZONE");
+    expect(names).toContain("HVC2C");
+    expect(names).toContain("VOLDELTA");
+    expect(names).toContain("CVD");
     ensureCustomIndicators(register);
     expect(names.length).toBe(first);
   });
