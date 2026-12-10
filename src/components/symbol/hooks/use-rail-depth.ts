@@ -294,11 +294,20 @@ export function useRailDepth(
     async function load() {
       const expectLive = expectLiveDepthBook(assetType);
       /**
-       * Off continuous auction: brokers rarely have L2. Skip REST (avoids
-       * 30–60s Connect timeouts) and keep listening for WS if push recovers.
+       * Off continuous auction: skip REST (avoids long Connect timeouts) but
+       * do not flash closed-session copy if WS already seeded the book/tape.
+       * Caller waits WS_SEED_GRACE before the first load when push is live.
        */
       if (!expectLive) {
         if (cancelled) return;
+        if (gotWsRef.current) {
+          setLoading(false);
+          setEmptyReason(null);
+          setUnavailable(false);
+          setLocked(false);
+          stopPoll = true;
+          return;
+        }
         setBook(null);
         setTrades([]);
         setLocked(false);
@@ -376,8 +385,15 @@ export function useRailDepth(
       document.addEventListener("visibilitychange", onVisibility);
     }
 
-    if (pushLive && expectLiveDepthBook(assetType)) {
-      // Give the preferred broker push time to deliver its first depth frame.
+    if (pushLive) {
+      // In-session and off-hours: wait for first push before REST / closed tip.
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        void load();
+      }, WS_SEED_GRACE_MS);
+    } else if (!expectLiveDepthBook(assetType)) {
+      // No push yet — keep skeleton briefly so closed copy does not paint on
+      // the first commit, then settle (push may still arrive via onMessage).
       timer = setTimeout(() => {
         if (cancelled) return;
         void load();

@@ -167,10 +167,15 @@ export function SymbolRailMarket({
   const depth = (
     <SymbolRailDepth mode="split" symbol={symbol} assetType={assetType} />
   );
+  /**
+   * When funds lead the rail, defer depth with the same idle gate so
+   * closed-session copy does not flash between sibling skeletons.
+   */
+  const depthDeferred = deferDepth || preferFundsFirst;
   const sections: Record<MarketSection, ReactNode> = {
-    depth: deferDepth ? (
+    depth: depthDeferred ? (
       <LazySection
-        ready
+        ready={deferred}
         rootMargin="120px"
         className="border-t border-[var(--aw-hairline)]"
         minClassName="min-h-[8rem]"
