@@ -4,7 +4,7 @@ import { createLiveBarPaintCoalesce } from "@/components/charts/live-bar-paint-c
 describe("createLiveBarPaintCoalesce", () => {
   it("coalesces multiple pushes into one apply per frame", () => {
     const apply = vi.fn();
-    let rafCb: FrameRequestCallback | null = null;
+    let rafCb: ((time: number) => void) | null = null;
     const coalesce = createLiveBarPaintCoalesce({
       apply,
       isVisible: () => true,
@@ -19,8 +19,8 @@ describe("createLiveBarPaintCoalesce", () => {
     coalesce.push({ close: 2 });
     coalesce.push({ close: 3 });
     expect(apply).not.toHaveBeenCalled();
-    expect(rafCb).toBeTruthy();
-    rafCb?.(0);
+    expect(rafCb).not.toBeNull();
+    rafCb!(0);
     expect(apply).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenCalledWith({ close: 3 });
   });
@@ -28,7 +28,7 @@ describe("createLiveBarPaintCoalesce", () => {
   it("does not flush while hidden; flushes once when visible again", () => {
     const apply = vi.fn();
     let visible = false;
-    let rafCb: FrameRequestCallback | null = null;
+    let rafCb: ((time: number) => void) | null = null;
     const coalesce = createLiveBarPaintCoalesce({
       apply,
       isVisible: () => visible,
@@ -46,8 +46,8 @@ describe("createLiveBarPaintCoalesce", () => {
     coalesce.push({ close: 11 });
     visible = true;
     coalesce.setVisible(true);
-    expect(rafCb).toBeTruthy();
-    rafCb?.(0);
+    expect(rafCb).not.toBeNull();
+    rafCb!(0);
     expect(apply).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenCalledWith({ close: 11 });
   });

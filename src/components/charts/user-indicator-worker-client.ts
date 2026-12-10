@@ -85,8 +85,13 @@ function getWorker(): Worker | null {
   }
 }
 
+/** Omit on a union does not distribute — spell the body union explicitly. */
+type UserIndicatorRequestBody =
+  | Omit<Extract<UserIndicatorRequest, { kind: "calc" }>, "id">
+  | Omit<Extract<UserIndicatorRequest, { kind: "validate" }>, "id">;
+
 function post(
-  msg: Omit<UserIndicatorRequest, "id">,
+  msg: UserIndicatorRequestBody,
   timeoutMs: number,
 ): Promise<UserIndicatorResponse> {
   const w = getWorker();
