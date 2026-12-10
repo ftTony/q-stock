@@ -120,22 +120,34 @@ async def get_short(
             "degraded": True,
             "reason": "empty_book",
         }
+
+    errors: list[str] = []
     try:
         rows = await longbridge.lb_short(store, symbol, asset_type, count)
-        return {"rows": rows[: min(60, count)]}
+        return {"rows": rows[: min(60, count)], "source": "longbridge"}
     except Exception as exc:  # noqa: BLE001
-        msg = str(exc)
-        reason = empty_reason(msg)
-        if reason == "upstream":
-            log.warning("[short] upstream connect")
-        else:
-            log.warning("[short] %s", msg)
-        return {
-            "rows": [],
-            "unavailable": True,
-            "degraded": True,
-            "reason": reason,
-        }
+        errors.append(f"longbridge: {exc}")
+
+    try:
+        from app.services.market.futu_short import fetch_futu_short
+
+        rows = await fetch_futu_short(symbol, asset_type, count, store=store)
+        return {"rows": rows[: min(60, count)], "source": "futu"}
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"futu: {exc}")
+
+    joined = " | ".join(errors)
+    reason = empty_reason(joined)
+    if reason == "upstream":
+        log.warning("[short] upstream connect")
+    else:
+        log.warning("[short] %s", joined)
+    return {
+        "rows": [],
+        "unavailable": True,
+        "degraded": True,
+        "reason": reason,
+    }
 
 
 async def get_options(

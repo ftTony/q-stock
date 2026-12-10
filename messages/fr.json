@@ -276,7 +276,7 @@
     "fundsEmpty": "Broker fund-flow data is not wired. No synthetic flow is shown.",
     "fundsUpstream": "Upstream quotes unreachable; try fund flow later. Raw errors are hidden.",
     "shortTitle": "Short interest",
-    "shortEmpty": "Short interest / borrow data is not wired for this symbol yet.",
+    "shortEmpty": "No short data (US/HK need Longbridge or Futu short entitlements).",
     "shortUpstream": "Upstream quotes unreachable; try short data later. Raw errors are hidden.",
     "chipsTitle": "Chip distribution",
     "chipsEmpty": "Not enough candles to estimate volume profile.",

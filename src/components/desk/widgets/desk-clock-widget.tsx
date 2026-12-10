@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  DeskMarketScope,
-  resolveDeskMarket,
-} from "@/components/desk/widgets/desk-market-scope";
+import { resolveDeskMarket } from "@/components/desk/widgets/desk-market-scope";
 import { useMounted } from "@/hooks/use-mounted";
 import {
   MARKET_TIME_ZONES,
@@ -35,7 +32,7 @@ function formatHms(now: Date, timeZone: string): string {
   return `${get("hour")}:${get("minute")}:${get("second")}`;
 }
 
-/** 时钟 — venue wall clocks + session open/closed (hairline list, no nested card). */
+/** 时钟 — three-venue wall clocks side by side (no hero / no scope chips). */
 export function DeskClockWidget({ widget }: Props) {
   const t = useTranslations("desk");
   const ready = useMounted();
@@ -66,64 +63,61 @@ export function DeskClockWidget({ widget }: Props) {
   const venueLabel = (m: Venue) =>
     m === "stock" ? t("clockUs") : m === "hk" ? t("clockHk") : t("clockCn");
 
-  const primaryStamp = ready
-    ? formatHms(now, MARKET_TIME_ZONES[primary])
-    : "--:--:--";
-
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <DeskMarketScope value={primary} onChange={onMarket} />
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="shrink-0 border-b border-[var(--border)] px-3 py-4 text-center">
-          <div className="text-[11px] font-medium text-[var(--muted)]">
-            {venueLabel(primary)} · {marketTimeZoneLabel(primary)}
-          </div>
-          <div className="mt-1.5 text-[26px] font-semibold leading-none tracking-tight tabular-nums text-[var(--foreground)]">
-            {primaryStamp}
-          </div>
-          <div
-            className={`mt-1.5 text-[11px] font-medium ${
-              openFor(primary)
-                ? "text-[var(--brand-text)]"
-                : "text-[var(--muted)]"
-            }`}
-          >
-            {openFor(primary) ? t("clockSessionOpen") : t("clockSessionClosed")}
-          </div>
-        </div>
-        <ul className="qt-scroll min-h-0 flex-1 divide-y divide-[var(--border)] overflow-auto">
-          {VENUES.map((m) => {
-            const open = openFor(m);
-            const stamp = ready
-              ? formatHms(now, MARKET_TIME_ZONES[m])
-              : "--:--:--";
-            return (
-              <li key={m}>
-                <button
-                  type="button"
-                  onClick={() => onMarket(m)}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-black/[0.02] ${
-                    m === primary ? "bg-black/[0.02]" : ""
+      <ul className="qt-scroll min-h-0 flex-1 divide-y divide-[var(--border)] overflow-auto">
+        {VENUES.map((m) => {
+          const open = openFor(m);
+          const selected = m === primary;
+          const stamp = ready
+            ? formatHms(now, MARKET_TIME_ZONES[m])
+            : "--:--:--";
+          return (
+            <li key={m}>
+              <button
+                type="button"
+                onClick={() => onMarket(m)}
+                aria-pressed={selected}
+                className={`flex w-full items-baseline gap-2 px-3 py-2.5 text-left transition hover:bg-black/[0.02] ${
+                  selected ? "bg-black/[0.02]" : ""
+                }`}
+              >
+                <span
+                  className={`min-w-0 flex-1 truncate text-[12px] ${
+                    selected
+                      ? "font-semibold text-[var(--foreground)]"
+                      : "font-medium text-[var(--muted)]"
                   }`}
                 >
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      open ? "bg-[var(--brand)]" : "bg-[var(--muted)]"
-                    }`}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--muted)]">
-                    {venueLabel(m)}
+                  {venueLabel(m)}
+                  <span className="font-normal text-[var(--muted)]">
+                    {" "}
+                    · {marketTimeZoneLabel(m)}
                   </span>
-                  <span className="text-[12px] tabular-nums text-[var(--foreground)]">
-                    {stamp}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+                </span>
+                <span
+                  className={`shrink-0 text-[15px] tabular-nums tracking-tight ${
+                    selected
+                      ? "font-semibold text-[var(--foreground)]"
+                      : "font-medium text-[var(--foreground)]"
+                  }`}
+                >
+                  {stamp}
+                </span>
+                <span
+                  className={`shrink-0 text-right text-[11px] font-medium ${
+                    open
+                      ? "text-[var(--brand-text,var(--brand))]"
+                      : "text-[var(--muted)]"
+                  }`}
+                >
+                  {open ? t("clockSessionOpen") : t("clockSessionClosed")}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

@@ -302,7 +302,7 @@
     "fundsUnitM": "Unit: M",
     "fundsUnitB": "Unit: B",
     "shortTitle": "卖空数据",
-    "shortEmpty": "暫無賣空資料（美股/港股需長橋賣空欄位權限）。",
+    "shortEmpty": "暫無賣空資料（美股/港股需長橋或富途賣空權限）。",
     "shortUpstream": "上游行情暫時連不上，賣空資料稍後再試。不展示原始報錯。",
     "shortDate": "日期",
     "shortRate": "賣空比例",

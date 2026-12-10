@@ -292,7 +292,7 @@
     "fundsUnitM": "Unit: M",
     "fundsUnitB": "Unit: B",
     "shortTitle": "Short interest",
-    "shortEmpty": "No short data (US/HK need Longbridge short fields).",
+    "shortEmpty": "No short data (US/HK need Longbridge or Futu short entitlements).",
     "shortUpstream": "Upstream quotes unreachable; try short data later. Raw errors are hidden.",
     "shortDate": "Date",
     "shortRate": "Short %",

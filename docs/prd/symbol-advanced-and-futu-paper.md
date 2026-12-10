@@ -38,10 +38,8 @@ SymbolHeader
 Chart 工具条：分时(1m) | [5m?] | 日 | 季 | 年
 Candle / 分时折线
     ↓
-US/HK 且有权：左盘口 Depth | 右分笔 Time&Sales（小屏 Tab 化）
-无权限：占位说明 → /advanced-quotes
-    ↓
-Tabs（US/HK 增）：资金 | 卖空 | 筹码(VP) | …原有 tabs
+行情区：资金 → 盘口+分笔 → 筹码(VP) → 卖空（加密无资金则盘口置顶）
+US/HK 且有权：盘口 Depth | 分笔 Time&Sales（同区；无权限占位 → /advanced-quotes）
 ```
 
 ### 1.3 能力 × 数据源
@@ -52,7 +50,7 @@ Tabs（US/HK 增）：资金 | 卖空 | 筹码(VP) | …原有 tabs
 | 盘口 Depth | 长桥 `depth` / 富途盘口（需高级权限） | 锁定 UI，不轮询 |
 | 分笔 Trades | 长桥/富途成交明细 | 同上 |
 | 资金分布 | 券商资金流向类接口（有则接） | Tab「暂无数据」 |
-| 卖空 | 港股：券商/交易所卖空字段；美股：Finnhub short interest（延迟） | 暂无数据 |
+| 卖空 | 长桥 short → 失败/空则富途 `short/daily-volume`（美股 short_percent / 港股股数比） | 暂无数据 |
 | 筹码 VP | **本地**：当日分时或近 N 根日 K → 价位桶成交量 + POC/VAL/VAH | 数据不足时提示 |
 
 ### 1.4 权限
