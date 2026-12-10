@@ -4,10 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SymbolChipsChart } from "@/components/symbol/panels/symbol-chips-chart";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
-import {
-  buildVolumeProfile,
-  type VolumeProfile,
-} from "@/lib/charts/volume-profile";
+import { buildVolumeProfileAsync } from "@/lib/charts/volume-profile-client";
+import type { VolumeProfile } from "@/lib/charts/volume-profile";
 import { formatDate, formatNumber } from "@/lib/format-number";
 import type { AssetType, OhlcvBar } from "@/lib/types";
 
@@ -51,7 +49,7 @@ export function SymbolChipsPanel({
           }
         }
         if (cancelled) return;
-        const profile = buildVolumeProfile(bars, 48);
+        const profile = await buildVolumeProfileAsync(bars, 48);
         if (!profile.buckets.length) {
           setUnavailable(true);
           setVp(null);

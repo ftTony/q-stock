@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   compileUserIndicatorSource,
+  fingerprintUserBars,
+  USER_INDICATOR_TIME_BUDGET_MS,
   validateUserIndicatorSource,
 } from "@/components/charts/chart-user-indicator-runtime";
 import { DEFAULT_TS_TEMPLATE } from "@/components/charts/chart-user-indicator-types";
@@ -54,5 +56,31 @@ describe("validateUserIndicatorSource", () => {
     const src = `export function calc(bars, api) { return []; }`;
     const r = validateUserIndicatorSource(src);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("fingerprintUserBars", () => {
+  it("stable for same bars", () => {
+    const bars = [
+      { open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 },
+      { open: 2, high: 3, low: 1, close: 2.5, volume: 20 },
+    ];
+    expect(fingerprintUserBars(bars)).toBe(fingerprintUserBars(bars));
+  });
+});
+
+describe("soft time budget", () => {
+  it("calc throws after overrun; calcUnbounded does not", () => {
+    const src = `
+      export function calc(bars) {
+        const end = Date.now() + ${USER_INDICATOR_TIME_BUDGET_MS + 50};
+        while (Date.now() < end) {}
+        return bars.map(() => ({ v: 1 }));
+      }
+    `;
+    const compiled = compileUserIndicatorSource(src);
+    const bars = [{ open: 1, high: 1, low: 1, close: 1 }];
+    expect(compiled.calcUnbounded(bars)).toEqual([{ v: 1 }]);
+    expect(() => compiled.calc(bars)).toThrow(/time budget/);
   });
 });

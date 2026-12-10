@@ -76,6 +76,10 @@ import {
   quoteToLiveBar,
   type LastBar,
 } from "@/components/charts/candle-chart-live-tick";
+import {
+  createLiveBarPaintCoalesce,
+  type LiveBarPaintCoalesce,
+} from "@/components/charts/live-bar-paint-coalesce";
 import { useQuoteChannels } from "@/hooks/use-quote-socket";
 import { useQuoteDisplayClockMode } from "@/hooks/use-quote-display-clock-mode";
 import type { ServerMessage } from "@/lib/market/stream/protocol";
@@ -209,6 +213,8 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
   const barsRef = useRef(bars);
   /** klinecharts `subscribeBar` callback — writes one bar into the live pane. */
   const liveBarCallbackRef = useRef<((data: KLineData) => void) | null>(null);
+  /** rAF latest-wins gate in front of subscribeBar (hidden tab defers paint). */
+  const livePaintRef = useRef<LiveBarPaintCoalesce | null>(null);
   /** Previous cumulative quote volume — used to derive per-bar volume delta. */
   const lastTickVolumeRef = useRef<number | null>(null);
   const hasMoreRef = useRef(hasMore);
@@ -311,15 +317,36 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         },
       );
     };
+    const onUserIndicatorCacheReady = () => {
+      const chart = chartRef.current;
+      if (!chart) return;
+      // Drop mounted user overlays so sync recreates them and hits Worker cache.
+      const ids = indicatorIdsRef.current;
+      for (const key of Object.keys(ids)) {
+        if (!key.startsWith("user_") || !ids[key]) continue;
+        chart.removeIndicator({ id: ids[key]! });
+        ids[key] = null;
+      }
+      syncIndicators(chart);
+    };
     window.addEventListener(
       "qstock:user-indicators-changed",
       onUserIndicatorsChanged,
     );
-    return () =>
+    window.addEventListener(
+      "qstock:user-indicator-cache-ready",
+      onUserIndicatorCacheReady,
+    );
+    return () => {
+      window.removeEventListener(
+        "qstock:user-indicator-cache-ready",
+        onUserIndicatorCacheReady,
+      );
       window.removeEventListener(
         "qstock:user-indicators-changed",
         onUserIndicatorsChanged,
       );
+    };
   }, [syncIndicators]);
 
   // Init chart (client-only dynamic import)
@@ -411,6 +438,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
    * Live tick → last bar. Only the primary symbol chart opts in; desk / multi
    * panes stay REST-driven. The callback comes from klinecharts and paints
    * directly on the canvas — no React state, no chart remount per print.
+   * Paints go through rAF latest-wins coalesce (hidden tab defers).
    */
   const liveTickEnabled = Boolean(liveTicks?.enabled && symbol);
   const liveChannels = useMemo(
@@ -421,10 +449,29 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     [liveTickEnabled, assetType, symbol],
   );
 
+  useEffect(() => {
+    const coalesce = createLiveBarPaintCoalesce({
+      apply: (bar) => {
+        liveBarCallbackRef.current?.(bar as KLineData);
+      },
+    });
+    livePaintRef.current = coalesce;
+    const onVis = () => {
+      coalesce.setVisible(document.visibilityState === "visible");
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      coalesce.cancel();
+      if (livePaintRef.current === coalesce) livePaintRef.current = null;
+    };
+  }, []);
+
   // Reset the volume baseline whenever the series identity changes — a stale
   // cumulative value from the previous symbol would poison the first delta.
   useEffect(() => {
     lastTickVolumeRef.current = null;
+    livePaintRef.current?.cancel();
   }, [symbol, assetType, resolution, resetKey]);
 
   const onLiveQuote = useCallback(
@@ -439,8 +486,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       ) {
         return;
       }
-      const apply = liveBarCallbackRef.current;
-      if (!apply) return;
+      if (!liveBarCallbackRef.current) return;
       const last = chartRef.current?.getDataList?.().at(-1) ?? null;
       const lastBar: LastBar | null = last
         ? {
@@ -481,7 +527,9 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       );
       if (!update) return;
       lastTickVolumeRef.current = update.nextVolume;
-      apply(update.bar);
+      const paint = livePaintRef.current;
+      if (paint) paint.push(update.bar);
+      else liveBarCallbackRef.current(update.bar);
     },
     [symbol, assetType, resolution, liveTicks?.includeExtendedHours],
   );

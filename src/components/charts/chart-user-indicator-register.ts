@@ -1,12 +1,19 @@
 /**
  * Dynamically register user scripts with klinecharts.
+ * Sync calc uses a time budget; overruns schedule Worker precompute + cache.
  */
 
 import {
   compileUserIndicatorSource,
+  USER_INDICATOR_TIME_BUDGET_MS,
   type UserBar,
 } from "@/components/charts/chart-user-indicator-runtime";
 import { listUserChartIndicators } from "@/components/charts/chart-user-indicator-store";
+import {
+  getCachedUserIndicatorCalc,
+  putCachedUserIndicatorCalc,
+  scheduleUserIndicatorCalc,
+} from "@/components/charts/user-indicator-worker-client";
 import {
   userIndicatorEngineName,
   type UserChartIndicatorScript,
@@ -35,9 +42,19 @@ function registerOne(register: RegisterIndicator, script: UserChartIndicatorScri
       calcParams: [],
       figures: compiled.figures,
       calc: (dataList: UserBar[]) => {
+        const cached = getCachedUserIndicatorCalc(engineName, dataList);
+        if (cached) return cached;
         try {
-          return compiled.calc(dataList);
+          const started = Date.now();
+          // Unbounded so we can keep rows if the soft budget is exceeded.
+          const rows = compiled.calcUnbounded(dataList);
+          if (Date.now() - started > USER_INDICATOR_TIME_BUDGET_MS) {
+            // Paid once on main thread — cache for next sync; do not discard.
+            putCachedUserIndicatorCalc(engineName, dataList, rows);
+          }
+          return rows;
         } catch {
+          scheduleUserIndicatorCalc(engineName, script.source, dataList);
           return dataList.map(() => ({}));
         }
       },

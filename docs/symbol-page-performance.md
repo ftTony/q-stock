@@ -261,9 +261,13 @@ SSR 无行情 I/O（爬虫友好）
 | ~~News/Press/Options 本机缓存~~ | **已做（2026-12）**：`symbol-json-cache` TTL + hydrate/revalidate（对齐 company/earnings） |
 | ~~热路径 candles/图表启动~~ | **已做（2026-12）**：主 `/api/candles` 与 prefetch 默认 `indicators=0`；`klinecharts`+指标并行 import；idle warm 缩短；图表设置事件总线拆出 `chart-settings-events` |
 | React Compiler | 仓库未开；当前依赖显式 memo，开 Compiler 后可再收一波手写 memo |
-| Market 深度本地节流 | 行情 Tab 打开后分笔仍可能高频 `setState`，可做 rAF 合并 |
+| ~~Market 深度本地节流~~ | **已做（审计）**：`use-rail-depth` 已有 100ms + rAF + `startTransition`；本轮另加 **hidden Tab ≥60s** REST 降频 |
+| ~~K 线 live 末根 paint 合并~~ | **已做**：`live-bar-paint-coalesce`（latest-wins rAF；hidden 囤 pending，可见补一次）；底层仍是 `subscribeBar` 增量，非全量 setData |
 | H5 主路径 / Drawer focus trap | 明确后续批次，不在本轮 Web 缓存+性能 |
 | 服务端 candles 短 TTL / BYOK 短路 | 后续可选项：减轻 1vCPU 上 auth+Prisma+broker 串行 |
+| ~~浏览器 Worker：筹码 VP~~ | **已做**：`volume-profile.worker` + `buildVolumeProfileAsync`（失败回落主线程） |
+| ~~浏览器 Worker：自定义指标~~ | **已做**：超时/重算走 `user-indicator.worker` 预计算缓存；校验异步；图表在 cache-ready 时重建 user overlay |
+| 拆分 `candle-chart.tsx` | 后续可维护性（~1000 行）；非本轮 perf 切片 |
 
 ---
 

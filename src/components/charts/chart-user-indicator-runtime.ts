@@ -1,6 +1,7 @@
 /**
  * Compile / run user indicator scripts with the fixed helper API.
  * Chart path is synchronous (klinecharts calc); best-effort sandbox.
+ * Heavy / timed-out work can run in `user-indicator.worker.ts`.
  */
 
 import {
@@ -24,11 +25,18 @@ export type UserCalcFn = (
 
 export type CompiledUserIndicator = {
   calc: (bars: UserBar[]) => Array<Record<string, number | null | undefined>>;
+  /** Unbounded calc for Worker / tests (no main-thread time budget). */
+  calcUnbounded: (
+    bars: UserBar[],
+  ) => Array<Record<string, number | null | undefined>>;
   pane: UserIndicatorPane;
   figures: Array<{ key: string; title: string; type: string }>;
 };
 
-const TIME_BUDGET_MS = 200;
+export const USER_INDICATOR_TIME_BUDGET_MS = 200;
+
+export const USER_INDICATOR_CACHE_READY_EVENT =
+  "qstock:user-indicator-cache-ready";
 
 function stripExports(source: string): string {
   return source
@@ -38,6 +46,16 @@ function stripExports(source: string): string {
     .replace(/\bexport\s+let\b/g, "let")
     .replace(/\bexport\s+var\b/g, "var")
     .replace(/\bexport\s+default\b/g, "");
+}
+
+function assertRows(
+  out: unknown,
+  barsLen: number,
+): Array<Record<string, number | null | undefined>> {
+  if (!Array.isArray(out) || out.length !== barsLen) {
+    throw new Error("calc must return an array with one entry per bar");
+  }
+  return out as Array<Record<string, number | null | undefined>>;
 }
 
 /** Compile user source into calc + meta. Throws on syntax / missing calc. */
@@ -81,19 +99,20 @@ export function compileUserIndicatorSource(
     })) ?? [{ key: "v", title: "V: ", type: "line" }];
 
   const userCalc = result.calc;
+
+  const calcUnbounded = (bars: UserBar[]) =>
+    assertRows(userCalc(bars, api), bars.length);
+
   const calc = (bars: UserBar[]) => {
     const started = Date.now();
-    const out = userCalc(bars, api);
-    if (Date.now() - started > TIME_BUDGET_MS) {
+    const out = calcUnbounded(bars);
+    if (Date.now() - started > USER_INDICATOR_TIME_BUDGET_MS) {
       throw new Error("Indicator calc exceeded time budget");
-    }
-    if (!Array.isArray(out) || out.length !== bars.length) {
-      throw new Error("calc must return an array with one entry per bar");
     }
     return out;
   };
 
-  return { calc, pane, figures };
+  return { calc, calcUnbounded, pane, figures };
 }
 
 export function validateUserIndicatorSource(source: string): {
@@ -118,7 +137,7 @@ export function validateUserIndicatorSource(source: string): {
       });
     }
     const compiled = compileUserIndicatorSource(source);
-    compiled.calc(sample);
+    compiled.calcUnbounded(sample);
     return { ok: true, compiled };
   } catch (e) {
     return {
@@ -126,4 +145,20 @@ export function validateUserIndicatorSource(source: string): {
       error: e instanceof Error ? e.message : String(e),
     };
   }
+}
+
+/** Fingerprint bars for Worker cache keys (no full-array stringify). */
+export function fingerprintUserBars(bars: UserBar[]): string {
+  if (!bars.length) return "0";
+  const first = bars[0];
+  const mid = bars[Math.floor(bars.length / 2)];
+  const last = bars[bars.length - 1];
+  return [
+    bars.length,
+    first.close,
+    mid.close,
+    last.close,
+    first.volume ?? 0,
+    last.volume ?? 0,
+  ].join("|");
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
-import { validateUserIndicatorSource } from "@/components/charts/chart-user-indicator-runtime";
+import { validateUserIndicatorSourceAsync } from "@/components/charts/user-indicator-worker-client";
 import {
   createLocalUserChartIndicator,
   deleteUserChartIndicatorCloud,
@@ -119,13 +119,13 @@ export function ChartIndicatorLibraryCustomPane({
     onScriptsChanged();
   }
 
-  function onSaveValidate() {
+  async function onSaveValidate() {
     if (!selected) return;
     if (selected.lang === "py") {
       setError(t("indicatorCustomPythonSoon"));
       return;
     }
-    const result = validateUserIndicatorSource(selected.source);
+    const result = await validateUserIndicatorSourceAsync(selected.source);
     if (!result.ok) {
       setError(result.error ?? t("indicatorCustomInvalid"));
       return;
@@ -136,13 +136,13 @@ export function ChartIndicatorLibraryCustomPane({
     onScriptsChanged();
   }
 
-  function onToggleChart() {
+  async function onToggleChart() {
     if (!selected || !flagId) return;
     if (selected.lang === "py") {
       setError(t("indicatorCustomPythonSoon"));
       return;
     }
-    const result = validateUserIndicatorSource(selected.source);
+    const result = await validateUserIndicatorSourceAsync(selected.source);
     if (!result.ok) {
       setError(result.error ?? t("indicatorCustomInvalid"));
       return;
