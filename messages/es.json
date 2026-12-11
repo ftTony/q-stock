@@ -367,6 +367,8 @@
     "chartShowCorpEvents": "Mostrar eventos corporativos",
     "chartShowDrawingTools": "Mostrar herramientas de dibujo",
     "chartShowDrawingToolsHint": "Oculto por defecto; muestra la barra de dibujo a la izquierda",
+    "chartShowWatermark": "Mostrar marca de agua",
+    "chartShowWatermarkHint": "www.q-stock.cn suave en el centro del gráfico",
     "chartExtendedHours": "Ext. horas",
     "chartExtendedHoursHint": "Incluir pre/post mercado y overnight en intradía US",
     "chartTimeDisplay": "Hora",

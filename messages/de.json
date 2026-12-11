@@ -367,6 +367,8 @@
     "chartShowCorpEvents": "Unternehmensereignisse anzeigen",
     "chartShowDrawingTools": "Zeichenwerkzeuge anzeigen",
     "chartShowDrawingToolsHint": "Standardmäßig ausgeblendet; aktiviert die linke Zeichenleiste",
+    "chartShowWatermark": "Wasserzeichen anzeigen",
+    "chartShowWatermarkHint": "Dezentes www.q-stock.cn in der Chartmitte",
     "chartExtendedHours": "Vor-/Nachbörse",
     "chartExtendedHoursHint": "US-Intraday inkl. Pre-/After-Hours und Overnight",
     "chartTimeDisplay": "Zeitanzeige",

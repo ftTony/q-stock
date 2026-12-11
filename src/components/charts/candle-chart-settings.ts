@@ -53,6 +53,8 @@ export type ChartUiSettings = {
   drawingMagnet: boolean;
   /** After finishing a stroke, start another of the same tool. */
   drawingContinuous: boolean;
+  /** Center domain watermark on the live chart plot. */
+  showWatermark: boolean;
   /** Overlay / sub-pane indicators. */
   indicators: IndicatorFlags;
   /**
@@ -96,6 +98,7 @@ export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   showDrawingTools: false,
   drawingMagnet: false,
   drawingContinuous: false,
+  showWatermark: true,
   indicators: { ...DEFAULT_INDICATOR_FLAGS },
   yAxisReverse: false,
   yAxisLeftScale: "off",
@@ -259,6 +262,7 @@ export function readChartUiSettings(): ChartUiSettings {
         parsed.drawingContinuous,
         DEFAULTS.drawingContinuous,
       ),
+      showWatermark: parseBool(parsed.showWatermark, DEFAULTS.showWatermark),
       indicators: parseIndicators(parsed.indicators),
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType

@@ -367,6 +367,8 @@
     "chartShowCorpEvents": "Afficher les événements boursiers",
     "chartShowDrawingTools": "Afficher les outils de dessin",
     "chartShowDrawingToolsHint": "Masqué par défaut ; affiche la barre de dessin à gauche",
+    "chartShowWatermark": "Afficher le filigrane",
+    "chartShowWatermarkHint": "www.q-stock.cn discret au centre du graphique",
     "chartExtendedHours": "Hors séance",
     "chartExtendedHoursHint": "Inclure pré-marché, post-marché et overnight (US, intraday)",
     "chartTimeDisplay": "Affichage horaire",

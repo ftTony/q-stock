@@ -10,6 +10,7 @@ describe("candle-chart-settings axis chrome", () => {
   it("defaults include drawing magnet / continuous off", () => {
     expect(DEFAULT_CHART_UI_SETTINGS.drawingMagnet).toBe(false);
     expect(DEFAULT_CHART_UI_SETTINGS.drawingContinuous).toBe(false);
+    expect(DEFAULT_CHART_UI_SETTINGS.showWatermark).toBe(true);
   });
 
   it("defaults include axis / crosshair prefs", () => {

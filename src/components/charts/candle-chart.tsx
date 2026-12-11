@@ -405,9 +405,33 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         />
 
         <div
-          ref={containerRef}
-          className={candleChartPlotClass(fullscreen, fillParent)}
-        />
+          className={
+            fullscreen || fillParent
+              ? "relative flex min-h-0 w-full flex-1 flex-col"
+              : "relative"
+          }
+        >
+          <div
+            ref={containerRef}
+            className={candleChartPlotClass(fullscreen, fillParent)}
+          />
+          {chartSettings.showWatermark ? (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center pb-[8%]"
+            >
+              <span
+                className="select-none text-[clamp(2rem,6vw,4.25rem)] font-semibold tracking-wide"
+                style={{
+                  color: "transparent",
+                  WebkitTextStroke: "1.25px color-mix(in srgb, var(--muted) 32%, transparent)",
+                }}
+              >
+                {`www.${domainRef.current.replace(/^www\./i, "")}`}
+              </span>
+            </div>
+          ) : null}
+        </div>
 
         {corpPopup && (
           <CorporateActionPopup

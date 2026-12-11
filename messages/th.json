@@ -367,6 +367,8 @@
     "chartShowCorpEvents": "แสดงเหตุการณ์ของบริษัท",
     "chartShowDrawingTools": "Show drawing tools",
     "chartShowDrawingToolsHint": "Hidden by default; turns on the left drawing strip",
+    "chartShowWatermark": "แสดงลายน้ำ",
+    "chartShowWatermarkHint": "www.q-stock.cn จางๆ กลางกราฟ",
     "chartExtendedHours": "นอกเวลา",
     "chartExtendedHoursHint": "รวมพรีมาร์เก็ต/อาฟเตอร์อาวส์/overnight ในชาร์ตนาทีหุ้นสหรัฐ",
     "chartTimeDisplay": "การแสดงเวลา",

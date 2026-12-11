@@ -367,6 +367,8 @@
     "chartShowCorpEvents": "Tunjuk peristiwa korporat",
     "chartShowDrawingTools": "Tunjuk alat lukisan",
     "chartShowDrawingToolsHint": "Tersembunyi secara lalai; hidupkan bar lukisan kiri",
+    "chartShowWatermark": "Tunjuk tera air",
+    "chartShowWatermarkHint": "www.q-stock.cn pudar di tengah carta",
     "chartExtendedHours": "Luar masa",
     "chartExtendedHoursHint": "Sertakan pra/pasca pasaran & overnight pada carta intraday AS",
     "chartTimeDisplay": "Paparan masa",

@@ -367,6 +367,8 @@
     "chartShowCorpEvents": "コーポレートイベント表示",
     "chartShowDrawingTools": "描画ツールを表示",
     "chartShowDrawingToolsHint": "既定は非表示。オンにするとチャート左側の描画バーが出ます",
+    "chartShowWatermark": "透かしを表示",
+    "chartShowWatermarkHint": "チャート中央に薄い www.q-stock.cn",
     "chartExtendedHours": "時間外",
     "chartExtendedHoursHint": "米株の分足にプレ/アフター/オーバーナイトを含める",
     "chartTimeDisplay": "時刻表示",

@@ -399,6 +399,8 @@
     "chartShowCorpEvents": "顯示公司事件",
     "chartShowDrawingTools": "顯示劃線工具",
     "chartShowDrawingToolsHint": "預設收起；開啟後顯示圖表左側劃線工具列",
+    "chartShowWatermark": "顯示浮水印",
+    "chartShowWatermarkHint": "主圖中央淡化顯示 www.q-stock.cn",
     "chartExtendedHours": "盤前盤後",
     "chartExtendedHoursHint": "美股分時/分鐘線是否包含盤前、盤後與夜盤",
     "chartTimeDisplay": "時間顯示",
