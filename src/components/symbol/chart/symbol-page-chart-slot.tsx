@@ -6,7 +6,7 @@ import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 import {
   canEnableIndicator,
   getCatalogEntry,
-} from "@/components/charts/chart-indicator-catalog";
+} from "@/components/charts/indicators/chart-indicator-catalog";
 import type { ChartPriceAdjust } from "@/components/charts/candle-chart-settings";
 import type {
   AssetType,

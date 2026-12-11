@@ -4,15 +4,15 @@
  */
 
 type LibraryPanelMod =
-  typeof import("@/components/charts/chart-indicator-library-panel");
+  typeof import("@/components/charts/indicators/chart-indicator-library-panel");
 type LayoutSettingsMod =
   typeof import("@/components/symbol/page/symbol-layout-settings-modal");
 type DrawingToolsMod =
-  typeof import("@/components/charts/candle-chart-drawing-tools");
+  typeof import("@/components/charts/drawing/candle-chart-drawing-tools");
 type DrawingStyleBarMod =
-  typeof import("@/components/charts/chart-drawing-style-bar");
+  typeof import("@/components/charts/drawing/chart-drawing-style-bar");
 type AnnotateEditorMod =
-  typeof import("@/components/charts/chart-annotation-text-editor");
+  typeof import("@/components/charts/drawing/chart-annotation-text-editor");
 type ShortcutsHelpMod =
   typeof import("@/components/symbol/page/symbol-shortcuts-help");
 type SeoAboutDrawerMod =
@@ -28,7 +28,7 @@ let seoAboutDrawer: Promise<SeoAboutDrawerMod> | null = null;
 
 export function prefetchIndicatorLibraryPanel() {
   if (!libraryPanel) {
-    libraryPanel = import("@/components/charts/chart-indicator-library-panel");
+    libraryPanel = import("@/components/charts/indicators/chart-indicator-library-panel");
   }
   return libraryPanel;
 }
@@ -44,7 +44,7 @@ export function prefetchSymbolLayoutSettingsModal() {
 
 export function prefetchCandleChartDrawingTools() {
   if (!drawingTools) {
-    drawingTools = import("@/components/charts/candle-chart-drawing-tools");
+    drawingTools = import("@/components/charts/drawing/candle-chart-drawing-tools");
   }
   return drawingTools;
 }
@@ -52,11 +52,11 @@ export function prefetchCandleChartDrawingTools() {
 /** Style bar + annotate editor — first select / edit after draw. */
 export function prefetchChartDrawingChrome() {
   if (!drawingStyleBar) {
-    drawingStyleBar = import("@/components/charts/chart-drawing-style-bar");
+    drawingStyleBar = import("@/components/charts/drawing/chart-drawing-style-bar");
   }
   if (!annotateEditor) {
     annotateEditor = import(
-      "@/components/charts/chart-annotation-text-editor"
+      "@/components/charts/drawing/chart-annotation-text-editor"
     );
   }
   return Promise.all([drawingStyleBar, annotateEditor]);
@@ -64,7 +64,7 @@ export function prefetchChartDrawingChrome() {
 
 export function prefetchChartDrawingStyleBar() {
   if (!drawingStyleBar) {
-    drawingStyleBar = import("@/components/charts/chart-drawing-style-bar");
+    drawingStyleBar = import("@/components/charts/drawing/chart-drawing-style-bar");
   }
   return drawingStyleBar;
 }
@@ -72,7 +72,7 @@ export function prefetchChartDrawingStyleBar() {
 export function prefetchChartAnnotationTextEditor() {
   if (!annotateEditor) {
     annotateEditor = import(
-      "@/components/charts/chart-annotation-text-editor"
+      "@/components/charts/drawing/chart-annotation-text-editor"
     );
   }
   return annotateEditor;

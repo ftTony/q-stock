@@ -1,14 +1,14 @@
 import {
   INDICATOR_CATALOG,
   type IndicatorCatalogEntry,
-} from "@/components/charts/chart-indicator-catalog";
+} from "@/components/charts/indicators/chart-indicator-catalog";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
-import { listUserChartIndicators } from "@/components/charts/chart-user-indicator-store";
+import { listUserChartIndicators } from "@/components/charts/indicators/chart-user-indicator-store";
 import {
   isUserIndicatorFlagId,
   userIndicatorEngineName,
   userIndicatorFlagId,
-} from "@/components/charts/chart-user-indicator-types";
+} from "@/components/charts/indicators/chart-user-indicator-types";
 
 type ChartLike = {
   createIndicator: (
