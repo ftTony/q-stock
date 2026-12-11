@@ -5,14 +5,12 @@ import { AnalysisCompareBasket } from "@/components/analysis/analysis-compare-ba
 import { AnalysisComparePanel } from "@/components/analysis/analysis-compare-panel";
 import { AnalysisIndustryPicker } from "@/components/analysis/analysis-industry-picker";
 import { AnalysisRankTable } from "@/components/analysis/analysis-rank-table";
-import { AnalysisSearch } from "@/components/analysis/analysis-search";
 import { useAnalysisPage } from "@/components/analysis/use-analysis-page";
 import type {
   AnalysisEquityType,
   IndustryHeatCell,
 } from "@/components/analysis/types";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import type { SearchResult } from "@/lib/types";
 
 type Props = {
   initialIndustries: IndustryHeatCell[];
@@ -23,20 +21,6 @@ export function AnalysisPageClient({ initialIndustries }: Props) {
   const tMarket = useTranslations("market");
   const tCommon = useTranslations("common");
   const page = useAnalysisPage(initialIndustries);
-
-  function addFromSearch(
-    item:
-      | SearchResult
-      | { symbol: string; assetType: string; description?: string },
-  ) {
-    if (item.assetType !== page.assetType) return false;
-    if (!page.industrySymbols.has(item.symbol)) return false;
-    return page.addToBasket({
-      symbol: item.symbol,
-      assetType: page.assetType,
-      name: "description" in item ? item.description : undefined,
-    });
-  }
 
   if (page.workspace === "compare") {
     return (
@@ -63,28 +47,19 @@ export function AnalysisPageClient({ initialIndustries }: Props) {
             { value: "cn", label: tMarket("cn") },
           ]}
         />
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[280px] sm:max-w-md">
-          <AnalysisSearch
-            assetType={page.assetType}
-            recent={page.recent}
-            peerSymbols={page.industrySymbols}
-            onAddCompare={addFromSearch}
-            onRecentOpen={page.pushRecent}
-          />
-          {page.basket.length > 0 ? (
-            <button
-              type="button"
-              className="qt-btn qt-btn-ghost h-8 shrink-0 px-3 text-[13px] font-medium leading-none disabled:opacity-40"
-              disabled={page.basket.length < 2}
-              title={
-                page.basket.length < 2 ? t("basketHint") : t("openCompare")
-              }
-              onClick={() => page.setWorkspace("compare")}
-            >
-              {t("workspaceCompare")} {page.basket.length}
-            </button>
-          ) : null}
-        </div>
+        {page.basket.length > 0 ? (
+          <button
+            type="button"
+            className="qt-btn qt-btn-ghost h-8 shrink-0 self-end px-3 text-[13px] font-medium leading-none disabled:opacity-40 sm:self-auto"
+            disabled={page.basket.length < 2}
+            title={
+              page.basket.length < 2 ? t("basketHint") : t("openCompare")
+            }
+            onClick={() => page.setWorkspace("compare")}
+          >
+            {t("workspaceCompare")} {page.basket.length}
+          </button>
+        ) : null}
       </div>
 
       <div className="qt-panel flex min-h-0 flex-1 flex-col overflow-hidden">

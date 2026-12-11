@@ -226,54 +226,56 @@ export default function MarketsDashboard({
   const sectionTitle = tab === "crypto" ? t("popular") : t("rankBoards");
 
   return (
-    <div className="min-w-0 w-full space-y-2.5 animate-[qtFade_0.45s_ease] lg:space-y-5">
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2.5 animate-[qtFade_0.45s_ease] lg:gap-4">
       <TopToast
         key={toastKey}
         message={toastMsg}
         tone={toastTone}
         onDismiss={() => setToastMsg(null)}
       />
-      <MarketsHeaderToolbar tab={tab} onTabChange={setTab} />
+      <div className="shrink-0 space-y-2.5 lg:space-y-3">
+        <MarketsHeaderToolbar tab={tab} onTabChange={setTab} />
 
-      <MarketsKpiStrip
-        items={[
-          {
-            key: "tickers",
-            label: t("kpiTickers"),
-            value: String(kpiQuotes.length || 0),
-          },
-          {
-            key: "avg",
-            label: t("kpiAvgChange"),
-            value: `${avgChange >= 0 ? "+" : ""}${avgChange.toFixed(2)}%`,
-            valueClass:
-              avgChange >= 0 ? "text-[var(--up)]" : "text-[var(--down)]",
-          },
-          {
-            key: "top",
-            label: t("kpiTop"),
-            value: topPerformer
-              ? `${topPerformer.symbol} ${topPerformer.percentChange >= 0 ? "+" : ""}${topPerformer.percentChange.toFixed(1)}%`
-              : "-",
-            valueClass: "text-[var(--brand-text)]",
-          },
-          {
-            key: "alerts",
-            label: t("kpiAlerts"),
-            value: String(alertCount),
-            hint: t("kpiAlertsValue"),
-            hintDot: alertCount > 0,
-          },
-        ]}
-      />
+        <MarketsKpiStrip
+          items={[
+            {
+              key: "tickers",
+              label: t("kpiTickers"),
+              value: String(kpiQuotes.length || 0),
+            },
+            {
+              key: "avg",
+              label: t("kpiAvgChange"),
+              value: `${avgChange >= 0 ? "+" : ""}${avgChange.toFixed(2)}%`,
+              valueClass:
+                avgChange >= 0 ? "text-[var(--up)]" : "text-[var(--down)]",
+            },
+            {
+              key: "top",
+              label: t("kpiTop"),
+              value: topPerformer
+                ? `${topPerformer.symbol} ${topPerformer.percentChange >= 0 ? "+" : ""}${topPerformer.percentChange.toFixed(1)}%`
+                : "-",
+              valueClass: "text-[var(--brand-text)]",
+            },
+            {
+              key: "alerts",
+              label: t("kpiAlerts"),
+              value: String(alertCount),
+              hint: t("kpiAlertsValue"),
+              hintDot: alertCount > 0,
+            },
+          ]}
+        />
+      </div>
 
       {tab !== "crypto" && heavyReady ? (
         <IndustryHeatmap assetType={tab} />
       ) : tab !== "crypto" ? (
-        <div className="mx-3 h-[360px] animate-pulse bg-[var(--panel)] lg:mx-0 lg:h-[440px]" />
+        <div className="mx-3 min-h-[max(280px,calc(100dvh-13.5rem))] flex-1 animate-pulse bg-[var(--panel)] lg:mx-0 lg:min-h-[max(360px,calc(100dvh-15rem))]" />
       ) : null}
 
-      <section className="min-w-0 space-y-3">
+      <section className="min-w-0 shrink-0 space-y-3">
         <div className="flex items-end justify-between gap-3 px-3 lg:px-0">
           <h2 className="text-base font-semibold tracking-tight sm:text-lg">
             {sectionTitle}

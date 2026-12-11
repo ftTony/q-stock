@@ -20,13 +20,19 @@ export async function GET(req: Request) {
       const board = parseBoard(searchParams.get("board"));
       const limit = Math.min(
         50,
-        Math.max(5, Number(searchParams.get("limit") || 15) || 15),
+        Math.max(5, Number(searchParams.get("limit") || 7) || 7),
+      );
+      const hotRaw = Number(searchParams.get("hotLimit"));
+      const hotLimit = Math.min(
+        50,
+        Math.max(limit, Number.isFinite(hotRaw) && hotRaw > 0 ? hotRaw : limit),
       );
 
       // Boards come from one provider call; a single board is then sliced out.
       const { boards, source, degraded } = await resolveRankBoards(
         assetType,
         limit,
+        hotLimit,
       );
 
       if (board === "all") {

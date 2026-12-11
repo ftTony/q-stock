@@ -13,7 +13,6 @@ import {
   type AnalysisBasketItem,
   type AnalysisCalcEnrich,
   type AnalysisEquityType,
-  type AnalysisRecentItem,
   type AnalysisTableRow,
   type IndustryHeatCell,
 } from "@/components/analysis/types";
@@ -42,7 +41,6 @@ export function useAnalysisPage(initialIndustries: IndustryHeatCell[]) {
   const workspace = useAnalysisPageStore((s) => s.workspace);
   const industryId = useAnalysisPageStore((s) => s.industryId);
   const basket = useAnalysisPageStore((s) => s.basket);
-  const recent = useAnalysisPageStore((s) => s.recent);
   const setAssetType = useAnalysisPageStore((s) => s.setAssetType);
   const setWorkspace = useAnalysisPageStore((s) => s.setWorkspace);
   const setIndustryId = useAnalysisPageStore((s) => s.setIndustryId);
@@ -379,7 +377,6 @@ export function useAnalysisPage(initialIndustries: IndustryHeatCell[]) {
     basket,
     basketKeys,
     industrySymbols,
-    recent,
     watched,
     loadIndustries,
     toggleBasket,
@@ -387,6 +384,5 @@ export function useAnalysisPage(initialIndustries: IndustryHeatCell[]) {
     clearBasket,
     addToBasket,
     toggleWatch,
-    pushRecent: (item: AnalysisRecentItem) => pushRecent(item),
   };
 }

@@ -28,18 +28,11 @@ export function ReviewFillsList({ fills, filter, loading }: Props) {
   }
 
   if (filtered.length === 0) {
+    // Empty-period CTA lives in ReviewEmptyNext; filter-empty is quieter.
     return (
-      <div className="space-y-2 py-4 text-sm text-[var(--muted)]">
-        <p>{t("fillsEmpty")}</p>
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
-          <Link href="/portfolio" className="aw-text-link text-sm">
-            {t("ctaPortfolio")}
-          </Link>
-          <Link href="/markets" className="aw-text-link text-sm">
-            {t("ctaMarkets")}
-          </Link>
-        </div>
-      </div>
+      <p className="py-3 text-sm text-[var(--muted)]">
+        {fills.length === 0 ? t("fillsEmpty") : t("fillsFilterEmpty")}
+      </p>
     );
   }
 

@@ -9,10 +9,17 @@ import type { IndustryHeatCell } from "@/lib/market/providers/longbridge-industr
 import { squarify, type TreemapRect } from "@/lib/market/treemap";
 import type { AssetType } from "@/lib/types";
 
-function tileColor(pct: number): string {
-  if (pct > 0.02) return "var(--up)";
-  if (pct < -0.02) return "var(--down)";
-  return "color-mix(in srgb, var(--muted) 45%, var(--panel))";
+function tileTone(pct: number): "up" | "down" | "flat" {
+  if (pct > 0.02) return "up";
+  if (pct < -0.02) return "down";
+  return "flat";
+}
+
+function tileColor(tone: "up" | "down" | "flat"): string {
+  if (tone === "up") return "var(--up)";
+  if (tone === "down") return "var(--down)";
+  // Flat tiles need visible contrast on light parchment (not near-white).
+  return "color-mix(in srgb, var(--muted) 22%, var(--surface-2))";
 }
 
 function useContainerSize(remeasureKey?: string | number | boolean) {
@@ -192,9 +199,9 @@ export function IndustryHeatmap({
   const overallUp = overall >= 0;
 
   return (
-    <section className="min-w-0 w-full space-y-2 lg:space-y-3">
-      <div className="qt-panel mx-3 min-w-0 overflow-hidden lg:mx-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2.5 sm:px-4">
+    <section className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
+      <div className="qt-panel mx-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:mx-0">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-baseline gap-2">
             <h2 className="text-base font-semibold tracking-tight sm:text-lg">
               {t("industryAllSectors")}
@@ -223,7 +230,7 @@ export function IndustryHeatmap({
 
         <div
           ref={ref}
-          className="relative h-[360px] w-full min-w-0 overflow-hidden bg-[var(--panel)] sm:h-[400px] lg:h-[440px] xl:h-[520px]"
+          className="relative min-h-[max(280px,calc(100dvh-13.5rem))] w-full min-w-0 flex-1 overflow-hidden bg-[var(--panel)] sm:min-h-[max(320px,calc(100dvh-14.5rem))] lg:min-h-[max(360px,calc(100dvh-15rem))]"
           onMouseLeave={scheduleHide}
         >
           {loading && <IndustryHeatmapSkeleton label={tCommon("loading")} />}
@@ -235,19 +242,24 @@ export function IndustryHeatmap({
           {!loading &&
             rects.map((r) => {
               const cell = r.data as IndustryHeatCell;
+              const tone = tileTone(cell.percentChange);
               const up = cell.percentChange >= 0;
-              const showLabel = r.w >= 52 && r.h >= 36;
-              const showPct = r.w >= 40 && r.h >= 28;
+              const showLabel = r.w >= 48 && r.h >= 32;
+              const showPct = r.w >= 36 && r.h >= 26;
+              const textClass =
+                tone === "flat"
+                  ? "text-[var(--foreground)]"
+                  : "text-white";
               return (
                 <div
                   key={r.id}
-                  className="absolute flex cursor-default flex-col items-center justify-center overflow-hidden px-1 text-center text-white"
+                  className={`absolute flex cursor-default flex-col items-center justify-center overflow-hidden px-1 text-center ${textClass}`}
                   style={{
                     left: r.x,
                     top: r.y,
                     width: r.w,
                     height: r.h,
-                    backgroundColor: tileColor(cell.percentChange),
+                    backgroundColor: tileColor(tone),
                   }}
                   onMouseEnter={(e) => {
                     clearHideTimer();
@@ -265,7 +277,15 @@ export function IndustryHeatmap({
                     </div>
                   )}
                   {showPct && (
-                    <div className="mt-0.5 text-[11px] font-semibold tabular-nums sm:text-sm">
+                    <div
+                      className={`mt-0.5 text-[11px] font-semibold tabular-nums sm:text-sm ${
+                        tone === "flat"
+                          ? up
+                            ? "text-[var(--up)]"
+                            : "text-[var(--down)]"
+                          : ""
+                      }`}
+                    >
                       {up ? "+" : ""}
                       {cell.percentChange.toFixed(2)}%
                     </div>

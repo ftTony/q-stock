@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { ChangePct, PriceText } from "@/components/market/price";
+import { ChangeAbs, ChangePct, PriceText } from "@/components/market/price";
 import { IconHeart } from "@/components/ui/icon-heart";
 import { displayName } from "@/lib/market-names";
 import type { AssetType } from "@/lib/types";
@@ -25,6 +25,7 @@ export function RankBoardPanel({
   framed = true,
   /** Desk embed: denser type, no uppercase, no watch/alert column. */
   variant = "default",
+  className,
 }: {
   title: string;
   items: RankQuote[];
@@ -35,20 +36,22 @@ export function RankBoardPanel({
   /** When false, parent provides the panel chrome (e.g. 3-up strip). */
   framed?: boolean;
   variant?: "default" | "desk";
+  className?: string;
 }) {
   const desk = variant === "desk";
-  const colSpan = desk ? 3 : 4;
+  const colSpan = desk ? 4 : 5;
   const cellY = desk ? "py-1.5" : "py-2.5";
+  const thY = desk ? "py-1.5" : "py-2";
   const body = (
     <>
       {title ? (
         <div
-          className={`border-b border-[var(--border)] px-3 ${
+          className={`flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 ${
             desk ? "py-1.5" : "py-2.5"
           }`}
         >
           <h3
-            className={`font-semibold text-[var(--foreground)] ${
+            className={`min-w-0 font-semibold text-[var(--foreground)] ${
               desk ? "text-[11px]" : "text-[13px]"
             }`}
           >
@@ -58,7 +61,7 @@ export function RankBoardPanel({
       ) : null}
       <div className="overflow-x-auto qt-scroll">
         <table
-          className={`w-full min-w-[240px] ${desk ? "text-[12px]" : "text-sm"}`}
+          className={`w-full min-w-[280px] ${desk ? "text-[12px]" : "text-sm"}`}
         >
           <thead>
             <tr
@@ -66,21 +69,18 @@ export function RankBoardPanel({
                 desk ? "" : "tracking-wider uppercase"
               }`}
             >
-              <th className={`px-3 ${desk ? "py-1.5" : "py-2"} font-medium`}>
-                {t("symbol")}
-              </th>
-              <th
-                className={`px-2 ${desk ? "py-1.5" : "py-2"} text-right font-medium`}
-              >
+              <th className={`px-3 ${thY} font-medium`}>{t("symbol")}</th>
+              <th className={`px-2 ${thY} text-right font-medium`}>
                 {t("price")}
               </th>
-              <th
-                className={`px-2 ${desk ? "py-1.5" : "py-2"} text-right font-medium`}
-              >
+              <th className={`px-2 ${thY} text-right font-medium`}>
+                {t("changeAmt")}
+              </th>
+              <th className={`px-2 ${thY} text-right font-medium`}>
                 {t("change")}
               </th>
               {!desk ? (
-                <th className="px-3 py-2 text-right font-medium">
+                <th className={`px-3 ${thY} text-right font-medium`}>
                   {t("actions")}
                 </th>
               ) : null}
@@ -102,6 +102,9 @@ export function RankBoardPanel({
                   </td>
                   <td className={`px-2 ${cellY} text-right`}>
                     <span className="inline-block h-3.5 w-12 animate-pulse bg-[var(--surface-2)]" />
+                  </td>
+                  <td className={`px-2 ${cellY} text-right`}>
+                    <span className="inline-block h-3.5 w-10 animate-pulse bg-[var(--surface-2)]" />
                   </td>
                   <td className={`px-2 ${cellY} text-right`}>
                     <span className="inline-block h-3.5 w-10 animate-pulse bg-[var(--surface-2)]" />
@@ -166,6 +169,18 @@ export function RankBoardPanel({
                       href={`/symbol/${item.assetType}/${item.symbol}`}
                       className="no-underline"
                     >
+                      <ChangeAbs value={item.change} />
+                    </Link>
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-2 ${cellY} text-right tabular-nums ${
+                      desk ? "text-[12px]" : "text-[13px]"
+                    }`}
+                  >
+                    <Link
+                      href={`/symbol/${item.assetType}/${item.symbol}`}
+                      className="no-underline"
+                    >
                       <ChangePct value={item.percentChange} />
                     </Link>
                   </td>
@@ -181,9 +196,11 @@ export function RankBoardPanel({
                           }`}
                           title={isWatched ? t("remove") : t("addWatch")}
                           aria-label={isWatched ? t("remove") : t("addWatch")}
-                          onClick={() =>
-                            void onToggleWatch(item.symbol, item.assetType)
-                          }
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            void onToggleWatch(item.symbol, item.assetType);
+                          }}
                         >
                           <IconHeart
                             filled={isWatched}
@@ -218,6 +235,10 @@ export function RankBoardPanel({
     </>
   );
 
-  if (!framed) return <div className="min-w-0">{body}</div>;
-  return <div className="qt-panel overflow-hidden">{body}</div>;
+  if (!framed) {
+    return <div className={`min-w-0 ${className ?? ""}`}>{body}</div>;
+  }
+  return (
+    <div className={`qt-panel overflow-hidden ${className ?? ""}`}>{body}</div>
+  );
 }

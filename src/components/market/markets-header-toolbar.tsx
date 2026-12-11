@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/routing";
+import { useRouter } from "@/i18n/routing";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import type { AssetType } from "@/lib/types";
 
@@ -14,7 +14,6 @@ type Props = {
 
 export function MarketsHeaderToolbar({ tab, onTabChange }: Props) {
   const t = useTranslations("market");
-  const tNav = useTranslations("nav");
   const router = useRouter();
 
   const title =
@@ -33,9 +32,6 @@ export function MarketsHeaderToolbar({ tab, onTabChange }: Props) {
         : tab === "cn"
           ? t("descCn")
           : t("descStock");
-
-  const headerBtn =
-    "qt-btn inline-flex h-8 items-center justify-center px-3 text-[13px] font-medium leading-none";
 
   return (
     <section className="flex min-w-0 flex-col gap-2 px-3 pt-2 sm:flex-row sm:items-center sm:justify-between lg:gap-3 lg:px-0 lg:pt-0">
@@ -68,10 +64,6 @@ export function MarketsHeaderToolbar({ tab, onTabChange }: Props) {
             { value: "crypto", label: t("crypto") },
           ]}
         />
-
-        <Link href="/watchlist" className={`${headerBtn} qt-btn-ghost`}>
-          {tNav("watchlist")}
-        </Link>
       </div>
     </section>
   );

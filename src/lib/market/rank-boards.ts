@@ -27,7 +27,9 @@ export type RankBoardsResult = {
 };
 
 /** Broker rank APIs can hang; fail fast so popular quotes can serve. */
-const RANK_PROVIDER_TIMEOUT_MS = 4_000;
+const LONGBRIDGE_RANK_TIMEOUT_MS = 2_000;
+/** Official Futu rank endpoints are light; keep a short bound. */
+const FUTU_RANK_TIMEOUT_MS = 4_000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -45,8 +47,12 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
-function sortBoards(quotes: Quote[], limit: number): RankBoards {
-  const hot = quotes.slice(0, limit);
+function sortBoards(
+  quotes: Quote[],
+  limit: number,
+  hotLimit = limit,
+): RankBoards {
+  const hot = quotes.slice(0, hotLimit);
   const gainers = [...quotes]
     .sort((a, b) => b.percentChange - a.percentChange)
     .slice(0, limit);
@@ -68,7 +74,9 @@ function emptyBoards(): RankBoards {
  */
 export async function resolveRankBoards(
   assetType: "stock" | "hk" | "cn" | "crypto",
-  limit = 15,
+  limit = 7,
+  /** 热度榜条数；默认与涨跌榜相同。行情首页可单独加长热度。 */
+  hotLimit = limit,
 ): Promise<RankBoardsResult> {
   if (assetType === "crypto") {
     const quotes = await getQuotes(
@@ -86,8 +94,8 @@ export async function resolveRankBoards(
   if (isLongbridgeRankConfigured()) {
     try {
       let boards = await withTimeout(
-        getLongbridgeRankBoards(assetType, limit),
-        RANK_PROVIDER_TIMEOUT_MS,
+        getLongbridgeRankBoards(assetType, limit, hotLimit),
+        LONGBRIDGE_RANK_TIMEOUT_MS,
         "longbridge ranks",
       );
       if (assetType === "stock") {
@@ -102,11 +110,12 @@ export async function resolveRankBoards(
     }
   }
 
-  if (assetType !== "cn" && isFutuConfigured()) {
+  // Official Futu rank APIs cover US / HK / CN (SH+SZ / hot-list CN).
+  if (isFutuConfigured()) {
     try {
       const boards = await withTimeout(
-        getFutuRankBoards(assetType, limit),
-        RANK_PROVIDER_TIMEOUT_MS,
+        getFutuRankBoards(assetType, limit, hotLimit),
+        FUTU_RANK_TIMEOUT_MS,
         "futu ranks",
       );
       return { boards, source: "futu" };
@@ -136,7 +145,11 @@ export async function resolveRankBoards(
     });
     quotes = enriched.hot;
   }
-  return { boards: sortBoards(quotes, limit), source: "popular-fallback", degraded: true };
+  return {
+    boards: sortBoards(quotes, limit, hotLimit),
+    source: "popular-fallback",
+    degraded: true,
+  };
 }
 
 export { emptyBoards };

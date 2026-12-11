@@ -14,6 +14,8 @@ import { useSettingsModalOptional } from "@/components/settings/settings-modal-c
 import { useSession } from "next-auth/react";
 import { FxConvertPanel } from "@/components/trading/fx-convert-panel";
 import { EquityCalendar } from "@/components/portfolio/equity-calendar";
+import { PortfolioPendingOrders } from "@/components/portfolio/portfolio-pending-orders";
+import { PortfolioRecentFills } from "@/components/portfolio/portfolio-recent-fills";
 import type { PaperCurrency } from "@/lib/trading/currencies";
 
 const PortfolioPositionsCharts = dynamic(
@@ -34,6 +36,13 @@ type Props = {
   resetting: boolean;
   onReset: () => void;
   onCancelOrder: (id: string) => void;
+  onModifyOrder: (patch: {
+    id: string;
+    qty: number;
+    limitPrice?: number | null;
+    stopPrice?: number | null;
+  }) => Promise<void>;
+  ordersBusy?: boolean;
   onFxDone?: () => void;
   accountType?: "cash" | "margin";
   wallets?: Array<{ currency: PaperCurrency; balance: number }>;
@@ -57,13 +66,6 @@ type Props = {
     avgCost: string;
     price: string;
     pnl: string;
-    pendingOrders: string;
-    emptyOrders: string;
-    recentFills: string;
-    emptyFills: string;
-    cancel: string;
-    side: (key: "buy" | "sell") => string;
-    type: (key: "market" | "limit" | "stop") => string;
   };
 };
 
@@ -78,6 +80,8 @@ export function PortfolioPaperSection({
   resetting,
   onReset,
   onCancelOrder,
+  onModifyOrder,
+  ordersBusy = false,
   onFxDone,
   accountType = "cash",
   wallets = [],
@@ -177,26 +181,39 @@ export function PortfolioPaperSection({
             />
           ) : null}
 
-          <div>
-            <h3 className="mb-2 text-sm font-semibold tracking-tight">
+          <div className="border-t border-[var(--border)] pt-3">
+            <h3 className="text-sm font-semibold tracking-tight">
               {labels.positions}
             </h3>
             {positions.length === 0 ? (
-              <div className="space-y-2">
-                <p className="text-sm text-[var(--muted)]">
+              <div className="mt-2 flex flex-col items-center justify-center border border-[var(--border)] bg-[var(--surface-2)]/50 px-3 py-5 text-center">
+                <p className="text-[13px] font-medium text-[var(--foreground)]">
                   {labels.emptyPositions}
                 </p>
                 {labels.emptyPositionsCta ? (
                   <Link
                     href="/markets"
-                    className="inline-flex text-[12px] text-[var(--brand-text)] underline-offset-2 hover:underline"
+                    className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium no-underline hover:underline"
+                    style={{ color: "var(--brand-text)" }}
                   >
                     {labels.emptyPositionsCta}
+                    <svg
+                      className="h-3.5 w-3.5 shrink-0"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M4.5 2.5L8 6l-3.5 3.5" />
+                    </svg>
                   </Link>
                 ) : null}
               </div>
             ) : (
-              <div className="overflow-x-auto qt-scroll">
+              <div className="mt-2 overflow-x-auto qt-scroll">
                 <table className="min-w-[560px] w-full text-sm">
                   <thead>
                     <tr className="border-b border-[var(--border)] text-left text-[11px] text-[var(--muted)]">
@@ -273,85 +290,15 @@ export function PortfolioPaperSection({
 
           <div className="grid gap-0 border-t border-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-[var(--border)]">
             <div className="pt-4 sm:pr-4">
-              <h3 className="mb-2 text-sm font-semibold tracking-tight">
-                {labels.pendingOrders}
-              </h3>
-              {pendingOrders.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">
-                  {labels.emptyOrders}
-                </p>
-              ) : (
-                <ul className="space-y-2 text-sm">
-                  {pendingOrders.map((o) => (
-                    <li
-                      key={o.id}
-                      className="flex items-center justify-between gap-2 border-b border-[var(--border)]/70 pb-2"
-                    >
-                      <div className="min-w-0">
-                        <Link
-                          href={`/symbol/${o.assetType}/${o.symbol}`}
-                          className="font-medium hover:text-[var(--brand-text)]"
-                        >
-                          {o.symbol}
-                        </Link>
-                        <span className="text-[var(--muted)]">
-                          {" "}
-                          · {labels.side(o.side)} · {labels.type(o.type)} ·{" "}
-                          {o.qty}
-                          {o.limitPrice != null &&
-                            ` @ $${fmtMoney(o.limitPrice, locale)}`}
-                          {o.stopPrice != null &&
-                            ` stop $${fmtMoney(o.stopPrice, locale)}`}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void onCancelOrder(o.id)}
-                        className="shrink-0 text-xs text-[var(--brand-text)] hover:underline"
-                      >
-                        {labels.cancel}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <PortfolioPendingOrders
+                orders={pendingOrders}
+                busy={ordersBusy}
+                onCancel={onCancelOrder}
+                onModify={onModifyOrder}
+              />
             </div>
             <div className="border-t border-[var(--border)] pt-4 sm:border-t-0 sm:pl-4">
-              <h3 className="mb-2 text-sm font-semibold tracking-tight">
-                {labels.recentFills}
-              </h3>
-              {fills.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">
-                  {labels.emptyFills}
-                </p>
-              ) : (
-                <ul className="space-y-2 text-sm">
-                  {fills.map((o) => (
-                    <li
-                      key={o.id}
-                      className="flex justify-between gap-2 border-b border-[var(--border)]/70 pb-2"
-                    >
-                      <span className="min-w-0">
-                        <Link
-                          href={`/symbol/${o.assetType}/${o.symbol}`}
-                          className="font-medium hover:text-[var(--brand-text)]"
-                        >
-                          {o.symbol}
-                        </Link>
-                        <span className="text-[var(--muted)]">
-                          {" "}
-                          · {labels.side(o.side)} · {o.qty}
-                        </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-[var(--muted)]">
-                        {o.filledPrice != null
-                          ? `$${fmtMoney(o.filledPrice, locale)}`
-                          : "-"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <PortfolioRecentFills fills={fills} />
             </div>
           </div>
         </div>

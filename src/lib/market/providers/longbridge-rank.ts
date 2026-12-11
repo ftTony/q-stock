@@ -200,6 +200,7 @@ export async function getLongbridgeRankList(
 export async function getLongbridgeRankBoards(
   assetType: AssetType,
   limit = 30,
+  hotLimit = limit,
 ): Promise<Record<RankBoard, RankQuote[]>> {
   if (!hasLongbridgeCreds()) {
     throw new Error("Longbridge not configured");
@@ -210,7 +211,7 @@ export async function getLongbridgeRankBoards(
   }
   const heat = await getHeatQuotes(assetType, market);
   return {
-    hot: sliceBoard(heat, "hot", limit),
+    hot: sliceBoard(heat, "hot", hotLimit),
     gainers: sliceBoard(heat, "gainers", limit),
     losers: sliceBoard(heat, "losers", limit),
   };

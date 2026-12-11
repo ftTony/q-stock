@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { AiLoginGate } from "@/components/ai/ai-login-gate";
@@ -9,6 +9,7 @@ import { AiQuotaExhaustedHint } from "@/components/ai/ai-quota-exhausted";
 import { useAiAccess } from "@/components/ai/use-ai-access";
 import { ReviewAiBody } from "@/components/review/review-ai-body";
 import { ReviewCandidateRules } from "@/components/review/review-candidate-rules";
+import { ReviewEmptyNext } from "@/components/review/review-empty-next";
 import {
   ReviewFillsList,
   type FillFilter,
@@ -45,9 +46,21 @@ export function ReviewDesk() {
   const notes = notesQuery.data?.notes ?? [];
   const process = processQuery.data;
   const busy = runReviewMut.isPending;
+  const fills = process?.fills ?? [];
+  const fillCount = process?.summary.fillCount ?? 0;
+  const processLoading = processQuery.isLoading && !process;
+  const hasFills = fillCount > 0;
+
+  const deviationLine = useMemo(() => {
+    if (!hasFills) return null;
+    const flagged = fills.filter((f) => f.flags.length > 0).length;
+    const untagged = process?.summary.untaggedCount ?? 0;
+    if (flagged === 0 && untagged === 0) return null;
+    return t("deviationLine", { flagged, untagged });
+  }, [fills, hasFills, process?.summary.untaggedCount, t]);
 
   async function runReview() {
-    if (!access.loggedIn) return;
+    if (!access.loggedIn || !hasFills) return;
     if (!(await access.ensureQuota())) return;
     setError(null);
     setSelectedId(null);
@@ -61,7 +74,10 @@ export function ReviewDesk() {
       if (data.noteId) setSelectedId(data.noteId);
       void access.refreshQuota();
     } catch (err) {
-      if (err instanceof ReviewHttpError && access.handleAiHttpError(err.status)) {
+      if (
+        err instanceof ReviewHttpError &&
+        access.handleAiHttpError(err.status)
+      ) {
         return;
       }
       setError(err instanceof Error ? err.message : t("error"));
@@ -70,7 +86,7 @@ export function ReviewDesk() {
 
   const selected =
     selectedId != null
-      ? notes.find((n) => n.id === selectedId) ?? null
+      ? (notes.find((n) => n.id === selectedId) ?? null)
       : null;
 
   const display: ReviewContent | null = selected
@@ -79,8 +95,7 @@ export function ReviewDesk() {
       ? latest
       : null;
 
-  const displayNoteId =
-    selected?.id ?? latest?.noteId ?? selectedId ?? null;
+  const displayNoteId = selected?.id ?? latest?.noteId ?? selectedId ?? null;
 
   const sectionLabels = {
     summary: t("summary"),
@@ -119,81 +134,115 @@ export function ReviewDesk() {
               <h2 className="text-lg font-semibold">{t("processTitle")}</h2>
               <p className="text-sm text-[var(--muted)]">{t("processHint")}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <QtSelect
-                value={period}
-                onChange={(v) => setPeriod(v as "day" | "week")}
-                className="w-32"
-                triggerClassName="h-9 px-2.5 text-sm"
-                options={[
-                  { value: "day", label: t("periodDay") },
-                  { value: "week", label: t("periodWeek") },
-                ]}
-              />
-            </div>
-          </div>
-
-          <div
-            role="tablist"
-            className="aw-chip-tabs aw-chip-tabs--flush"
-          >
-            {(
-              [
-                ["all", t("filterAll")],
-                ["tagged", t("filterTagged")],
-                ["flags", t("filterFlags")],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={filter === value}
-                data-active={filter === value}
-                onClick={() => setFilter(value)}
-                className="aw-chip"
-              >
-                {label}
-              </button>
-            ))}
+            <QtSelect
+              value={period}
+              onChange={(v) => setPeriod(v as "day" | "week")}
+              className="w-32"
+              triggerClassName="h-9 px-2.5 text-sm"
+              options={[
+                { value: "day", label: t("periodDay") },
+                { value: "week", label: t("periodWeek") },
+              ]}
+            />
           </div>
 
           <ReviewProcessSummary
             summary={process?.summary}
-            loading={processQuery.isLoading}
+            loading={processLoading}
           />
 
-          {untaggedHint ? (
-            <p className="text-xs text-[var(--muted)]">{t("untaggedHint")}</p>
-          ) : null}
+          {!processLoading && !hasFills ? (
+            <ReviewEmptyNext />
+          ) : (
+            <>
+              {hasFills ? (
+                <div
+                  role="tablist"
+                  className="aw-chip-tabs aw-chip-tabs--flush"
+                >
+                  {(
+                    [
+                      ["all", t("filterAll")],
+                      ["tagged", t("filterTagged")],
+                      ["flags", t("filterFlags")],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={filter === value}
+                      data-active={filter === value}
+                      onClick={() => setFilter(value)}
+                      className="aw-chip"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
 
-          <ReviewFillsList
-            fills={process?.fills ?? []}
-            filter={filter}
-            loading={processQuery.isLoading}
-          />
+              {deviationLine ? (
+                <p className="text-[12px] leading-snug text-[var(--muted)]">
+                  {deviationLine}
+                  {filter !== "flags" &&
+                  fills.some((f) => f.flags.length > 0) ? (
+                    <>
+                      {" · "}
+                      <button
+                        type="button"
+                        className="text-[var(--brand-text)] hover:underline"
+                        onClick={() => setFilter("flags")}
+                      >
+                        {t("filterFlags")}
+                      </button>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
 
-          <ReviewCandidateRules fills={process?.fills ?? []} />
+              {untaggedHint ? (
+                <p className="text-xs text-[var(--muted)]">
+                  {t("untaggedHint")}
+                </p>
+              ) : null}
 
-          <p className="text-[11px] leading-snug text-[var(--muted)]">
-            {t("footnote")}
-          </p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1">
-            <Link href="/strategies" className="aw-text-link text-sm">
-              {t("ctaStrategies")}
-            </Link>
-            <Link href="/portfolio" className="aw-text-link text-sm">
-              {t("ctaPortfolio")}
-            </Link>
-          </div>
+              <div>
+                <h3 className="mb-1 text-[13px] font-semibold tracking-tight">
+                  {t("fillsTitle")}
+                </h3>
+                <ReviewFillsList
+                  fills={fills}
+                  filter={filter}
+                  loading={processLoading}
+                />
+              </div>
+
+              <ReviewCandidateRules fills={fills} />
+
+              <p className="text-[11px] leading-snug text-[var(--muted)]">
+                {t("footnote")}
+              </p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                <Link href="/strategies" className="aw-text-link text-sm">
+                  {t("ctaStrategies")}
+                </Link>
+                <Link href="/portfolio" className="aw-text-link text-sm">
+                  {t("ctaPortfolio")}
+                </Link>
+              </div>
+            </>
+          )}
         </section>
 
         <section className="qt-panel space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">{t("generateTitle")}</h2>
-              <p className="text-sm text-[var(--muted)]">{t("generateHint")}</p>
-              {access.quota && access.quota.remaining > 0 ? (
+              <p className="text-sm text-[var(--muted)]">
+                {hasFills ? t("generateHint") : t("emptyAiLocked")}
+              </p>
+              {hasFills && access.quota && access.quota.remaining > 0 ? (
                 <AiQuotaBadge className="mt-1" />
               ) : null}
             </div>
@@ -203,31 +252,40 @@ export function ReviewDesk() {
               showElapsed={(s) => tAi("elapsed", { seconds: s })}
               onClick={() => void runReview()}
               className="qt-btn-primary h-9 px-3"
-              disabled={Boolean(access.quota && access.quota.remaining <= 0)}
+              disabled={
+                !hasFills ||
+                Boolean(access.quota && access.quota.remaining <= 0)
+              }
             >
               {t("run")}
             </SubmitButton>
           </div>
 
-          {access.quota && access.quota.remaining <= 0 ? (
-            <AiQuotaExhaustedHint />
-          ) : null}
-
-          {error && <p className="text-sm text-[var(--down)]">{error}</p>}
-
-          {display ? (
-            <>
-              <ReviewAiBody
-                content={display}
-                noteId={displayNoteId}
-                labels={sectionLabels}
-              />
-              <p className="text-[11px] text-[var(--muted)]">
-                {latest?.disclaimer || tAi("disclaimer")}
-              </p>
-            </>
+          {!hasFills ? (
+            <p className="text-sm text-[var(--muted)]">{t("emptyAiHint")}</p>
           ) : (
-            <p className="text-sm text-[var(--muted)]">{t("emptyLatest")}</p>
+            <>
+              {access.quota && access.quota.remaining <= 0 ? (
+                <AiQuotaExhaustedHint />
+              ) : null}
+
+              {error && <p className="text-sm text-[var(--down)]">{error}</p>}
+
+              {display ? (
+                <>
+                  <ReviewAiBody
+                    content={display}
+                    noteId={displayNoteId}
+                    labels={sectionLabels}
+                  />
+                  <p className="text-[11px] text-[var(--muted)]">
+                    {latest?.disclaimer || tAi("disclaimer")}
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-[var(--muted)]">{t("emptyLatest")}</p>
+              )}
+            </>
           )}
         </section>
       </div>
