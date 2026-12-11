@@ -26,10 +26,10 @@ export default function ReviewPage() {
   }
 
   return (
-    <div className="space-y-5 animate-[qtFade_0.45s_ease]">
-      <div className="px-3 pt-3 lg:px-0 lg:pt-0">
+    <div className="space-y-2 animate-[qtFade_0.45s_ease]">
+      <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="mt-1.5 text-sm text-[var(--muted)]">{t("subtitle")}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{t("subtitle")}</p>
       </div>
       <ReviewDesk />
     </div>

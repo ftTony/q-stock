@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OhlcvBar } from "@/lib/types";
 import {
-  SEARCH_PREVIEW_LOOKBACK_SEC,
   SEARCH_PREVIEW_MAX_BARS,
   closesFromBars,
   loadSearchPreviewCloses,
@@ -53,8 +52,12 @@ describe("loadSearchPreviewCloses", () => {
     expect(fetchBars).not.toHaveBeenCalled();
   });
 
-  it("fetches 5m on cold miss", async () => {
-    const fetchBars = vi.fn(async () => [bar(7), bar(8)]);
+  it("races 5m and daily on cold miss", async () => {
+    const fetchBars = vi.fn(async (url: string) => {
+      if (url.includes("resolution=D")) return [bar(7), bar(8)];
+      await new Promise((r) => setTimeout(r, 30));
+      return [bar(1), bar(2)];
+    });
     const write = vi.fn(async () => undefined);
     const result = await loadSearchPreviewCloses(
       { assetType: "stock", symbol: "NVDA" },
@@ -62,28 +65,26 @@ describe("loadSearchPreviewCloses", () => {
     );
     expect(result).toEqual({ closes: [7, 8], fromNetwork: true });
     expect(fetchBars).toHaveBeenCalledWith(
-      expect.stringContaining("resolution=5"),
+      expect.stringContaining("resolution=D"),
       undefined,
     );
     expect(fetchBars).toHaveBeenCalledWith(
-      expect.stringContaining(
-        `from=${1_700_000_000 - SEARCH_PREVIEW_LOOKBACK_SEC}`,
-      ),
+      expect.stringContaining("resolution=5"),
       undefined,
     );
   });
 
-  it("falls back to daily when 5m times out", async () => {
+  it("paints daily first when 5m is slow", async () => {
     const fetchBars = vi.fn(async (url: string) => {
       if (url.includes("resolution=5")) {
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 80));
         return [bar(1), bar(2)];
       }
       return [bar(10), bar(11), bar(12)];
     });
     const result = await loadSearchPreviewCloses(
       { assetType: "stock", symbol: "AAPL" },
-      deps({ fetchBars, fetchTimeoutMs: 10 }),
+      deps({ fetchBars, fetchTimeoutMs: 200 }),
     );
     expect(result.closes).toEqual([10, 11, 12]);
     expect(fetchBars).toHaveBeenCalledWith(
@@ -92,12 +93,28 @@ describe("loadSearchPreviewCloses", () => {
     );
   });
 
+  it("uses daily memory without waiting on 5m", async () => {
+    const fetchBars = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 100));
+      return [bar(1), bar(2)];
+    });
+    const result = await loadSearchPreviewCloses(
+      { assetType: "stock", symbol: "DAILYMEM" },
+      deps({
+        peek: (parts) =>
+          parts.resolution === "D" ? [bar(20), bar(21)] : null,
+        fetchBars,
+      }),
+    );
+    expect(result).toEqual({ closes: [20, 21], fromNetwork: false });
+  });
+
   it("reuses in-flight promise for the same symbol", async () => {
-    let resolveFetch: ((bars: OhlcvBar[]) => void) | undefined;
+    const resolvers: Array<(bars: OhlcvBar[]) => void> = [];
     const fetchBars = vi.fn(
       () =>
         new Promise<OhlcvBar[]>((resolve) => {
-          resolveFetch = resolve;
+          resolvers.push(resolve);
         }),
     );
     const a = loadSearchPreviewCloses(
@@ -108,8 +125,9 @@ describe("loadSearchPreviewCloses", () => {
       { assetType: "stock", symbol: "MSFT" },
       deps({ fetchBars }),
     );
-    expect(fetchBars).toHaveBeenCalledTimes(1);
-    resolveFetch?.([bar(3), bar(4)]);
+    // Cold path races 5m + daily → two fetches, one shared inflight task.
+    expect(fetchBars).toHaveBeenCalledTimes(2);
+    for (const resolve of resolvers) resolve([bar(3), bar(4)]);
     const [ra, rb] = await Promise.all([a, b]);
     expect(ra.closes).toEqual([3, 4]);
     expect(rb.closes).toEqual([3, 4]);

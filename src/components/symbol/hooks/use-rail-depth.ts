@@ -21,6 +21,8 @@ import type {
 import type { AssetType } from "@/lib/types";
 
 const REST_FALLBACK_MS = 4_000;
+/** Background tab: do not hammer depth/trades REST every few seconds. */
+const HIDDEN_POLL_MS = 60_000;
 const MAX_TICKS = 80;
 /** Wait briefly for preferred broker push before REST fallback. */
 const WS_SEED_GRACE_MS = 2_500;
@@ -31,6 +33,10 @@ const PUSH_STALE_MS = 15_000;
  * Depth is latest-wins; trades batches merge before one React commit.
  */
 const MIN_FLUSH_MS = 100;
+
+function documentIsHidden() {
+  return typeof document !== "undefined" && document.visibilityState === "hidden";
+}
 
 /** Why the rail shows an empty book/tape (maps to i18n; never broker stack text). */
 export type DepthEmptyReason = "closed_session" | "empty_book";
@@ -236,6 +242,13 @@ export function useRailDepth(
     let timer: ReturnType<typeof setTimeout> | null = null;
     let stopPoll = false;
 
+    function clearTimer() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
     async function loadBook(): Promise<LoadState> {
       const res = await fetch(
         `/api/market/depth?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
@@ -281,11 +294,20 @@ export function useRailDepth(
     async function load() {
       const expectLive = expectLiveDepthBook(assetType);
       /**
-       * Off continuous auction: brokers rarely have L2. Skip REST (avoids
-       * 30–60s Connect timeouts) and keep listening for WS if push recovers.
+       * Off continuous auction: skip REST (avoids long Connect timeouts) but
+       * do not flash closed-session copy if WS already seeded the book/tape.
+       * Caller waits WS_SEED_GRACE before the first load when push is live.
        */
       if (!expectLive) {
         if (cancelled) return;
+        if (gotWsRef.current) {
+          setLoading(false);
+          setEmptyReason(null);
+          setUnavailable(false);
+          setLocked(false);
+          stopPoll = true;
+          return;
+        }
         setBook(null);
         setTrades([]);
         setLocked(false);
@@ -338,7 +360,7 @@ export function useRailDepth(
       }
 
       if (cancelled || stopPoll) return;
-      const wait =
+      let wait =
         !enabled || (wantBook && !depthPushFresh)
           ? REST_FALLBACK_MS
           : quotePollIntervalMs({
@@ -347,11 +369,31 @@ export function useRailDepth(
               degraded,
               push,
             });
+      if (documentIsHidden()) wait = Math.max(wait, HIDDEN_POLL_MS);
       timer = setTimeout(() => void load(), wait);
     }
 
-    if (pushLive && expectLiveDepthBook(assetType)) {
-      // Give the preferred broker push time to deliver its first depth frame.
+    function onVisibility() {
+      if (cancelled || stopPoll) return;
+      if (documentIsHidden()) return;
+      // Wake sooner when returning to the foreground.
+      clearTimer();
+      void load();
+    }
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+
+    if (pushLive) {
+      // In-session and off-hours: wait for first push before REST / closed tip.
+      timer = setTimeout(() => {
+        if (cancelled) return;
+        void load();
+      }, WS_SEED_GRACE_MS);
+    } else if (!expectLiveDepthBook(assetType)) {
+      // No push yet — keep skeleton briefly so closed copy does not paint on
+      // the first commit, then settle (push may still arrive via onMessage).
       timer = setTimeout(() => {
         if (cancelled) return;
         void load();
@@ -362,7 +404,10 @@ export function useRailDepth(
 
     return () => {
       cancelled = true;
-      if (timer) clearTimeout(timer);
+      clearTimer();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibility);
+      }
     };
   }, [
     mode,

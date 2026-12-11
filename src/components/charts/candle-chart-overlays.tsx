@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import type { DrawingTool } from "@/components/charts/chart-drawing-icons";
+import type { DrawingTool } from "@/components/charts/drawing/chart-drawing-icons";
 import { prefetchCandleChartDrawingTools } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 

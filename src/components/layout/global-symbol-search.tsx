@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import dynamic from "next/dynamic";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { SearchGlyph } from "@/components/layout/global-symbol-search-shared";
@@ -13,6 +14,7 @@ import { useGlobalSymbolSearch } from "@/hooks/use-global-symbol-search";
 import { useMounted } from "@/hooks/use-mounted";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
 import { readEffectiveKeymap } from "@/lib/shortcuts/storage";
+import { warmSymbolNav } from "@/lib/symbol/warm-symbol-nav";
 import { useGlobalSearchStore } from "@/stores/global-search-store";
 
 const GlobalSymbolSearchMobileSheet = dynamic(
@@ -42,6 +44,7 @@ export function GlobalSymbolSearch({
 }: Props) {
   const t = useTranslations("common");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const mounted = useMounted();
   const listReactId = useId();
   const listId = mounted ? listReactId : undefined;
@@ -90,8 +93,11 @@ export function GlobalSymbolSearch({
   }, []);
 
   function go(assetType: string, symbol: string) {
+    const href = warmSymbolNav(router, queryClient, assetType, symbol, {
+      chartChunk: true,
+    });
     setCompactOpen(false);
-    router.push(`/symbol/${assetType}/${encodeURIComponent(symbol)}`);
+    router.push(href);
   }
 
   function onEnterSelect() {

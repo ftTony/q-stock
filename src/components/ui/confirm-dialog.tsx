@@ -95,7 +95,7 @@ export function ConfirmDialog({
         ) : null}
 
         {showClose ? (
-          <div className="flex items-center gap-2 border-b border-[var(--aw-hairline,var(--border))] px-4 py-2.5 pl-5">
+          <div className="flex items-center gap-2 border-b border-[var(--aw-hairline,var(--border))] px-4 py-2 pl-5">
             <h2
               id="confirm-dialog-title"
               className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight text-[var(--foreground)]"
@@ -127,7 +127,7 @@ export function ConfirmDialog({
         <div
           className={
             showClose
-              ? "px-5 py-4"
+              ? "px-5 py-5"
               : details
                 ? "px-5 pt-4 pb-3"
                 : "px-5 pb-4 pt-5"
@@ -144,7 +144,7 @@ export function ConfirmDialog({
           {description ? (
             <p
               id="confirm-dialog-desc"
-              className={`text-[13px] leading-relaxed text-[var(--muted)] ${
+              className={`text-[13px] leading-[1.6] text-[var(--foreground)]/80 ${
                 showClose ? "" : "mt-1.5"
               }`}
             >
@@ -186,13 +186,17 @@ export function ConfirmDialog({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 border-t border-[var(--aw-hairline,var(--border))] px-5 py-3">
+          <div
+            className={`flex items-center gap-2 border-t border-[var(--aw-hairline,var(--border))] px-5 py-2.5 ${
+              footerStart ? "" : "justify-end"
+            }`}
+          >
             {footerStart ? (
               <div className="mr-auto min-w-0 shrink">{footerStart}</div>
             ) : null}
             <button
               type="button"
-              className="qt-btn qt-btn-ghost h-10 !rounded-none px-5 text-[13px] font-medium"
+              className="qt-btn qt-btn-ghost h-8 !rounded-none px-3.5 text-[13px] font-medium"
               disabled={busy}
               onClick={onCancel}
             >
@@ -203,14 +207,17 @@ export function ConfirmDialog({
               loading={busy}
               className={
                 tone === "danger" || confirmColor
-                  ? "inline-flex h-10 items-center justify-center !rounded-none px-5 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
-                  : "qt-btn qt-btn-primary h-10 !rounded-none px-5 text-[13px] font-semibold"
+                  ? "inline-flex h-8 min-w-[5.5rem] items-center justify-center !rounded-none px-3.5 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-60"
+                  : "qt-btn qt-btn-primary h-8 !rounded-none px-3.5 text-[13px] font-semibold"
               }
               style={
                 confirmColor
                   ? { background: confirmColor }
                   : tone === "danger"
-                    ? { background: "var(--danger)" }
+                    ? {
+                        background:
+                          "color-mix(in srgb, var(--danger) 72%, #9f1239)",
+                      }
                     : undefined
               }
               onClick={onConfirm}

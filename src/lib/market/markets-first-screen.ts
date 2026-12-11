@@ -27,7 +27,7 @@ export type MarketsFirstScreen = {
   asOf: string | null;
 };
 
-/** 榜单首屏的条数，与 useMarketBoards 的 limit=7 对齐。 */
+/** 三榜一瞥条数，与 useMarketBoards 的 limit=7 对齐。 */
 const BOARD_LIMIT = 7;
 
 /** 整体最多等 5s；provider 内部另有 4s 超时，这里再兜一层。 */

@@ -7,8 +7,10 @@ import { Link } from "@/i18n/routing";
 import { AccountPageLoading } from "@/components/auth/account-page-fill";
 import { AuthLoginGate } from "@/components/auth/auth-login-gate";
 import { PortfolioPaperSection } from "@/components/portfolio/portfolio-paper-section";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   useCancelOrder,
+  useModifyOrder,
   useResetPaperAccount,
   useTradingAccount,
   useTradingOrders,
@@ -27,6 +29,7 @@ export default function PortfolioPage() {
   const { data: session, status } = useSession();
 
   const [tradeMsg, setTradeMsg] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
   const signedIn = Boolean(session?.user);
 
   const accountQuery = useTradingAccount(signedIn);
@@ -40,7 +43,9 @@ export default function PortfolioPage() {
   });
   const fillsQuery = useTradingOrders({ status: "filled", enabled: signedIn });
   const cancelOrderMut = useCancelOrder();
+  const modifyOrderMut = useModifyOrder();
   const resetAccountMut = useResetPaperAccount();
+  const ordersBusy = cancelOrderMut.isPending || modifyOrderMut.isPending;
 
   const accountDto = (
     accountQuery.data as {
@@ -64,10 +69,11 @@ export default function PortfolioPage() {
   const pendingOrders =
     ((pendingQuery.data as { orders?: PaperOrder[] } | undefined)?.orders ??
       []) as PaperOrder[];
+  /** API already caps take; client pages in PortfolioRecentFills. */
   const fills = (
     ((fillsQuery.data as { orders?: PaperOrder[] } | undefined)?.orders ??
       []) as PaperOrder[]
-  ).slice(0, 10);
+  );
   const resetting = resetAccountMut.isPending;
 
   const positionsValue = useMemo(
@@ -81,20 +87,34 @@ export default function PortfolioPage() {
 
   const equity = cash + positionsValue;
 
-  async function resetAccount() {
-    if (!window.confirm(tTrade("resetConfirm"))) return;
+  async function confirmResetAccount() {
     setTradeMsg(null);
     try {
       await resetAccountMut.mutateAsync("cash");
+      setResetOpen(false);
       setTradeMsg(tTrade("resetDone"));
     } catch {
-      /* ignore */
+      /* keep dialog open so user can retry / cancel */
     }
   }
 
   async function cancelOrder(id: string) {
     try {
       await cancelOrderMut.mutateAsync(id);
+    } catch (err) {
+      if (isTradePinCancelled(err)) return;
+      throw err;
+    }
+  }
+
+  async function modifyOrder(patch: {
+    id: string;
+    qty: number;
+    limitPrice?: number | null;
+    stopPrice?: number | null;
+  }) {
+    try {
+      await modifyOrderMut.mutateAsync(patch);
     } catch (err) {
       if (isTradePinCancelled(err)) return;
       throw err;
@@ -120,8 +140,8 @@ export default function PortfolioPage() {
     "qt-btn inline-flex h-8 items-center justify-center px-3 text-[13px] font-medium leading-none";
 
   return (
-    <div className="space-y-2.5 animate-[qtFade_0.45s_ease] lg:space-y-5">
-      <section className="flex flex-col gap-2 px-3 pt-2 sm:flex-row sm:items-center sm:justify-between lg:gap-3 lg:px-0 lg:pt-0">
+    <div className="space-y-2 animate-[qtFade_0.45s_ease]">
+      <section className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-base font-semibold tracking-tight sm:text-xl">
             {t("title")}
@@ -134,12 +154,6 @@ export default function PortfolioPage() {
           <Link href="/review" className={`${headerBtn} qt-btn-ghost`}>
             {t("openReview")}
           </Link>
-          <Link href="/watchlist" className={`${headerBtn} qt-btn-ghost`}>
-            {t("openWatchlist")}
-          </Link>
-          <Link href="/alerts" className={`${headerBtn} qt-btn-primary`}>
-            + {tMarket("create")}
-          </Link>
         </div>
       </section>
 
@@ -148,12 +162,15 @@ export default function PortfolioPage() {
         positionsValue={positionsValue}
         equity={equity}
         positions={positions}
+        positionsLoading={positionsQuery.isPending}
         pendingOrders={pendingOrders}
         fills={fills}
         tradeMsg={tradeMsg}
         resetting={resetting}
-        onReset={() => void resetAccount()}
+        onReset={() => setResetOpen(true)}
         onCancelOrder={cancelOrder}
+        onModifyOrder={modifyOrder}
+        ordersBusy={ordersBusy}
         onFxDone={() => void accountQuery.refetch()}
         accountType="cash"
         wallets={wallets}
@@ -172,19 +189,29 @@ export default function PortfolioPage() {
           chartAllocation: tTrade("chartAllocation"),
           emptyPositions: tTrade("emptyPositions"),
           emptyPositionsCta: tTrade("emptyPositionsCta"),
+          emptyPositionsPendingHint: tTrade("emptyPositionsPendingHint"),
           symbol: tMarket("symbol"),
           qty: tTrade("qty"),
           avgCost: tTrade("avgCost"),
           price: tMarket("price"),
           pnl: tTrade("pnl"),
-          pendingOrders: tTrade("pendingOrders"),
-          emptyOrders: tTrade("emptyOrders"),
-          recentFills: tTrade("recentFills"),
-          emptyFills: tTrade("emptyFills"),
-          cancel: tTrade("cancel"),
-          side: (key) => tTrade(key),
-          type: (key) => tTrade(key),
         }}
+      />
+
+      <ConfirmDialog
+        open={resetOpen}
+        title={tTrade("resetConfirmTitle")}
+        description={tTrade("resetConfirm")}
+        cancelLabel={tTrade("confirmOrderCancel")}
+        confirmLabel={tTrade("reset")}
+        tone="danger"
+        showClose
+        size="md"
+        busy={resetting}
+        onCancel={() => {
+          if (!resetting) setResetOpen(false);
+        }}
+        onConfirm={() => void confirmResetAccount()}
       />
     </div>
   );

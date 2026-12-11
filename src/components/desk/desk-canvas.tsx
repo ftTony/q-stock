@@ -153,7 +153,7 @@ export function DeskCanvas({ layout, onOpenGallery, onOpenToolbox }: Props) {
   return (
     <div
       ref={shellRef}
-      className="desk-canvas relative min-h-0 min-w-0 w-full max-w-full flex-1 overflow-x-hidden overflow-y-auto"
+      className="desk-canvas qt-scroll relative min-h-0 min-w-0 w-full max-w-full flex-1 overflow-x-hidden overflow-y-auto"
     >
       {width > 0 ? (
         <GridLayout

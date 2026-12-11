@@ -191,7 +191,7 @@ export function StrategiesLab() {
   const listError = listQuery.isError;
 
   return (
-    <div className="flex h-full max-lg:border-t max-lg:border-[var(--border)] lg:gap-3 lg:overflow-hidden">
+    <div className="flex h-full max-lg:border-t max-lg:border-[var(--border)] lg:gap-2 lg:overflow-hidden">
       {/* Height follows the lab viewport, not the right column’s content. */}
       <aside className="hidden h-full w-[260px] shrink-0 overflow-hidden bg-[var(--panel)] lg:flex lg:flex-col lg:rounded-none lg:border lg:border-[var(--border)]">
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-3 py-2.5">

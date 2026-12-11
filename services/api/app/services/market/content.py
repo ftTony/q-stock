@@ -36,13 +36,18 @@ def _pct(q: dict[str, Any]) -> float:
         return 0.0
 
 
-def _sort_boards(quotes: list[dict[str, Any]], limit: int) -> dict[str, list]:
+def _sort_boards(
+    quotes: list[dict[str, Any]],
+    limit: int,
+    hot_limit: int | None = None,
+) -> dict[str, list]:
     # Ensure frontend Quote shape (`percentChange`) on every row.
     for q in quotes:
         pct = _pct(q)
         q["percentChange"] = pct
         q["changePercent"] = pct
-    hot = quotes[:limit]
+    hot_n = hot_limit if hot_limit is not None else limit
+    hot = quotes[:hot_n]
     gainers = sorted(quotes, key=_pct, reverse=True)[:limit]
     losers = sorted(quotes, key=_pct)[:limit]
     return {"hot": hot, "gainers": gainers, "losers": losers}
@@ -51,26 +56,64 @@ def _sort_boards(quotes: list[dict[str, Any]], limit: int) -> dict[str, list]:
 async def resolve_ranks(
     asset_type: str,
     limit: int = 15,
+    hot_limit: int | None = None,
     *,
     store: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """Boards: Futu official ranks → popular quotes fallback (parity with TS)."""
     n = min(50, max(5, limit))
+    hot_n = min(50, max(n, hot_limit if hot_limit and hot_limit > 0 else n))
+
     if asset_type == "crypto":
         items = [{"symbol": s, "assetType": "crypto"} for s in POPULAR_CRYPTO[:n]]
-    elif asset_type == "hk":
-        items = [{"symbol": s, "assetType": "hk"} for s in POPULAR_HK[:n]]
+        try:
+            quotes = await get_quotes(items, store=store)
+            return {
+                "boards": {
+                    "hot": quotes,
+                    "gainers": [],
+                    "losers": [],
+                },
+                "source": "popular",
+                "degraded": False,
+            }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[ranks] crypto %s", exc)
+            return {"boards": _empty_boards(), "source": None, "degraded": True}
+
+    if asset_type in {"stock", "hk", "cn"}:
+        from app.services.market.futu_http import futu_configured
+        from app.services.market.futu_rank import get_futu_rank_boards
+
+        if futu_configured(store):
+            try:
+                boards = await asyncio.wait_for(
+                    get_futu_rank_boards(asset_type, n, hot_n, store=store),
+                    timeout=4.0,
+                )
+                return {
+                    "boards": boards,
+                    "source": "futu",
+                    "degraded": False,
+                }
+            except Exception as exc:  # noqa: BLE001
+                log.warning("[ranks] futu failed, fallback popular: %s", exc)
+
+    if asset_type == "hk":
+        items = [{"symbol": s, "assetType": "hk"} for s in POPULAR_HK[: max(n, hot_n)]]
     elif asset_type == "cn":
-        items = [{"symbol": s, "assetType": "cn"} for s in POPULAR_CN[:n]]
+        items = [{"symbol": s, "assetType": "cn"} for s in POPULAR_CN[: max(n, hot_n)]]
     else:
-        items = [{"symbol": s, "assetType": "stock"} for s in POPULAR_STOCKS[:n]]
+        items = [
+            {"symbol": s, "assetType": "stock"} for s in POPULAR_STOCKS[: max(n, hot_n)]
+        ]
     try:
         quotes = await get_quotes(items, store=store)
-        boards = _sort_boards(quotes, n)
-        empty = not (boards["hot"] or boards["gainers"] or boards["losers"])
+        boards = _sort_boards(quotes, n, hot_n)
         return {
             "boards": boards,
-            "source": "popular",
-            "degraded": empty,
+            "source": "popular-fallback",
+            "degraded": True,
         }
     except Exception as exc:  # noqa: BLE001
         log.warning("[ranks] %s", exc)

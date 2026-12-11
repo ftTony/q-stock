@@ -13,6 +13,7 @@ import { useSettingsModalOptional } from "@/components/settings/settings-modal-c
 import { useSession } from "@/lib/auth/react";
 import { FxConvertPanel } from "@/components/trading/fx-convert-panel";
 import { EquityCalendar } from "@/components/portfolio/equity-calendar";
+import { PortfolioOrdersTabs } from "@/components/portfolio/portfolio-orders-tabs";
 import type { PaperCurrency } from "@/lib/trading/currencies";
 
 const PortfolioPositionsCharts = dynamic(
@@ -27,12 +28,21 @@ type Props = {
   positionsValue: number;
   equity: number;
   positions: PaperPosition[];
+  /** True while first positions fetch has no data yet — show loading, not empty. */
+  positionsLoading?: boolean;
   pendingOrders: PaperOrder[];
   fills: PaperOrder[];
   tradeMsg: string | null;
   resetting: boolean;
   onReset: () => void;
   onCancelOrder: (id: string) => void;
+  onModifyOrder: (patch: {
+    id: string;
+    qty: number;
+    limitPrice?: number | null;
+    stopPrice?: number | null;
+  }) => Promise<void>;
+  ordersBusy?: boolean;
   onFxDone?: () => void;
   accountType?: "cash" | "margin";
   wallets?: Array<{ currency: PaperCurrency; balance: number }>;
@@ -51,18 +61,13 @@ type Props = {
     chartAllocation: string;
     emptyPositions: string;
     emptyPositionsCta?: string;
+    /** When empty but pending orders exist — clarify hang ≠ holdings. */
+    emptyPositionsPendingHint?: string;
     symbol: string;
     qty: string;
     avgCost: string;
     price: string;
     pnl: string;
-    pendingOrders: string;
-    emptyOrders: string;
-    recentFills: string;
-    emptyFills: string;
-    cancel: string;
-    side: (key: "buy" | "sell") => string;
-    type: (key: "market" | "limit" | "stop") => string;
   };
 };
 
@@ -71,12 +76,15 @@ export function PortfolioPaperSection({
   positionsValue,
   equity,
   positions,
+  positionsLoading = false,
   pendingOrders,
   fills,
   tradeMsg,
   resetting,
   onReset,
   onCancelOrder,
+  onModifyOrder,
+  ordersBusy = false,
   onFxDone,
   accountType = "cash",
   wallets = [],
@@ -91,8 +99,8 @@ export function PortfolioPaperSection({
     "qt-btn qt-btn-ghost inline-flex h-8 items-center justify-center px-3 text-[12px] font-medium leading-none";
 
   return (
-    <section className="qt-panel mx-3 p-3 sm:p-5 lg:mx-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="qt-panel p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold tracking-tight sm:text-base">
             {labels.accountTitle}
@@ -137,8 +145,8 @@ export function PortfolioPaperSection({
       ) : null}
 
       {/* Desktop: main book left, risk+FX right. Mobile: stack. */}
-      <div className="mt-4 grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] lg:divide-x lg:divide-[var(--border)]">
-        <div className="min-w-0 space-y-4 lg:pr-5">
+      <div className="mt-3 grid gap-0 lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] lg:divide-x lg:divide-[var(--border)]">
+        <div className="min-w-0 space-y-3 lg:pr-4">
           <div className="grid grid-cols-2 divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             <div className="min-w-0 px-3 py-3">
               <div className="text-[11px] text-[var(--muted)]">{labels.cash}</div>
@@ -176,43 +184,94 @@ export function PortfolioPaperSection({
             />
           ) : null}
 
-          <div>
-            <h3 className="mb-2 text-sm font-semibold tracking-tight">
+          <div className="border-t border-[var(--border)] pt-3">
+            <h3 className="text-sm font-semibold tracking-tight">
               {labels.positions}
             </h3>
-            {positions.length === 0 ? (
-              <div className="space-y-2">
-                <p className="text-sm text-[var(--muted)]">
+            {positionsLoading ? (
+              <div
+                className="mt-2 flex items-center justify-center gap-2 border border-[var(--border)] bg-[var(--surface-2)]/50 px-3 py-5 text-[13px] text-[var(--muted)]"
+                role="status"
+                aria-live="polite"
+              >
+                <svg
+                  className="h-4 w-4 shrink-0 animate-spin"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeOpacity="0.25"
+                    strokeWidth="3"
+                  />
+                  <path
+                    d="M22 12a10 10 0 0 1-10 10"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                {labels.loading}
+              </div>
+            ) : positions.length === 0 ? (
+              <div className="mt-2 flex flex-col items-center justify-center border border-[var(--border)] bg-[var(--surface-2)]/50 px-3 py-5 text-center">
+                <p className="text-[13px] font-medium text-[var(--foreground)]">
                   {labels.emptyPositions}
                 </p>
-                {labels.emptyPositionsCta ? (
+                {pendingOrders.length > 0 &&
+                labels.emptyPositionsPendingHint ? (
+                  <p className="mt-1.5 max-w-md text-[12px] leading-snug text-[var(--muted)]">
+                    {labels.emptyPositionsPendingHint}
+                  </p>
+                ) : labels.emptyPositionsCta ? (
                   <Link
                     href="/markets"
-                    className="inline-flex text-[12px] text-[var(--brand-text)] underline-offset-2 hover:underline"
+                    className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium no-underline hover:underline"
+                    style={{ color: "var(--brand-text)" }}
                   >
                     {labels.emptyPositionsCta}
+                    <svg
+                      className="h-3.5 w-3.5 shrink-0"
+                      viewBox="0 0 12 12"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d="M4.5 2.5L8 6l-3.5 3.5" />
+                    </svg>
                   </Link>
                 ) : null}
               </div>
             ) : (
-              <div className="overflow-x-auto qt-scroll">
-                <table className="min-w-[560px] w-full text-sm">
+              <div className="mt-2 overflow-x-auto qt-scroll">
+                <table className="w-max min-w-full text-left text-[13px]">
                   <thead>
-                    <tr className="border-b border-[var(--border)] text-left text-[11px] text-[var(--muted)]">
-                      <th className="pb-2 pr-3 font-semibold">
+                    <tr className="border-b border-[var(--border)] text-[12px] text-[var(--muted)]">
+                      <th className="pb-2 pr-6 font-medium whitespace-nowrap">
                         {labels.symbol}
                       </th>
-                      <th className="pb-2 pr-3 font-semibold">{labels.qty}</th>
-                      <th className="pb-2 pr-3 font-semibold">
+                      <th className="pb-2 pr-6 font-medium whitespace-nowrap">
+                        {labels.qty}
+                      </th>
+                      <th className="pb-2 pr-6 font-medium whitespace-nowrap">
                         {labels.avgCost}
                       </th>
-                      <th className="pb-2 pr-3 font-semibold">
+                      <th className="pb-2 pr-6 font-medium whitespace-nowrap">
                         {labels.price}
                       </th>
-                      <th className="pb-2 pr-3 font-semibold">
+                      <th className="pb-2 pr-6 font-medium whitespace-nowrap">
                         {labels.marketValue}
                       </th>
-                      <th className="pb-2 font-semibold">{labels.pnl}</th>
+                      <th className="pb-2 font-medium whitespace-nowrap text-left">
+                        {labels.pnl}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -221,7 +280,7 @@ export function PortfolioPaperSection({
                         key={p.id}
                         className="border-b border-[var(--border)]/70 last:border-0"
                       >
-                        <td className="py-2.5 pr-3">
+                        <td className="py-2.5 pr-6 whitespace-nowrap">
                           <Link
                             href={`/symbol/${p.assetType}/${p.symbol}`}
                             className="font-semibold hover:text-[var(--brand-text)]"
@@ -229,22 +288,24 @@ export function PortfolioPaperSection({
                             {p.symbol}
                           </Link>
                         </td>
-                        <td className="py-2.5 pr-3 tabular-nums">{p.qty}</td>
-                        <td className="py-2.5 pr-3 tabular-nums">
+                        <td className="py-2.5 pr-6 tabular-nums whitespace-nowrap">
+                          {p.qty}
+                        </td>
+                        <td className="py-2.5 pr-6 tabular-nums whitespace-nowrap">
                           ${fmtMoney(p.avgCost, locale)}
                         </td>
-                        <td className="py-2.5 pr-3 tabular-nums">
+                        <td className="py-2.5 pr-6 tabular-nums whitespace-nowrap">
                           {p.price != null
                             ? `$${fmtMoney(p.price, locale)}`
                             : "-"}
                         </td>
-                        <td className="py-2.5 pr-3 tabular-nums">
+                        <td className="py-2.5 pr-6 tabular-nums whitespace-nowrap">
                           {p.marketValue != null
                             ? `$${fmtMoney(p.marketValue, locale)}`
                             : "-"}
                         </td>
                         <td
-                          className={`py-2.5 tabular-nums font-medium ${
+                          className={`py-2.5 text-left tabular-nums font-medium whitespace-nowrap ${
                             (p.unrealizedPnl ?? 0) >= 0
                               ? "text-[var(--up)]"
                               : "text-[var(--down)]"
@@ -270,92 +331,16 @@ export function PortfolioPaperSection({
             )}
           </div>
 
-          <div className="grid gap-0 border-t border-[var(--border)] sm:grid-cols-2 sm:divide-x sm:divide-[var(--border)]">
-            <div className="pt-4 sm:pr-4">
-              <h3 className="mb-2 text-sm font-semibold tracking-tight">
-                {labels.pendingOrders}
-              </h3>
-              {pendingOrders.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">
-                  {labels.emptyOrders}
-                </p>
-              ) : (
-                <ul className="space-y-2 text-sm">
-                  {pendingOrders.map((o) => (
-                    <li
-                      key={o.id}
-                      className="flex items-center justify-between gap-2 border-b border-[var(--border)]/70 pb-2"
-                    >
-                      <div className="min-w-0">
-                        <Link
-                          href={`/symbol/${o.assetType}/${o.symbol}`}
-                          className="font-medium hover:text-[var(--brand-text)]"
-                        >
-                          {o.symbol}
-                        </Link>
-                        <span className="text-[var(--muted)]">
-                          {" "}
-                          · {labels.side(o.side)} · {labels.type(o.type)} ·{" "}
-                          {o.qty}
-                          {o.limitPrice != null &&
-                            ` @ $${fmtMoney(o.limitPrice, locale)}`}
-                          {o.stopPrice != null &&
-                            ` stop $${fmtMoney(o.stopPrice, locale)}`}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void onCancelOrder(o.id)}
-                        className="shrink-0 text-xs text-[var(--brand-text)] hover:underline"
-                      >
-                        {labels.cancel}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <div className="border-t border-[var(--border)] pt-4 sm:border-t-0 sm:pl-4">
-              <h3 className="mb-2 text-sm font-semibold tracking-tight">
-                {labels.recentFills}
-              </h3>
-              {fills.length === 0 ? (
-                <p className="text-sm text-[var(--muted)]">
-                  {labels.emptyFills}
-                </p>
-              ) : (
-                <ul className="space-y-2 text-sm">
-                  {fills.map((o) => (
-                    <li
-                      key={o.id}
-                      className="flex justify-between gap-2 border-b border-[var(--border)]/70 pb-2"
-                    >
-                      <span className="min-w-0">
-                        <Link
-                          href={`/symbol/${o.assetType}/${o.symbol}`}
-                          className="font-medium hover:text-[var(--brand-text)]"
-                        >
-                          {o.symbol}
-                        </Link>
-                        <span className="text-[var(--muted)]">
-                          {" "}
-                          · {labels.side(o.side)} · {o.qty}
-                        </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-[var(--muted)]">
-                        {o.filledPrice != null
-                          ? `$${fmtMoney(o.filledPrice, locale)}`
-                          : "-"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
+          <PortfolioOrdersTabs
+            pendingOrders={pendingOrders}
+            fills={fills}
+            busy={ordersBusy}
+            onCancel={onCancelOrder}
+            onModify={onModifyOrder}
+          />
         </div>
 
-        <aside className="mt-4 space-y-3 border-t border-[var(--border)] pt-4 lg:mt-0 lg:border-t-0 lg:pl-5 lg:pt-0">
+        <aside className="mt-3 space-y-3 border-t border-[var(--border)] pt-3 lg:mt-0 lg:border-t-0 lg:pl-4 lg:pt-0">
           <PortfolioTodayRiskCard signedIn={signedIn} />
           {wallets.length > 0 ? (
             <FxConvertPanel

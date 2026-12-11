@@ -31,12 +31,19 @@ async def ranks(
     assetType: str | None = None,
     board: str | None = None,
     limit: int = Query(default=15, ge=5, le=50),
+    hotLimit: int | None = Query(default=None, ge=1, le=50),
     db: AsyncSession = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ) -> dict:
+    """Rank boards. `hotLimit` may exceed `limit` so markets can lengthen hot only."""
     asset_type = _parse_asset(assetType)
     store = await market_store_for_user(db, user)
-    data = await content_svc.resolve_ranks(asset_type, limit, store=store)
+    hot_limit = hotLimit if hotLimit is not None else limit
+    if hot_limit < limit:
+        hot_limit = limit
+    data = await content_svc.resolve_ranks(
+        asset_type, limit, hot_limit=hot_limit, store=store
+    )
     boards = data.get("boards") or {"hot": [], "gainers": [], "losers": []}
     if board in {"hot", "gainers", "losers"}:
         return {

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   DRAWING_LINE_WIDTHS,
   DRAWING_STYLE_COLORS,
-} from "@/components/charts/chart-user-drawing";
+} from "@/components/charts/drawing/chart-user-drawing";
 import type {
   ChartCrosshairStyle,
   ChartUiSettings,

@@ -262,7 +262,8 @@ export function SymbolRailDepth({
   const { book, trades, unavailable, locked, emptyReason, loading } =
     useRailDepth(mode, symbol, assetType);
 
-  if (loading && unavailable === false && !book && !trades.length) {
+  // Never flash closed-session / empty copy while the first resolve is in flight.
+  if (loading) {
     return <RailPanelSkeleton rows={8} className="min-h-[200px]" />;
   }
 

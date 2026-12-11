@@ -59,14 +59,51 @@ export function EquityCalendar() {
 
   const selectedSnap = snapByDay.get(selected);
   const selectedPnl = pnlByDay[selected] ?? null;
-  const cells = daysInMonthGrid(month.start);
   const monthLabel = cursorMonth.slice(0, 7);
+  /** Drop leading/trailing weeks with no in-month days (avoids a blank bottom row). */
+  const cells = useMemo(() => {
+    const all = daysInMonthGrid(month.start);
+    const weeks: string[][] = [];
+    for (let w = 0; w < 6; w++) {
+      const week = all.slice(w * 7, w * 7 + 7);
+      if (week.some((d) => d.startsWith(monthLabel))) weeks.push(week);
+    }
+    return weeks.flat();
+  }, [month.start, monthLabel]);
 
   function pnlClass(v: number | null | undefined) {
     if (v == null) return "text-[var(--muted)]";
     if (v > 0) return "text-[var(--up)]";
     if (v < 0) return "text-[var(--down)]";
     return "text-[var(--muted)]";
+  }
+
+  /** P/L wash strong enough to scan at a glance vs empty / flat days. */
+  function pnlWash(
+    v: number | null | undefined,
+    opts: { selected?: boolean; today?: boolean } = {},
+  ) {
+    const { selected, today } = opts;
+    if (selected) {
+      if (v != null && v > 0) {
+        return "bg-[color-mix(in_srgb,var(--up)_28%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]";
+      }
+      if (v != null && v < 0) {
+        return "bg-[color-mix(in_srgb,var(--down)_28%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]";
+      }
+      return "bg-[color-mix(in_srgb,var(--brand)_12%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]";
+    }
+    if (v != null && v > 0) {
+      return "bg-[color-mix(in_srgb,var(--up)_22%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--up)_30%,var(--panel))]";
+    }
+    if (v != null && v < 0) {
+      return "bg-[color-mix(in_srgb,var(--down)_22%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--down)_30%,var(--panel))]";
+    }
+    // Flat / no P/L: white panel — clear contrast against tinted days.
+    if (today) {
+      return "bg-[color-mix(in_srgb,var(--foreground)_5%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--panel))]";
+    }
+    return "bg-[var(--panel)] hover:bg-[color-mix(in_srgb,var(--foreground)_4%,var(--panel))]";
   }
 
   function fmtPnl(v: number | null | undefined) {
@@ -112,84 +149,110 @@ export function EquityCalendar() {
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-px text-center text-[10px] text-[var(--muted)]">
-        {([0, 1, 2, 3, 4, 5, 6] as const).map((i) => (
-          <div key={i} className="py-1">
-            {t(`equityCalDow${i}` as "equityCalDow0")}
-          </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-7 gap-0.5">
-        {cells.map((day) => {
-          const inMonth = day.startsWith(monthLabel);
-          const pnl = pnlByDay[day];
-          const has = snapByDay.has(day);
-          const isSel = day === selected;
-          const isToday = day === today;
-          return (
-            <button
-              key={day}
-              type="button"
-              disabled={!inMonth}
-              onClick={() => setSelected(day)}
-              className={`flex min-h-[44px] flex-col items-center justify-center border px-0.5 py-1 text-[11px] tabular-nums ${
-                isSel
-                  ? "border-[var(--brand)] bg-[color-mix(in_srgb,var(--brand)_8%,transparent)]"
-                  : "border-transparent hover:border-[var(--border)]"
-              } ${!inMonth ? "pointer-events-none opacity-0" : ""} ${
-                isToday && !isSel ? "bg-[var(--surface-2)]" : ""
-              }`}
-            >
-              <span className="text-[var(--foreground)]">
-                {Number(day.slice(8))}
-              </span>
-              <span
-                className={`text-[10px] ${pnlClass(has ? (pnl ?? null) : null)}`}
-              >
-                {has
-                  ? pnl == null
-                    ? "·"
-                    : `${pnl > 0 ? "+" : ""}${formatNumber(pnl, {
-                        maximumFractionDigits: 0,
-                        locale,
-                      })}`
-                  : ""}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="border border-[var(--border)] px-3 py-2 text-[12px]">
-        <div className="flex justify-between gap-2">
-          <span className="text-[var(--muted)]">{selected}</span>
-          <span
-            className={`font-medium tabular-nums ${pnlClass(selectedPnl)}`}
-          >
-            {fmtPnl(selectedPnl)}
-          </span>
+      {/* Calendar + day strip = one instrument; detail is footer, not a second card. */}
+      <div className="border border-[var(--border)]">
+        <div className="grid grid-cols-7 border-b border-[var(--border)] bg-[var(--surface-2)] text-center text-[12px] text-[var(--muted)]">
+          {([0, 1, 2, 3, 4, 5, 6] as const).map((i) => (
+            <div key={i} className="py-2.5 font-medium tracking-wide">
+              {t(`equityCalDow${i}` as "equityCalDow0")}
+            </div>
+          ))}
         </div>
-        {selectedSnap ? (
-          <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-            <dt className="text-[var(--muted)]">{t("equityCalEquity")}</dt>
-            <dd className="text-right tabular-nums">
-              ${fmtMoney(selectedSnap.equity, locale)}
-            </dd>
-            <dt className="text-[var(--muted)]">{t("equityCalCash")}</dt>
-            <dd className="text-right tabular-nums">
-              ${fmtMoney(selectedSnap.cashUsd, locale)}
-            </dd>
-            <dt className="text-[var(--muted)]">{t("equityCalPositions")}</dt>
-            <dd className="text-right tabular-nums">
-              ${fmtMoney(selectedSnap.positionsValueUsd, locale)}
-            </dd>
-          </dl>
-        ) : (
-          <p className="mt-1 text-[11px] text-[var(--muted)]">
-            {query.isLoading ? t("equityCalLoading") : t("equityCalEmpty")}
-          </p>
-        )}
+
+        <div className="grid grid-cols-7 gap-px bg-[var(--border)]">
+          {cells.map((day) => {
+            const inMonth = day.startsWith(monthLabel);
+            const pnl = pnlByDay[day];
+            const has = snapByDay.has(day);
+            const isSel = day === selected;
+            const isToday = day === today;
+            const pnlLabel = !has
+              ? "\u00A0"
+              : pnl == null
+                ? "·"
+                : `${pnl > 0 ? "+" : ""}${formatNumber(pnl, {
+                    maximumFractionDigits: 0,
+                    locale,
+                  })}`;
+            if (!inMonth) {
+              return (
+                <div
+                  key={day}
+                  className="h-12 bg-[var(--surface-2)]"
+                  aria-hidden
+                />
+              );
+            }
+            const dayPnl = has ? (pnl ?? null) : null;
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setSelected(day)}
+                className={`flex h-12 flex-col items-center justify-start gap-0.5 px-0.5 pt-1.5 leading-none tabular-nums ${pnlWash(
+                  dayPnl,
+                  { selected: isSel, today: isToday },
+                )}`}
+              >
+                <span className="text-[13px] font-medium text-[var(--foreground)]">
+                  {Number(day.slice(8))}
+                </span>
+                <span
+                  className={`h-4 w-full truncate text-[11px] leading-4 ${pnlClass(
+                    has ? (pnl ?? null) : null,
+                  )}`}
+                >
+                  {pnlLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="border-t border-[var(--border)] bg-[var(--panel)] px-3 py-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[13px] font-medium tabular-nums text-[var(--foreground)]">
+              {selected}
+            </span>
+            <span
+              className={`text-[13px] font-semibold tabular-nums ${pnlClass(selectedPnl)}`}
+            >
+              {fmtPnl(selectedPnl)}
+            </span>
+          </div>
+          {selectedSnap ? (
+            <div className="mt-2 grid grid-cols-3 gap-3">
+              <div className="min-w-0">
+                <div className="text-[11px] leading-none text-[var(--muted)]">
+                  {t("equityCalEquity")}
+                </div>
+                <div className="mt-1 truncate text-[13px] font-semibold tabular-nums">
+                  ${fmtMoney(selectedSnap.equity, locale)}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] leading-none text-[var(--muted)]">
+                  {t("equityCalCash")}
+                </div>
+                <div className="mt-1 truncate text-[13px] font-semibold tabular-nums">
+                  ${fmtMoney(selectedSnap.cashUsd, locale)}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] leading-none text-[var(--muted)]">
+                  {t("equityCalPositions")}
+                </div>
+                <div className="mt-1 truncate text-[13px] font-semibold tabular-nums">
+                  ${fmtMoney(selectedSnap.positionsValueUsd, locale)}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-1.5 text-[12px] leading-snug text-[var(--muted)]">
+              {query.isLoading ? t("equityCalLoading") : t("equityCalEmpty")}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

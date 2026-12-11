@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
-import { getCatalogEntry } from "@/components/charts/chart-indicator-catalog";
-import { getUserChartIndicator } from "@/components/charts/chart-user-indicator-store";
+import { getCatalogEntry } from "@/components/charts/indicators/chart-indicator-catalog";
+import { getUserChartIndicator } from "@/components/charts/indicators/chart-user-indicator-store";
 import {
   isUserIndicatorFlagId,
   scriptIdFromFlagId,
-} from "@/components/charts/chart-user-indicator-types";
+} from "@/components/charts/indicators/chart-user-indicator-types";
 import { prefetchIndicatorLibraryPanel } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 

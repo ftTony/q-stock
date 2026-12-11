@@ -63,21 +63,17 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/alerts") ||
     pathname.startsWith("/mine") ||
     pathname.startsWith("/settings");
+  /**
+   * App page gutters match desk canvas `containerPadding={[8,8]}` (Tailwind `p-2`).
+   * Symbol / desk own chrome and stay flush; shell must not double-pad them.
+   */
   const mainRailClass = isFluidMain
     ? isSymbol || isDesk
       ? "w-full px-0"
-      : isStrategies
-        ? "w-full px-0 lg:px-3"
-        : "w-full px-0 lg:px-4 xl:px-6"
-    : "mx-auto w-full max-w-6xl px-4 sm:px-6";
+      : "w-full px-2"
+    : "mx-auto w-full max-w-6xl px-2";
   /** Topbar gutters must match main rail so search left-aligns with page titles. */
-  const topbarGutterClass = isSymbol
-    ? "px-1.5 sm:px-2"
-    : isFluidMain
-      ? isStrategies
-        ? "px-3 lg:px-3"
-        : "px-3 lg:px-4 xl:px-6"
-      : "px-3 sm:px-5 lg:px-6";
+  const topbarGutterClass = isSymbol ? "px-1.5 sm:px-2" : "px-2";
   const sidebarWidth = SIDEBAR_WIDTH_COLLAPSED;
 
   // H5 tab bar only — never on desktop web; never on symbol (height).
@@ -116,18 +112,16 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
     // Desk / analysis / strategies: child fills and scrolls inside.
     mainClass = isDesk
       ? "flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-hidden py-0"
-      : "flex min-h-0 flex-1 flex-col overflow-hidden py-0 pb-28 lg:pb-2 lg:pt-3";
+      : "flex min-h-0 flex-1 flex-col overflow-hidden pt-2 pb-28 lg:pb-2";
   } else if (isViewportLock) {
     // Desktop markets / watchlist / … — only <main> scrolls; header/footer fixed full-bleed.
     mainClass =
-      "qt-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain py-0 pb-28 lg:py-5 lg:pb-2";
+      "qt-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain py-2 pb-28 lg:pb-2";
   } else if (isFluidMain) {
-    // H5 page scroll
-    mainClass = `min-w-0 flex-1 flex-col overflow-x-clip pb-28 lg:pb-2 ${
-      isStrategies ? "py-0 lg:py-3" : "py-0 lg:py-5"
-    }`;
+    // H5 page scroll — same 8px inset as desk / desktop.
+    mainClass = "min-w-0 flex-1 flex-col overflow-x-clip py-2 pb-28 lg:pb-2";
   } else {
-    mainClass = "min-w-0 flex-1 overflow-x-clip py-5 pb-28 sm:py-6 lg:pb-2";
+    mainClass = "min-w-0 flex-1 overflow-x-clip py-2 pb-28 lg:pb-2";
   }
 
   return (

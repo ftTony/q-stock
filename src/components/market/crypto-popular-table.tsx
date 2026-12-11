@@ -23,7 +23,7 @@ export function CryptoPopularTable({
   t: ReturnType<typeof useTranslations<"market">>;
 }) {
   return (
-    <div className="qt-panel overflow-hidden">
+    <div className="overflow-hidden">
       <div className="overflow-x-auto qt-scroll">
         <table className="min-w-[720px] w-full text-sm">
           <thead>
