@@ -208,7 +208,7 @@ export function ReviewDesk() {
               ) : null}
 
               <div>
-                <h3 className="mb-1 text-[13px] font-semibold tracking-tight">
+                <h3 className="mb-0.5 text-[13px] font-semibold tracking-tight">
                   {t("fillsTitle")}
                 </h3>
                 <ReviewFillsList
@@ -224,10 +224,16 @@ export function ReviewDesk() {
                 {t("footnote")}
               </p>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
-                <Link href="/strategies" className="aw-text-link text-sm">
+                <Link
+                  href="/strategies"
+                  className="qt-link-brand text-[13px] font-medium"
+                >
                   {t("ctaStrategies")}
                 </Link>
-                <Link href="/portfolio" className="aw-text-link text-sm">
+                <Link
+                  href="/portfolio"
+                  className="qt-link-brand text-[13px] font-medium"
+                >
                   {t("ctaPortfolio")}
                 </Link>
               </div>

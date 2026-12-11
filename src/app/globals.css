@@ -282,6 +282,17 @@ a.qt-link-down,
   color: var(--down) !important;
 }
 
+/* Beat unlayered `a { color: inherit }` for brand CTAs outside .aw */
+a.qt-link-brand,
+.qt-link-brand {
+  color: var(--brand-text) !important;
+}
+
+a.qt-link-brand:hover,
+.qt-link-brand:hover {
+  text-decoration: underline;
+}
+
 button:not(:disabled):not([aria-busy="true"]) {
   cursor: pointer;
 }

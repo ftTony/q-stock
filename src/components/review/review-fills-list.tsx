@@ -14,6 +14,9 @@ type Props = {
   loading?: boolean;
 };
 
+const chip =
+  "inline-flex items-center rounded-none border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-px text-[11px] leading-4";
+
 export function ReviewFillsList({ fills, filter, loading }: Props) {
   const t = useTranslations("review");
 
@@ -37,13 +40,16 @@ export function ReviewFillsList({ fills, filter, loading }: Props) {
   }
 
   return (
-    <ul className="divide-y divide-[var(--border)]">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {filtered.map((f) => {
         const when = f.filledAt || f.createdAt;
         return (
-          <li key={f.id} className="space-y-1.5 py-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="flex flex-wrap items-baseline gap-2 text-sm">
+          <li
+            key={f.id}
+            className="flex min-w-0 flex-col gap-1.5 border border-[var(--border)] bg-[var(--panel)] px-2.5 py-2"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]">
                 <Link
                   href={`/symbol/${f.assetType}/${encodeURIComponent(f.symbol)}`}
                   className="font-medium hover:underline"
@@ -52,9 +58,7 @@ export function ReviewFillsList({ fills, filter, loading }: Props) {
                 </Link>
                 <span
                   className={
-                    f.side === "buy"
-                      ? "text-[var(--up)]"
-                      : "text-[var(--down)]"
+                    f.side === "buy" ? "text-[var(--up)]" : "text-[var(--down)]"
                   }
                 >
                   {f.side === "buy" ? t("sideBuy") : t("sideSell")}
@@ -68,15 +72,15 @@ export function ReviewFillsList({ fills, filter, loading }: Props) {
                     : ""}
                 </span>
               </div>
-              <span className="text-[11px] tabular-nums text-[var(--muted)]">
+              <span className="shrink-0 text-[11px] tabular-nums text-[var(--muted)]">
                 {formatDateTime(when)}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               {f.strategyId ? (
                 <Link
                   href={`/strategies/${f.strategyId}`}
-                  className="rounded border border-[var(--border)] px-1.5 py-0.5 text-[12px] text-[var(--brand-text)]"
+                  className={`${chip} border-[color-mix(in_srgb,var(--brand-text)_28%,var(--border))] bg-[color-mix(in_srgb,var(--brand-text)_8%,var(--panel))] text-[var(--brand-text)]`}
                 >
                   {f.strategyName || t("tagged")}
                 </Link>
@@ -84,7 +88,7 @@ export function ReviewFillsList({ fills, filter, loading }: Props) {
               {f.flags.map((flag) => (
                 <span
                   key={flag}
-                  className="rounded border border-[var(--border)] px-1.5 py-0.5 text-[12px] text-[var(--muted)]"
+                  className={`${chip} text-[var(--foreground)]/75`}
                 >
                   {t(FLAG_I18N[flag])}
                 </span>

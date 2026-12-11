@@ -78,6 +78,34 @@ export function EquityCalendar() {
     return "text-[var(--muted)]";
   }
 
+  /** P/L wash strong enough to scan at a glance vs empty / flat days. */
+  function pnlWash(
+    v: number | null | undefined,
+    opts: { selected?: boolean; today?: boolean } = {},
+  ) {
+    const { selected, today } = opts;
+    if (selected) {
+      if (v != null && v > 0) {
+        return "bg-[color-mix(in_srgb,var(--up)_28%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]";
+      }
+      if (v != null && v < 0) {
+        return "bg-[color-mix(in_srgb,var(--down)_28%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]";
+      }
+      return "bg-[color-mix(in_srgb,var(--brand)_12%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]";
+    }
+    if (v != null && v > 0) {
+      return "bg-[color-mix(in_srgb,var(--up)_22%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--up)_30%,var(--panel))]";
+    }
+    if (v != null && v < 0) {
+      return "bg-[color-mix(in_srgb,var(--down)_22%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--down)_30%,var(--panel))]";
+    }
+    // Flat / no P/L: white panel — clear contrast against tinted days.
+    if (today) {
+      return "bg-[color-mix(in_srgb,var(--foreground)_5%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--panel))]";
+    }
+    return "bg-[var(--panel)] hover:bg-[color-mix(in_srgb,var(--foreground)_4%,var(--panel))]";
+  }
+
   function fmtPnl(v: number | null | undefined) {
     if (v == null) return "—";
     const sign = v > 0 ? "+" : "";
@@ -155,18 +183,16 @@ export function EquityCalendar() {
                 />
               );
             }
+            const dayPnl = has ? (pnl ?? null) : null;
             return (
               <button
                 key={day}
                 type="button"
                 onClick={() => setSelected(day)}
-                className={`flex h-12 flex-col items-center justify-start gap-0.5 px-0.5 pt-1.5 leading-none tabular-nums ${
-                  isSel
-                    ? "bg-[color-mix(in_srgb,var(--brand)_10%,var(--panel))] ring-1 ring-inset ring-[var(--brand)]"
-                    : isToday
-                      ? "bg-[color-mix(in_srgb,var(--foreground)_4%,var(--panel))]"
-                      : "bg-[var(--panel)] hover:bg-[color-mix(in_srgb,var(--foreground)_3%,var(--panel))]"
-                }`}
+                className={`flex h-12 flex-col items-center justify-start gap-0.5 px-0.5 pt-1.5 leading-none tabular-nums ${pnlWash(
+                  dayPnl,
+                  { selected: isSel, today: isToday },
+                )}`}
               >
                 <span className="text-[13px] font-medium text-[var(--foreground)]">
                   {Number(day.slice(8))}
