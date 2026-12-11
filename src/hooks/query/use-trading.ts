@@ -28,6 +28,8 @@ export function useTradingPositions(
     queryKey: [...queryKeys.trading.positions, quotes, accountType] as const,
     enabled: opts?.enabled ?? true,
     staleTime: TRADING_STALE_MS,
+    /** Avoid flashing empty while a background refetch is in flight. */
+    placeholderData: (prev) => prev,
     queryFn: () => {
       const params = new URLSearchParams({ accountType });
       if (quotes) params.set("quotes", "1");

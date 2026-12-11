@@ -138,6 +138,46 @@ async function assertBuyAffordableInTx(
   }
 }
 
+/** Sell qty must fit held − other pending sells (excludeOrderId for amend). */
+async function assertSellQtyAvailableInTx(
+  tx: Prisma.TransactionClient,
+  opts: {
+    userId: string;
+    accountType: AccountType;
+    symbol: string;
+    assetType: AssetType;
+    qty: number;
+    excludeOrderId?: string;
+  },
+) {
+  const pos = await tx.paperPosition.findUnique({
+    where: {
+      userId_accountType_symbol_assetType: {
+        userId: opts.userId,
+        accountType: opts.accountType,
+        symbol: opts.symbol,
+        assetType: opts.assetType,
+      },
+    },
+  });
+  const held = pos ? Number(pos.qty) : 0;
+  const pendingSells = await tx.paperOrder.findMany({
+    where: {
+      userId: opts.userId,
+      accountType: opts.accountType,
+      symbol: opts.symbol,
+      assetType: opts.assetType,
+      side: "sell",
+      status: "pending",
+      ...(opts.excludeOrderId ? { NOT: { id: opts.excludeOrderId } } : {}),
+    },
+  });
+  const reserved = pendingSells.reduce((s, o) => s + Number(o.qty), 0);
+  if (held - reserved + 1e-8 < opts.qty) {
+    throw new TradingError("Insufficient position", "INSUFFICIENT_POSITION");
+  }
+}
+
 function orderMeta(input: PlaceOrderInput): {
   emotionTags: string[];
   invalidationNote: string | null;
@@ -247,23 +287,13 @@ async function placeOrderInner(input: PlaceOrderInput) {
             qty * fillPrice,
           );
         } else {
-          const pos = await tx.paperPosition.findUnique({
-            where: {
-              userId_accountType_symbol_assetType: {
-                userId: input.userId,
-                accountType: input.accountType,
-                symbol,
-                assetType: input.assetType,
-              },
-            },
+          await assertSellQtyAvailableInTx(tx, {
+            userId: input.userId,
+            accountType: input.accountType,
+            symbol,
+            assetType: input.assetType,
+            qty,
           });
-          const held = pos ? Number(pos.qty) : 0;
-          if (held + 1e-8 < qty) {
-            throw new TradingError(
-              "Insufficient position",
-              "INSUFFICIENT_POSITION",
-            );
-          }
         }
 
         const order = await tx.paperOrder.create({
@@ -331,34 +361,13 @@ async function placeOrderInner(input: PlaceOrderInput) {
           qty * reservePrice,
         );
       } else {
-        const pos = await tx.paperPosition.findUnique({
-          where: {
-            userId_accountType_symbol_assetType: {
-              userId: input.userId,
-              accountType: input.accountType,
-              symbol,
-              assetType: input.assetType,
-            },
-          },
+        await assertSellQtyAvailableInTx(tx, {
+          userId: input.userId,
+          accountType: input.accountType,
+          symbol,
+          assetType: input.assetType,
+          qty,
         });
-        const held = pos ? Number(pos.qty) : 0;
-        const pendingSells = await tx.paperOrder.findMany({
-          where: {
-            userId: input.userId,
-            accountType: input.accountType,
-            symbol,
-            assetType: input.assetType,
-            side: "sell",
-            status: "pending",
-          },
-        });
-        const reserved = pendingSells.reduce((s, o) => s + Number(o.qty), 0);
-        if (held - reserved + 1e-8 < qty) {
-          throw new TradingError(
-            "Insufficient position",
-            "INSUFFICIENT_POSITION",
-          );
-        }
       }
 
       return tx.paperOrder.create({
@@ -536,32 +545,14 @@ export async function modifyOrder(input: ModifyOrderInput) {
         );
       }
     } else {
-      const pos = await tx.paperPosition.findUnique({
-        where: {
-          userId_accountType_symbol_assetType: {
-            userId: input.userId,
-            accountType: order.accountType,
-            symbol: order.symbol,
-            assetType: order.assetType,
-          },
-        },
+      await assertSellQtyAvailableInTx(tx, {
+        userId: input.userId,
+        accountType: order.accountType,
+        symbol: order.symbol,
+        assetType: order.assetType,
+        qty,
+        excludeOrderId: order.id,
       });
-      const held = pos ? Number(pos.qty) : 0;
-      const pendingSells = await tx.paperOrder.findMany({
-        where: {
-          userId: input.userId,
-          accountType: order.accountType,
-          symbol: order.symbol,
-          assetType: order.assetType,
-          side: "sell",
-          status: "pending",
-          NOT: { id: order.id },
-        },
-      });
-      const reserved = pendingSells.reduce((s, o) => s + Number(o.qty), 0);
-      if (held - reserved + 1e-8 < qty) {
-        throw new TradingError("Insufficient position", "INSUFFICIENT_POSITION");
-      }
     }
 
     return tx.paperOrder.update({

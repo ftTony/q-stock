@@ -123,7 +123,7 @@ function AlertsContent() {
 
   return (
     <div className="space-y-4 animate-[qtFade_0.45s_ease]">
-      <div className="mb-0.5 flex items-center gap-2 px-3 pt-3 text-[12px] lg:px-0 lg:pt-0">
+      <div className="mb-0.5 flex items-center gap-2 text-[12px]">
         <Link
           href="/watchlist"
           className="text-[var(--brand-text)] hover:underline"
@@ -134,7 +134,7 @@ function AlertsContent() {
         <span className="text-[var(--muted)]">{t("title")}</span>
       </div>
 
-      <header className="flex flex-wrap items-baseline justify-between gap-2 px-3 lg:px-0">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
             {t("title")}

@@ -46,11 +46,19 @@ export function MarketsAsidePanels({
   const bearish = sentiment?.bearish_pct ?? 0;
   const neutral = Math.max(0, 100 - bullish - bearish);
 
+  const sectionHead =
+    "flex shrink-0 items-center border-b border-[var(--border)] px-3 py-2.5 sm:px-4";
+  const sectionTitle =
+    "text-base font-semibold tracking-tight sm:text-lg";
+  const sectionBody = "px-3 py-3 sm:px-4";
+
   return (
     <section className="qt-panel grid overflow-hidden lg:grid-cols-2 lg:divide-x lg:divide-[var(--border)]">
-      <div className="flex min-h-0 flex-col border-b border-[var(--border)] p-4 lg:border-b-0">
-        <h2 className="text-sm font-semibold tracking-tight">{t("narrative")}</h2>
-        <ul className="mt-3 divide-y divide-[var(--border)]">
+      <div className="flex min-h-0 flex-col border-b border-[var(--border)] lg:border-b-0">
+        <div className={sectionHead}>
+          <h2 className={sectionTitle}>{t("narrative")}</h2>
+        </div>
+        <ul className={`${sectionBody} divide-y divide-[var(--border)]`}>
           {news.length === 0 && (
             <li className="py-6 text-sm text-[var(--muted)]">
               {t("unavailable")}
@@ -92,58 +100,63 @@ export function MarketsAsidePanels({
           <IpoPanel assetType="hk" embedded />
         </div>
       ) : (
-        <div className="flex min-h-0 flex-col p-4">
-          <h2 className="text-sm font-semibold tracking-tight">
-            {t("sentiment")}
-          </h2>
-          {sentiment?.available === false ? (
-            <p className="mt-3 text-sm text-[var(--muted)]">
-              {sentiment.message || t("unavailable")}
-            </p>
-          ) : (
-            <>
-              <div className="mt-4 flex h-2 overflow-hidden rounded-sm bg-[var(--surface-2)]">
-                <div className="bg-[var(--up)]" style={{ width: `${bullish}%` }} />
-                <div
-                  className="bg-[var(--muted)]"
-                  style={{ width: `${neutral}%` }}
-                />
-                <div
-                  className="bg-[var(--down)]"
-                  style={{ width: `${bearish}%` }}
-                />
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div>
-                  <div className="text-lg font-semibold tabular-nums text-[var(--up)]">
-                    {bullish.toFixed(0)}%
-                  </div>
-                  <div className="text-[11px] text-[var(--muted)]">
-                    {t("bullish")}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-lg font-semibold tabular-nums text-[var(--muted)]">
-                    {neutral.toFixed(0)}%
-                  </div>
-                  <div className="text-[11px] text-[var(--muted)]">
-                    {t("neutral")}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-lg font-semibold tabular-nums text-[var(--down)]">
-                    {bearish.toFixed(0)}%
-                  </div>
-                  <div className="text-[11px] text-[var(--muted)]">
-                    {t("bearish")}
-                  </div>
-                </div>
-              </div>
-              <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
-                {t("sentimentHint")}
+        <div className="flex min-h-0 flex-col">
+          <div className={sectionHead}>
+            <h2 className={sectionTitle}>{t("sentiment")}</h2>
+          </div>
+          <div className={sectionBody}>
+            {sentiment?.available === false ? (
+              <p className="text-sm text-[var(--muted)]">
+                {sentiment.message || t("unavailable")}
               </p>
-            </>
-          )}
+            ) : (
+              <>
+                <div className="flex h-2 overflow-hidden rounded-sm bg-[var(--surface-2)]">
+                  <div
+                    className="bg-[var(--up)]"
+                    style={{ width: `${bullish}%` }}
+                  />
+                  <div
+                    className="bg-[var(--muted)]"
+                    style={{ width: `${neutral}%` }}
+                  />
+                  <div
+                    className="bg-[var(--down)]"
+                    style={{ width: `${bearish}%` }}
+                  />
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <div className="text-lg font-semibold tabular-nums text-[var(--up)]">
+                      {bullish.toFixed(0)}%
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)]">
+                      {t("bullish")}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-lg font-semibold tabular-nums text-[var(--muted)]">
+                      {neutral.toFixed(0)}%
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)]">
+                      {t("neutral")}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-lg font-semibold tabular-nums text-[var(--down)]">
+                      {bearish.toFixed(0)}%
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)]">
+                      {t("bearish")}
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
+                  {t("sentimentHint")}
+                </p>
+              </>
+            )}
+          </div>
         </div>
       )}
     </section>

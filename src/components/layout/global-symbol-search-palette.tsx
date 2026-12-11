@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { hotSearchHits } from "@/components/layout/global-symbol-search-hot";
@@ -20,6 +21,7 @@ import { useSearchListQuotes } from "@/hooks/query/use-search-list-quotes";
 import { useMounted } from "@/hooks/use-mounted";
 import { formatChordLabel } from "@/lib/shortcuts/chord";
 import { readEffectiveKeymap } from "@/lib/shortcuts/storage";
+import { warmSymbolNav } from "@/lib/symbol/warm-symbol-nav";
 
 type Props = {
   open: boolean;
@@ -42,6 +44,7 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
   const t = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const mounted = useMounted();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -101,8 +104,11 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
   };
 
   function go(assetType: string, symbol: string) {
+    const href = warmSymbolNav(router, queryClient, assetType, symbol, {
+      chartChunk: true,
+    });
     onClose();
-    router.push(`/symbol/${assetType}/${encodeURIComponent(symbol)}`);
+    router.push(href);
   }
 
   function onEnterSelect() {
@@ -113,6 +119,21 @@ export function GlobalSymbolSearchPalette({ open, onClose }: Props) {
 
   const activeHit =
     listHits[search.active] ?? (listHits.length ? listHits[0] : null);
+
+  const warmKey = activeHit
+    ? `${activeHit.assetType}:${activeHit.symbol}`
+    : "";
+  useEffect(() => {
+    if (!open || !activeHit) return;
+    warmSymbolNav(
+      router,
+      queryClient,
+      activeHit.assetType,
+      activeHit.symbol,
+      { chartChunk: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- warmKey identifies the hit
+  }, [open, warmKey, router, queryClient]);
 
   if (!mounted || !open) return null;
 

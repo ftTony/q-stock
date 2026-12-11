@@ -6,7 +6,8 @@ import { Link } from "@/i18n/routing";
 import { fmtMoney } from "@/components/portfolio/format";
 import type { PaperOrder } from "@/components/portfolio/types";
 
-const td = "py-2 pr-3 text-[12px] tabular-nums text-[var(--foreground)]";
+const td =
+  "py-2.5 pr-6 text-left text-[13px] tabular-nums whitespace-nowrap text-[var(--foreground)]";
 const PAGE_SIZE = 5;
 
 function formatFillTime(iso: string | null, locale: string): string {
@@ -23,9 +24,10 @@ function formatFillTime(iso: string | null, locale: string): string {
 
 type Props = {
   fills: PaperOrder[];
+  hideTitle?: boolean;
 };
 
-export function PortfolioRecentFills({ fills }: Props) {
+export function PortfolioRecentFills({ fills, hideTitle = false }: Props) {
   const t = useTranslations("trading");
   const tMarket = useTranslations("market");
   const locale = useLocale();
@@ -47,26 +49,34 @@ export function PortfolioRecentFills({ fills }: Props) {
 
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold tracking-tight">
-        {t("recentFills")}
-      </h3>
+      {!hideTitle ? (
+        <h3 className="mb-2 text-sm font-semibold tracking-tight">
+          {t("recentFills")}
+        </h3>
+      ) : null}
       {fills.length === 0 ? (
         <p className="text-[13px] text-[var(--muted)]">{t("emptyFills")}</p>
       ) : (
         <>
           <div className="overflow-x-auto qt-scroll">
-            <table className="min-w-[360px] w-full text-left">
+            <table className="w-max min-w-full text-left">
               <thead>
-                <tr className="border-b border-[var(--border)] text-[11px] text-[var(--muted)]">
-                  <th className="pb-1.5 pr-3 font-semibold">
+                <tr className="border-b border-[var(--border)] text-[12px] text-[var(--muted)]">
+                  <th className="pb-2 pr-6 font-medium whitespace-nowrap">
                     {tMarket("symbol")}
                   </th>
-                  <th className="pb-1.5 pr-3 font-semibold">{t("side")}</th>
-                  <th className="pb-1.5 pr-3 font-semibold">{t("qty")}</th>
-                  <th className="pb-1.5 pr-3 font-semibold">
+                  <th className="pb-2 pr-6 font-medium whitespace-nowrap">
+                    {t("side")}
+                  </th>
+                  <th className="pb-2 pr-6 font-medium whitespace-nowrap">
+                    {t("qty")}
+                  </th>
+                  <th className="pb-2 pr-6 font-medium whitespace-nowrap">
                     {t("filledPrice")}
                   </th>
-                  <th className="pb-1.5 font-semibold">{t("fillTime")}</th>
+                  <th className="pb-2 font-medium whitespace-nowrap text-left">
+                    {t("fillTime")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -99,7 +109,7 @@ export function PortfolioRecentFills({ fills }: Props) {
                         ? `$${fmtMoney(o.filledPrice, locale)}`
                         : "—"}
                     </td>
-                    <td className={`${td} text-[var(--muted)]`}>
+                    <td className={`${td} !pr-0 text-[var(--muted)]`}>
                       {formatFillTime(o.filledAt ?? o.createdAt, locale)}
                     </td>
                   </tr>

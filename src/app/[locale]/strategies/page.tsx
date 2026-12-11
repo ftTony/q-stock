@@ -8,7 +8,7 @@ export default function StrategiesPage() {
 
   return (
     <div className="flex min-h-0 flex-1 animate-[qtFade_0.45s_ease] flex-col overflow-hidden max-lg:min-h-[70dvh]">
-      <div className="mb-3 shrink-0 px-3 pt-3 lg:px-0 lg:pt-0">
+      <div className="mb-2 shrink-0">
         <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
           {t("title")}
         </h1>

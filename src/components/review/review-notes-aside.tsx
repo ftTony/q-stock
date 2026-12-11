@@ -21,10 +21,10 @@ export function ReviewNotesAside({
   const tCommon = useTranslations("common");
 
   return (
-    <aside className="qt-panel flex flex-col p-4 sm:p-5">
+    <aside className="qt-panel flex h-fit w-full flex-col self-start p-3 sm:p-4">
       <h2 className="font-semibold">{t("notesTitle")}</h2>
       <p className="mt-1 text-xs text-[var(--muted)]">{t("notesHint")}</p>
-      <ul className="mt-3 max-h-[min(28rem,60dvh)] space-y-2 overflow-y-auto qt-scroll">
+      <ul className="mt-2.5 max-h-[min(28rem,60dvh)] space-y-2 overflow-y-auto qt-scroll">
         {loading && (
           <li className="text-sm text-[var(--muted)]">{tCommon("loading")}</li>
         )}

@@ -34,8 +34,8 @@ export function AnalysisPageClient({ initialIndustries }: Props) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <SegmentedControl
           value={page.assetType}
           onChange={(v) => page.setAssetType(v as AnalysisEquityType)}

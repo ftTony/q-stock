@@ -117,10 +117,39 @@ async function fetchSeries(
   return closesFromBars(bars);
 }
 
+function firstClosesAtLeast2(
+  promises: Array<Promise<number[]>>,
+): Promise<number[]> {
+  return new Promise((resolve, reject) => {
+    let pending = promises.length;
+    let lastErr: unknown;
+    if (pending === 0) {
+      resolve([]);
+      return;
+    }
+    for (const p of promises) {
+      p.then((closes) => {
+        if (closes.length >= 2) {
+          resolve(closes);
+          return;
+        }
+        pending -= 1;
+        if (pending === 0) resolve(closes);
+      }).catch((err) => {
+        lastErr = err;
+        pending -= 1;
+        if (pending === 0) {
+          if (lastErr) reject(lastErr);
+          else resolve([]);
+        }
+      });
+    }
+  });
+}
+
 /**
  * Resolve spark closes for search palette preview.
- * memory → network (5m, then daily fallback). Shared in-flight per symbol.
- * Callers should NOT abort on unmount for the same symbol — reuse inflight.
+ * memory → race network 5m + daily (paint first usable series). Shared in-flight.
  */
 export async function loadSearchPreviewCloses(
   target: { assetType: AssetType; symbol: string },
@@ -136,50 +165,50 @@ export async function loadSearchPreviewCloses(
 
   const task = (async () => {
     const five = deps.peek(parts);
-    if (five?.length) {
+    if (five && five.length >= 2) {
       return { closes: closesFromBars(five), fromNetwork: false };
     }
 
-    const dailyPeek = deps.peek(
-      searchPreviewCandleParts(
-        target.assetType,
-        target.symbol,
-        SEARCH_PREVIEW_FALLBACK_RESOLUTION,
-      ),
+    const dailyParts = searchPreviewCandleParts(
+      target.assetType,
+      target.symbol,
+      SEARCH_PREVIEW_FALLBACK_RESOLUTION,
     );
+    const dailyPeek = deps.peek(dailyParts);
     if (dailyPeek && dailyPeek.length >= 2) {
-      // Paint daily immediately while 5m may still be cold.
-      // Soft-try 5m below; if it wins with data, caller can replace.
-    }
-
-    try {
-      const closes = await fetchSeries(
+      // Paint daily immediately; soft-warm 5m in background for next visit.
+      void fetchSeries(
         parts,
         SEARCH_PREVIEW_RESOLUTION,
         deps,
-        signal,
+        undefined,
         timeoutMs,
-      );
-      if (closes.length >= 2) {
-        return { closes, fromNetwork: true };
-      }
-    } catch (err) {
-      if (signal?.aborted) throw err;
-      // Timeout / network — fall through to daily.
-    }
-
-    if (dailyPeek && dailyPeek.length >= 2) {
+      ).catch(() => undefined);
       return { closes: closesFromBars(dailyPeek), fromNetwork: false };
     }
 
-    const closes = await fetchSeries(
-      parts,
-      SEARCH_PREVIEW_FALLBACK_RESOLUTION,
-      deps,
-      signal,
-      timeoutMs,
-    );
-    return { closes, fromNetwork: true };
+    try {
+      const closes = await firstClosesAtLeast2([
+        fetchSeries(
+          parts,
+          SEARCH_PREVIEW_RESOLUTION,
+          deps,
+          signal,
+          timeoutMs,
+        ),
+        fetchSeries(
+          parts,
+          SEARCH_PREVIEW_FALLBACK_RESOLUTION,
+          deps,
+          signal,
+          timeoutMs,
+        ),
+      ]);
+      return { closes, fromNetwork: true };
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      return { closes: [], fromNetwork: true };
+    }
   })().finally(() => {
     inflight.delete(key);
   });

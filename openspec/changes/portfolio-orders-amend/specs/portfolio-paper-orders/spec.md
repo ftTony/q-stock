@@ -6,6 +6,17 @@
 
 ## ADDED Requirements
 
+### Requirement: Orders area uses tabs
+The portfolio paper section SHALL present pending orders and order history in one tabbed area (pending | history), not as two side-by-side panels. Tabs MUST keep the two intents separate (no single merged status table).
+
+#### Scenario: Switch tabs
+- **WHEN** the user selects the history tab
+- **THEN** the order-history table is shown and the pending table is hidden
+
+#### Scenario: Default tab with pending
+- **WHEN** the user has at least one pending order
+- **THEN** the pending tab is selected by default on first render
+
 ### Requirement: Pending orders table on portfolio
 The portfolio paper section SHALL present pending orders in a compact table with symbol, side (up/down color), type, quantity, price (limit or stop), and actions.
 
@@ -43,19 +54,19 @@ The portfolio pending list SHALL continue to allow canceling a pending order via
 - **WHEN** the user activates cancel on a pending order
 - **THEN** the system runs the existing cancel-order path and removes the order from the pending list on success
 
-### Requirement: Recent fills table on portfolio
-The portfolio paper section SHALL present recent filled orders in a compact table with symbol, side (up/down color), quantity, filled price, and fill time when available. The list MUST remain bounded (not unbounded fetch-all).
+### Requirement: Order history table on portfolio
+The portfolio paper section SHALL present filled orders as “order history” in a compact table with symbol, side (up/down color), quantity, filled price, and fill time when available. The list MUST remain bounded (not unbounded fetch-all).
 
-#### Scenario: Recent fills shown
+#### Scenario: History rows shown
 - **WHEN** the signed-in user has filled orders
-- **THEN** up to the configured bound of most recent fills appear with the fields above
+- **THEN** filled orders appear in the order-history table with the fields above
 
-#### Scenario: Empty fills
+#### Scenario: Empty history
 - **WHEN** the signed-in user has no filled orders
-- **THEN** the section shows a muted empty message
+- **THEN** the section shows a muted empty message for order history
 
-### Requirement: Recent fills pagination
-The portfolio recent-fills table SHALL paginate client-side when there are more fills than one page. The product MUST NOT rely on a “view more” Desk link for this list, and MUST NOT introduce a new standalone `/orders` route in this change.
+### Requirement: Order history pagination
+The portfolio order-history table SHALL paginate client-side when there are more filled orders than one page. The product MUST NOT rely on a “view more” Desk link for this list, and MUST NOT introduce a new standalone `/orders` route in this change.
 
 #### Scenario: Single page
 - **WHEN** filled orders fit on one page

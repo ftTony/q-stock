@@ -34,7 +34,7 @@ const IndustryHeatmap = dynamic(
     })),
   {
     loading: () => (
-      <div className="mx-3 h-[360px] animate-pulse bg-[var(--panel)] lg:mx-0 lg:h-[440px]" />
+      <div className="h-[360px] animate-pulse bg-[var(--panel)] lg:h-[440px]" />
     ),
   },
 );
@@ -225,15 +225,23 @@ export default function MarketsDashboard({
 
   const sectionTitle = tab === "crypto" ? t("popular") : t("rankBoards");
 
+  const boardsUpdatedLabel = !mounted
+    ? ""
+    : loading
+      ? tCommon("loading")
+      : updatedAt
+        ? `${t("updated")} ${formatTime(updatedAt)}`
+        : "";
+
   return (
-    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2.5 animate-[qtFade_0.45s_ease] lg:gap-4">
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-2 animate-[qtFade_0.45s_ease]">
       <TopToast
         key={toastKey}
         message={toastMsg}
         tone={toastTone}
         onDismiss={() => setToastMsg(null)}
       />
-      <div className="shrink-0 space-y-2.5 lg:space-y-3">
+      <div className="shrink-0 space-y-2">
         <MarketsHeaderToolbar tab={tab} onTabChange={setTab} />
 
         <MarketsKpiStrip
@@ -272,40 +280,32 @@ export default function MarketsDashboard({
       {tab !== "crypto" && heavyReady ? (
         <IndustryHeatmap assetType={tab} />
       ) : tab !== "crypto" ? (
-        <div className="mx-3 min-h-[max(280px,calc(100dvh-13.5rem))] flex-1 animate-pulse bg-[var(--panel)] lg:mx-0 lg:min-h-[max(360px,calc(100dvh-15rem))]" />
+        <div className="min-h-[max(280px,calc(100dvh-13.5rem))] flex-1 animate-pulse bg-[var(--panel)] lg:min-h-[max(360px,calc(100dvh-15rem))]" />
       ) : null}
 
-      <section className="min-w-0 shrink-0 space-y-3">
-        <div className="flex items-end justify-between gap-3 px-3 lg:px-0">
-          <h2 className="text-base font-semibold tracking-tight sm:text-lg">
-            {sectionTitle}
-          </h2>
-          <span className="text-xs text-[var(--muted)]">
-            {!mounted
-              ? ""
-              : loading
-                ? tCommon("loading")
-                : updatedAt
-                  ? `${t("updated")} ${formatTime(updatedAt)}`
-                  : ""}
-          </span>
-        </div>
-
-        {error && (
-          <div className="qt-panel space-y-2 p-4 text-sm">
-            <p className="text-[var(--down)]">{error}</p>
-            <button
-              type="button"
-              className="qt-btn qt-btn-ghost px-3 py-1.5"
-              onClick={() => void boardsQuery.refetch()}
-            >
-              {tCommon("retry")}
-            </button>
+      <section className="min-w-0 shrink-0">
+        <div className="qt-panel overflow-hidden">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2.5 sm:px-4">
+            <h2 className="text-base font-semibold tracking-tight sm:text-lg">
+              {sectionTitle}
+            </h2>
+            <span className="text-xs text-[var(--muted)]">
+              {boardsUpdatedLabel}
+            </span>
           </div>
-        )}
 
-        {!error &&
-          (tab === "crypto" ? (
+          {error ? (
+            <div className="space-y-2 px-3 py-3 text-sm sm:px-4">
+              <p className="text-[var(--down)]">{error}</p>
+              <button
+                type="button"
+                className="qt-btn qt-btn-ghost px-3 py-1.5"
+                onClick={() => void boardsQuery.refetch()}
+              >
+                {tCommon("retry")}
+              </button>
+            </div>
+          ) : tab === "crypto" ? (
             <CryptoPopularTable
               items={boards.hot}
               loading={loading}
@@ -314,7 +314,7 @@ export default function MarketsDashboard({
               t={t}
             />
           ) : (
-            <div className="qt-panel grid min-w-0 divide-y divide-[var(--border)] overflow-hidden xl:grid-cols-3 xl:divide-x xl:divide-y-0">
+            <div className="grid min-w-0 divide-y divide-[var(--border)] xl:grid-cols-3 xl:divide-x xl:divide-y-0">
               {boardMeta.map(({ key, title }) => (
                 <RankBoardPanel
                   key={key}
@@ -328,7 +328,8 @@ export default function MarketsDashboard({
                 />
               ))}
             </div>
-          ))}
+          )}
+        </div>
       </section>
 
       {tab !== "cn" && heavyReady ? (

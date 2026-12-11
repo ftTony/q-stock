@@ -32,14 +32,14 @@ export function MainAppShellFallback() {
       </div>
 
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 box-border flex h-[var(--wb-topbar-h,40px)] shrink-0 items-center border-b border-[var(--border)] bg-[var(--background)] px-3 sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-40 box-border flex h-[var(--wb-topbar-h,40px)] shrink-0 items-center border-b border-[var(--border)] bg-[var(--background)] px-2">
           <div className={`${skel} h-4 w-28`} />
           <div className={`${skel} ml-3 hidden h-4 w-20 sm:block`} />
           <div className={`${skel} ml-auto h-6 w-6`} />
         </header>
 
-        <main className="w-full flex-1 px-0 py-4 lg:px-4 lg:py-5 xl:px-6">
-          <div className="space-y-5 px-3 lg:px-0">
+        <main className="w-full flex-1 px-2 py-2">
+          <div className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-2">
                 <div className={`${skel} h-7 w-40`} />

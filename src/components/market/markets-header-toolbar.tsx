@@ -34,7 +34,7 @@ export function MarketsHeaderToolbar({ tab, onTabChange }: Props) {
           : t("descStock");
 
   return (
-    <section className="flex min-w-0 flex-col gap-2 px-3 pt-2 sm:flex-row sm:items-center sm:justify-between lg:gap-3 lg:px-0 lg:pt-0">
+    <section className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:gap-3">
       <div className="min-w-0 flex-1 space-y-0.5 lg:space-y-1">
         <h1 className="text-base font-semibold tracking-tight sm:text-xl">
           {title}

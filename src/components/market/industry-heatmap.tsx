@@ -200,7 +200,7 @@ export function IndustryHeatmap({
 
   return (
     <section className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
-      <div className="qt-panel mx-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:mx-0">
+      <div className="qt-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-baseline gap-2">
             <h2 className="text-base font-semibold tracking-tight sm:text-lg">

@@ -140,8 +140,8 @@ export default function PortfolioPage() {
     "qt-btn inline-flex h-8 items-center justify-center px-3 text-[13px] font-medium leading-none";
 
   return (
-    <div className="space-y-2.5 animate-[qtFade_0.45s_ease] lg:space-y-5">
-      <section className="flex flex-col gap-2 px-3 pt-2 sm:flex-row sm:items-center sm:justify-between lg:gap-3 lg:px-0 lg:pt-0">
+    <div className="space-y-2 animate-[qtFade_0.45s_ease]">
+      <section className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-base font-semibold tracking-tight sm:text-xl">
             {t("title")}
@@ -162,6 +162,7 @@ export default function PortfolioPage() {
         positionsValue={positionsValue}
         equity={equity}
         positions={positions}
+        positionsLoading={positionsQuery.isPending}
         pendingOrders={pendingOrders}
         fills={fills}
         tradeMsg={tradeMsg}
@@ -188,6 +189,7 @@ export default function PortfolioPage() {
           chartAllocation: tTrade("chartAllocation"),
           emptyPositions: tTrade("emptyPositions"),
           emptyPositionsCta: tTrade("emptyPositionsCta"),
+          emptyPositionsPendingHint: tTrade("emptyPositionsPendingHint"),
           symbol: tMarket("symbol"),
           qty: tTrade("qty"),
           avgCost: tTrade("avgCost"),

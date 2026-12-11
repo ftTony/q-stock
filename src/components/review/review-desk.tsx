@@ -119,9 +119,9 @@ export function ReviewDesk() {
     process.summary.untaggedCount === process.summary.fillCount;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <div className="space-y-4">
-        <section className="qt-panel space-y-4 p-4 sm:p-5">
+    <div className="grid items-start gap-2 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="min-w-0 space-y-2">
+        <section className="qt-panel space-y-3 p-3 sm:p-4">
           <TopToast
             key={access.toastKey}
             message={access.toastMsg}
@@ -235,7 +235,7 @@ export function ReviewDesk() {
           )}
         </section>
 
-        <section className="qt-panel space-y-4 p-4 sm:p-5">
+        <section className="qt-panel space-y-3 p-3 sm:p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold">{t("generateTitle")}</h2>

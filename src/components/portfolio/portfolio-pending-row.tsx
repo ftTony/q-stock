@@ -6,9 +6,9 @@ import { Link } from "@/i18n/routing";
 import { useMoneyFormatter } from "@/lib/use-number-format";
 import type { PaperOrder } from "@/components/portfolio/types";
 
-const td = "py-2 pr-3 text-[12px] tabular-nums text-[var(--foreground)]";
+const td = "py-2.5 pr-3 text-[13px] tabular-nums text-[var(--foreground)]";
 const inputCls =
-  "qt-input h-7 w-[5.25rem] max-w-full shrink-0 px-1.5 text-[12px] tabular-nums";
+  "qt-input h-7 w-[5.25rem] max-w-full shrink-0 px-1.5 text-[13px] tabular-nums";
 
 type AmendDraft = { qty: string; price: string };
 
@@ -152,7 +152,7 @@ export function PortfolioPendingRow({
                   type="button"
                   disabled={busy}
                   onClick={() => void save()}
-                  className="text-[12px] font-medium hover:underline disabled:opacity-50"
+                  className="text-[13px] font-medium hover:underline disabled:opacity-50"
                   style={{ color: "var(--brand-text)" }}
                 >
                   {t("deskModifySave")}
@@ -164,7 +164,7 @@ export function PortfolioPendingRow({
                     setEditing(false);
                     setErr(null);
                   }}
-                  className="text-[12px] text-[var(--muted)] hover:underline disabled:opacity-50"
+                  className="text-[13px] text-[var(--muted)] hover:underline disabled:opacity-50"
                 >
                   {t("deskModifyDiscard")}
                 </button>
@@ -175,7 +175,7 @@ export function PortfolioPendingRow({
                   type="button"
                   disabled={busy}
                   onClick={startEdit}
-                  className="text-[12px] hover:underline disabled:opacity-50"
+                  className="text-[13px] hover:underline disabled:opacity-50"
                   style={{ color: "var(--brand-text)" }}
                 >
                   {t("deskModify")}
@@ -184,7 +184,7 @@ export function PortfolioPendingRow({
                   type="button"
                   disabled={busy}
                   onClick={() => onCancel(order.id)}
-                  className="text-[12px] text-[var(--muted)] hover:text-[var(--down)] hover:underline disabled:opacity-50"
+                  className="text-[13px] text-[var(--muted)] hover:text-[var(--down)] hover:underline disabled:opacity-50"
                 >
                   {t("cancel")}
                 </button>
