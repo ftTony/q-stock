@@ -46,7 +46,7 @@ export function DeskMarketIndicesWidget({ widget }: Props) {
       <ul className="qt-scroll min-h-0 flex-1 divide-y divide-[var(--border)] overflow-auto">
         {rows.map((row) => {
           const pct = row.percentChange;
-          const href = `/symbol/${encodeURIComponent(row.symbol)}?assetType=${market}`;
+          const href = `/symbol/${market}/${encodeURIComponent(row.symbol)}`;
           return (
             <li key={row.id}>
               <Link

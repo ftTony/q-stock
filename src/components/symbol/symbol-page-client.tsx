@@ -210,6 +210,7 @@ export function SymbolPageClient({
     openOrderTicket,
     openReview,
     closeDock,
+    openScreener: () => selectSide("screener"),
     setAiOpen,
     setWatchOpen,
     setRailOpen,

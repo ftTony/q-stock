@@ -2,7 +2,9 @@
 
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
 
-const STORAGE_KEY = "qstock.chartSettings.v1";
+const STORAGE_KEY = "qstock.chartSettings.v2";
+/** v1 auto-saved showViewControls=true; migrate everything else, reset that flag. */
+const LEGACY_STORAGE_KEY = "qstock.chartSettings.v1";
 
 export type ChartCandleType =
   | "candle"
@@ -55,6 +57,11 @@ export type ChartUiSettings = {
   drawingContinuous: boolean;
   /** Center domain watermark on the live chart plot. */
   showWatermark: boolean;
+  /**
+   * Floating zoom / pan / reset strip on the individual symbol chart.
+   * Off by default — enable in chart settings when needed.
+   */
+  showViewControls: boolean;
   /** Overlay / sub-pane indicators. */
   indicators: IndicatorFlags;
   /**
@@ -99,6 +106,7 @@ export const DEFAULT_CHART_UI_SETTINGS: ChartUiSettings = {
   drawingMagnet: false,
   drawingContinuous: false,
   showWatermark: true,
+  showViewControls: false,
   indicators: { ...DEFAULT_INDICATOR_FLAGS },
   yAxisReverse: false,
   yAxisLeftScale: "off",
@@ -230,10 +238,12 @@ export function readChartUiSettings(): ChartUiSettings {
   if (typeof window === "undefined") return { ...DEFAULTS, indicators: { ...DEFAULTS.indicators } };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
+    const legacy = raw == null ? window.localStorage.getItem(LEGACY_STORAGE_KEY) : null;
+    const source = raw ?? legacy;
+    if (!source) {
       return { ...DEFAULTS, indicators: { ...DEFAULTS.indicators } };
     }
-    const parsed = JSON.parse(raw) as Partial<ChartUiSettings>;
+    const parsed = JSON.parse(source) as Partial<ChartUiSettings>;
     return {
       showTradeMarkers: parseBool(
         parsed.showTradeMarkers,
@@ -263,6 +273,12 @@ export function readChartUiSettings(): ChartUiSettings {
         DEFAULTS.drawingContinuous,
       ),
       showWatermark: parseBool(parsed.showWatermark, DEFAULTS.showWatermark),
+      // v1 was written while the strip defaulted to on, so ignore its value
+      // once and let the new default (off) win. Users can re-enable in settings.
+      showViewControls: parseBool(
+        raw == null ? undefined : parsed.showViewControls,
+        DEFAULTS.showViewControls,
+      ),
       indicators: parseIndicators(parsed.indicators),
       chartType: isChartCandleType(parsed.chartType)
         ? parsed.chartType

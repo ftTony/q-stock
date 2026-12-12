@@ -72,5 +72,7 @@ export type CandleChartProps = {
    */
   reloadKey?: string;
   chartSettings?: ChartUiSettings;
+  /** Floating zoom / pan / reset controls in the middle of the plot. */
+  showViewControls?: boolean;
   onFullscreenChange?: (fullscreen: boolean) => void;
 };

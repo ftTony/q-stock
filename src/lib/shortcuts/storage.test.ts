@@ -43,6 +43,7 @@ describe("shortcut keymap merge + conflict", () => {
     expect(actionForChord(map, "shift+4")).toBe("tabStack4");
     expect(actionForChord(map, "shift+b")).toBe("toggleStackBottom");
     expect(actionForChord(map, "shift+d")).toBe("toggleDrawingTools");
+    expect(actionForChord(map, "shift+f")).toBe("openScreener");
     expect(actionForChord(map, "shift+l")).toBe("toggleLayoutMode");
     expect(actionForChord(map, "zzz")).toBeNull();
   });

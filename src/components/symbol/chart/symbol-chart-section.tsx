@@ -486,6 +486,7 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             }
             corporateEvents={corporateMarkers}
             chartSettings={chartSettings}
+            showViewControls={chartSettings.showViewControls}
             onFullscreenChange={setFullscreen}
           />
           {loadingChart ? (

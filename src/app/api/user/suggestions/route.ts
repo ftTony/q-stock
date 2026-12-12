@@ -10,8 +10,11 @@ const IMAGE_MAX = 160_000;
 const LIST_TAKE = 30;
 const DAY_LIMIT = 8;
 
+const CATEGORIES = ["feature", "usage", "content", "account", "other"] as const;
+
 const postSchema = z.object({
   body: z.string().trim().min(BODY_MIN).max(BODY_MAX),
+  category: z.enum(CATEGORIES).default("feature"),
   imageData: z
     .string()
     .max(IMAGE_MAX)
@@ -33,6 +36,7 @@ export async function GET() {
     select: {
       id: true,
       body: true,
+      category: true,
       imageData: true,
       status: true,
       createdAt: true,
@@ -44,6 +48,7 @@ export async function GET() {
     items: items.map((row) => ({
       id: row.id,
       body: row.body,
+      category: row.category,
       hasImage: Boolean(row.imageData),
       status: row.status,
       createdAt: row.createdAt.toISOString(),
@@ -88,11 +93,13 @@ export async function POST(req: Request) {
       userId,
       email,
       body: parsed.data.body,
+      category: parsed.data.category,
       imageData,
     },
     select: {
       id: true,
       body: true,
+      category: true,
       status: true,
       createdAt: true,
       imageData: true,
@@ -103,6 +110,7 @@ export async function POST(req: Request) {
     item: {
       id: row.id,
       body: row.body,
+      category: row.category,
       hasImage: Boolean(row.imageData),
       status: row.status,
       createdAt: row.createdAt.toISOString(),

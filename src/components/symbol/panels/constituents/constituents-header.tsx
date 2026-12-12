@@ -1,7 +1,14 @@
 "use client";
 
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { Column, SortDir, SortKey } from "./constituents-model";
+import type { SortDir } from "./constituents-model";
+
+/** Minimal column shape shared by the constituents and screener tables. */
+export type HeaderColumn<TKey extends string = string> = {
+  id: string;
+  key: TKey | null;
+  label: string;
+};
 
 function SortIcon({ dir }: { dir: SortDir | null }) {
   return (
@@ -19,19 +26,19 @@ function SortIcon({ dir }: { dir: SortDir | null }) {
   );
 }
 
-export type HeaderCellProps = {
-  col: Column;
+export type HeaderCellProps<TKey extends string = string> = {
+  col: HeaderColumn<TKey>;
   index: number;
   firstColId: string;
   sticky: boolean;
   active: boolean;
   sortDir: SortDir;
-  onToggleSort: (key: SortKey) => void;
+  onToggleSort: (key: TKey) => void;
   onStartResize: (event: ReactPointerEvent<HTMLSpanElement>, id: string) => void;
   onResizeHover: (id: string | null) => void;
   onStartDrag: (
     event: ReactPointerEvent<HTMLTableCellElement>,
-    col: Column,
+    col: HeaderColumn<TKey>,
   ) => void;
   hint: string;
 };
@@ -41,7 +48,7 @@ export type HeaderCellProps = {
  * instead of native HTML5 DnD, so buttons/text never swallow the gesture and
  * no third-party drag library is needed.
  */
-export function HeaderCell({
+export function HeaderCell<TKey extends string = string>({
   col,
   index,
   firstColId,
@@ -53,7 +60,7 @@ export function HeaderCell({
   onResizeHover,
   onStartDrag,
   hint,
-}: HeaderCellProps) {
+}: HeaderCellProps<TKey>) {
   return (
     <th
       data-col-id={col.id}

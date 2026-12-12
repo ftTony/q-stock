@@ -8,7 +8,10 @@ import {
   type SetStateAction,
 } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { Column, Layout } from "../constituents-model";
+import type { Layout } from "../constituents-model";
+
+/** Minimal header shape needed for the drag gesture (shared with the screener). */
+export type DragColumn = { id: string; label: string };
 
 type ColDrag = {
   id: string;
@@ -44,7 +47,7 @@ export function useConstituentsReorder({
 
   const startColDrag = (
     event: ReactPointerEvent<HTMLTableCellElement>,
-    col: Column,
+    col: DragColumn,
   ) => {
     if (event.button !== 0 || isResizing) return;
     colDragRef.current = {

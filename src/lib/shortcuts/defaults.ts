@@ -12,6 +12,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionMeta[] = [
   { id: "openTrade", group: "nav", labelKey: "actionOpenTrade" },
   { id: "openReview", group: "nav", labelKey: "actionOpenReview" },
   { id: "openAi", group: "nav", labelKey: "actionOpenAi" },
+  { id: "openScreener", group: "nav", labelKey: "actionOpenScreener" },
   { id: "toggleWatchlist", group: "nav", labelKey: "actionToggleWatchlist" },
   { id: "toggleRail", group: "nav", labelKey: "actionToggleRail" },
   { id: "strategyPick", group: "nav", labelKey: "actionStrategyPick" },
@@ -57,6 +58,8 @@ export const DEFAULT_SHORTCUT_KEYMAP: ShortcutKeymap = {
   openTrade: "o",
   openReview: "r",
   openAi: "i",
+  /** Filter/screener dock; bare `f` is chart fullscreen. */
+  openScreener: "shift+f",
   toggleWatchlist: "w",
   toggleRail: "backslash",
   strategyPick: "t",

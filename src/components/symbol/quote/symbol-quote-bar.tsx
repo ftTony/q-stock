@@ -13,6 +13,7 @@ import {
   type FeedStatusKind,
 } from "@/components/symbol/quote/symbol-feed-status";
 import { SymbolShareMenu } from "@/components/symbol/quote/symbol-share-menu";
+import { SymbolTradeMenu } from "@/components/symbol/quote/symbol-trade-menu";
 import { SymbolQuoteInlineStats } from "@/components/symbol/quote/symbol-quote-inline-stats";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-panel";
 import { useNetworkOnline } from "@/hooks/use-network-online";
@@ -346,18 +347,10 @@ export const SymbolQuoteBar = memo(function SymbolQuoteBar({
           {ruleBtn}
           {/* Desktop only — H5 uses SymbolMobileTradeBar (aw-btn-pill beats Tailwind `hidden`). */}
           {onOpenTrade ? (
-            <div className="hidden lg:contents">
-              <button
-                type="button"
-                onClick={onOpenTrade}
-                className="aw-btn-pill"
-                title={tradeButtonLabel ?? t("tradeDock")}
-                data-tour="rail-order"
-                data-guide-primary=""
-              >
-                {tradeButtonLabel ?? t("tradeDock")}
-              </button>
-            </div>
+            <SymbolTradeMenu
+              onOpenTrade={onOpenTrade}
+              label={tradeButtonLabel ?? t("tradeDock")}
+            />
           ) : null}
           <div className="hidden lg:contents">
             <SymbolShareMenu

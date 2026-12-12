@@ -36,6 +36,7 @@ export const queryKeys = {
   },
   market: {
     boards: (assetType: string) => ["market", "boards", assetType] as const,
+    screener: (key: string) => ["market", "screener", key] as const,
     news: (assetType: string) => ["market", "news", assetType] as const,
     sentiment: (assetType: string) =>
       ["market", "sentiment", assetType] as const,

@@ -145,7 +145,7 @@ export function DeskScreenerWidget({ widget }: Props) {
             ) : null}
             {rows.map((row) => {
               const pct = row.percentChange ?? 0;
-              const href = `/symbol/${encodeURIComponent(row.symbol)}?assetType=${market}`;
+              const href = `/symbol/${market}/${encodeURIComponent(row.symbol)}`;
               return (
                 <tr
                   key={row.symbol}

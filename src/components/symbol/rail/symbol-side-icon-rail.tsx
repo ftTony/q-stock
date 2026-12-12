@@ -6,8 +6,9 @@ import {
   IconRailExpand,
 } from "@/components/symbol/watchlist/watchlist-toggle-icons";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
+import { prefetchSymbolDockScreenerPanel } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 
-export type SideIconId = "ai" | "trade" | "news" | "comments";
+export type SideIconId = "ai" | "trade" | "screener" | "news" | "comments";
 
 type Props = {
   /** Currently open tool; null when none. */
@@ -39,6 +40,21 @@ function IconTrade({ className }: { className?: string }) {
       />
       <path
         d="M8 15l2.8-3 2 2L16.5 9"
+        stroke="currentColor"
+        strokeWidth={SW}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** Screener — funnel with filter lines. */
+function IconScreener({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4.5 5.5h15l-6 6.8v5.2l-3 1.5v-6.7l-6-6.8z"
         stroke="currentColor"
         strokeWidth={SW}
         strokeLinecap="round"
@@ -123,11 +139,12 @@ function IconAi({ className }: { className?: string }) {
 
 type Item = {
   id: SideIconId;
-  labelKey: "openAi" | "tradeDock" | "newsPress" | "comments";
+  labelKey: "openAi" | "tradeDock" | "screener" | "newsPress" | "comments";
   ruleBefore?: boolean;
 };
 
 const ITEMS: Item[] = [
+  { id: "screener", labelKey: "screener" },
   { id: "trade", labelKey: "tradeDock" },
   { id: "news", labelKey: "newsPress", ruleBefore: true },
   { id: "comments", labelKey: "comments" },
@@ -136,6 +153,7 @@ const ITEMS: Item[] = [
 
 const ICONS: Record<SideIconId, typeof IconTrade> = {
   trade: IconTrade,
+  screener: IconScreener,
   news: IconNews,
   comments: IconComments,
   ai: IconAi,
@@ -183,6 +201,13 @@ export function SymbolSideIconRail({
         const ruleBefore =
           (onToggleRail && item.id === firstToolId) ||
           (item.ruleBefore && showNews);
+        // Warm the screener chunk on intent, so opening the dock has no gap.
+        const warmScreener =
+          item.id === "screener"
+            ? () => {
+                void prefetchSymbolDockScreenerPanel();
+              }
+            : undefined;
         return (
           <NavIconTooltip key={item.id} label={t(item.labelKey)} side="left">
             <button
@@ -193,6 +218,8 @@ export function SymbolSideIconRail({
               data-rule-before={ruleBefore ? "true" : undefined}
               data-tour={item.id === "trade" ? "rail-order" : undefined}
               onClick={() => onSelect(item.id)}
+              onPointerEnter={warmScreener}
+              onFocus={warmScreener}
               className="aw-side-icon-btn"
             >
               <Icon className={glyph} />

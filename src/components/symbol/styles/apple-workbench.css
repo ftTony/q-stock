@@ -50,14 +50,6 @@
   font-size: 13px;
 }
 
-.aw-surface,
-.aw-region {
-  background: var(--aw-canvas);
-  border: 1px solid var(--aw-hairline);
-  border-radius: var(--aw-radius-lg);
-  box-shadow: none;
-}
-
 .aw-surface-flush {
   background: var(--aw-canvas);
   border: 1px solid var(--aw-hairline);
@@ -69,10 +61,6 @@
   display: flex;
   flex-direction: column;
   gap: 0;
-}
-
-.aw-stack > .aw-surface {
-  flex-shrink: 0;
 }
 
 .aw-stack-y {
@@ -118,14 +106,12 @@
 }
 
 .aw-workbench-rail .qt-panel,
-.aw-workbench-rail .aw-surface,
 .aw-workbench-rail .aw-surface-flush {
   border: none;
   border-radius: 0;
   box-shadow: none;
 }
 
-.aw-workbench-grid > .aw-stack-y > .aw-surface,
 .aw-workbench-grid > .aw-stack-y > .aw-surface-flush {
   border: none;
   border-radius: 0;
@@ -634,10 +620,6 @@ html.aw-rail-resizing {
   }
 }
 
-.aw-parchment {
-  background: var(--aw-parchment);
-}
-
 .aw-ticker {
   font-family:
     "SF Pro Display",
@@ -771,12 +753,6 @@ html.aw-rail-resizing {
   letter-spacing: -0.12px;
 }
 
-.aw-chip-active {
-  border: 2px solid var(--aw-primary-focus);
-  color: var(--aw-ink);
-  font-weight: 600;
-}
-
 .aw-text-link {
   color: var(--aw-primary, var(--brand-text));
   font-size: 14px;
@@ -829,39 +805,6 @@ html.aw-rail-resizing {
 .aw-toolbar-btn:not([data-active="true"]):hover {
   background: color-mix(in srgb, var(--aw-ink) 6%, transparent);
   color: var(--aw-ink);
-}
-
-.aw-segment,
-.aw-segment > div,
-.aw-segment [role="tab"] {
-  border-radius: 0 !important;
-}
-
-.aw-segment {
-  border: none;
-  border-bottom: 1px solid var(--aw-hairline);
-  background: transparent;
-  padding: 0;
-}
-
-.aw-segment [role="tab"] {
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.12px;
-  padding: 6px 4px;
-}
-
-.aw-segment [role="tab"][aria-selected="true"] {
-  font-weight: 600;
-}
-
-.aw-side-seg [role="tab"] {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.08px;
-  padding: 8px 6px;
 }
 
 /* Trade dock buy/sell — App 直角; pill fills each half flush (no inset float). */
@@ -1069,10 +1012,6 @@ html.aw-rail-resizing {
 .aw-mobile-more-chip[data-active="true"]:hover {
   background: var(--brand-soft);
   color: var(--brand-text);
-}
-
-.aw-hairline {
-  border-color: var(--aw-hairline);
 }
 
 /*

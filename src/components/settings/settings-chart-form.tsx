@@ -129,6 +129,12 @@ export function SettingsChartForm({ hideReset = false }: SettingsChartFormProps 
         hint={tSymbol("chartShowWatermarkHint")}
       />
       <ToggleRow
+        checked={prefs.showViewControls}
+        onChange={(v) => patch({ showViewControls: v })}
+        label={tSymbol("chartShowViewControls")}
+        hint={tSymbol("chartShowViewControlsHint")}
+      />
+      <ToggleRow
         checked={prefs.includeExtendedHours}
         onChange={(v) => patch({ includeExtendedHours: v })}
         label={tSymbol("chartExtendedHours")}

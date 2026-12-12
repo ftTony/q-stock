@@ -6,6 +6,7 @@ export type ShortcutActionId =
   | "openTrade"
   | "openReview"
   | "openAi"
+  | "openScreener"
   | "toggleWatchlist"
   | "toggleRail"
   | "strategyPick"

@@ -14,6 +14,7 @@ import type { KLineData } from "klinecharts";
 import { usePreference } from "@/components/providers/preference-provider";
 import type { DrawingTool } from "@/components/charts/drawing/chart-drawing-icons";
 import { CandleChartOverlays } from "@/components/charts/candle-chart-overlays";
+import { CandleChartViewControls } from "@/components/charts/candle-chart-view-controls";
 import { useChartDrawingChrome } from "@/components/charts/hooks/use-chart-drawing-chrome";
 import type { UserDrawingChart } from "@/components/charts/drawing/chart-user-drawing";
 import { syncCandleIndicators } from "@/components/charts/candle-chart-indicators";
@@ -91,6 +92,7 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       corporateEvents = [],
       reloadKey,
       chartSettings = DEFAULT_CHART_UI_SETTINGS,
+      showViewControls = false,
       onFullscreenChange,
     },
     ref,
@@ -339,6 +341,11 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       patchDrawingMode,
       toggleFullscreen,
       captureScreenshot,
+      zoomIn,
+      zoomOut,
+      scrollLeft,
+      scrollRight,
+      resetView,
       barCloseAtClientX,
     } = useCandleChartActions({
       shellRef,
@@ -415,6 +422,15 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
             ref={containerRef}
             className={candleChartPlotClass(fullscreen, fillParent)}
           />
+          {showViewControls ? (
+            <CandleChartViewControls
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+              onScrollLeft={scrollLeft}
+              onScrollRight={scrollRight}
+              onResetView={resetView}
+            />
+          ) : null}
           {chartSettings.showWatermark ? (
             <div
               aria-hidden

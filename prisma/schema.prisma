@@ -824,12 +824,22 @@ enum FeatureSuggestionStatus {
   reviewed
 }
 
+/** Feedback topic chosen by the user in the compose form. */
+enum FeedbackCategory {
+  feature
+  usage
+  content
+  account
+  other
+}
+
 model FeatureSuggestion {
   id        String                   @id @default(cuid())
   userId    String?
   /** Snapshot for guest or when user email changes. */
   email     String?
   body      String
+  category  FeedbackCategory         @default(feature)
   /** Optional compressed image data URL (client-capped; keep small for 1GB hosts). */
   imageData String?
   status    FeatureSuggestionStatus  @default(open)

@@ -4,6 +4,7 @@ import { useRouter } from "@/i18n/routing";
 import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
 import {
   prefetchDrawingToolsAndChrome,
+  prefetchSymbolDockScreenerPanel,
   prefetchSymbolShortcutsHelp,
 } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
@@ -37,6 +38,8 @@ type Args = {
   openOrderTicket: () => void;
   openReview: () => void;
   closeDock: () => void;
+  /** Open/toggle the screener dock (mirrors the side rail's filter icon). */
+  openScreener: () => void;
   setAiOpen: (open: boolean) => void;
   setWatchOpen: (next: boolean | ((v: boolean) => boolean)) => void;
   setRailOpen: (next: boolean | ((v: boolean) => boolean)) => void;
@@ -61,6 +64,7 @@ export function useSymbolPageShortcuts(args: Args) {
     openOrderTicket,
     openReview,
     closeDock,
+    openScreener,
     setAiOpen,
     setWatchOpen,
     setRailOpen,
@@ -83,6 +87,14 @@ export function useSymbolPageShortcuts(args: Args) {
       }
       setAiOpen(true);
     },
+    // The rail (and its screener icon) only exists in the desktop side layout;
+    // leave the chord unhandled in stack layout so it is not swallowed.
+    openScreener: isStack
+      ? undefined
+      : () => {
+          void prefetchSymbolDockScreenerPanel();
+          openScreener();
+        },
     toggleWatchlist: () => {
       if (isDesktop) setWatchOpen((v) => !v);
     },
