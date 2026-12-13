@@ -32,19 +32,19 @@ export const WORKBENCH_GUIDE_EN_SYMBOL: GuideSection = {
     },
     {
       type: "h3",
-      text: "Quote bar & About",
+      text: "Quote bar & Tutorial",
     },
     {
       type: "figure",
       figure: "quote-bar",
-      caption: "Quote bar: symbol & last on the left, summary in the middle, About / alert / watchlist on the right",
+      caption: "Quote bar: symbol & last on the left, summary in the middle, Tutorial / plan / trade / alert on the right",
     },
     {
       type: "ul",
       items: [
         "Fields: last, change, volume/turnover, bid/ask, range, 52-week, mkt cap, PE, etc. (by symbol & feed).",
         "US names may show pre/post/overnight; otherwise an unavailable hint.",
-        "About: page copy (sessions, how-to) and optional shortcuts teaser—different from this global handbook.",
+        "Tutorial: opens the learning center. The Tutorial tab holds illustrated lessons (drawing, indicators, AI, options chain, options calculator) with progress and Try-it jumps; the About tab keeps page copy, sessions and the shortcuts teaser.",
         "Watchlist add places the symbol in the left strip for rotation.",
         "Alerts: trigger price + frequency (once / daily / always) for discipline, not chase.",
       ],
@@ -132,7 +132,7 @@ export const WORKBENCH_GUIDE_EN_SYMBOL: GuideSection = {
         "W: watchlist strip.",
         "\\: plan/tool rail.",
         "Ctrl+K: global search (effective keymap wins).",
-        "Shift+/: full shortcut list; About may link a teaser.",
+        "Shift+/: full shortcut list; the About tab in the tutorial drawer also links a teaser.",
       ],
     },
     {

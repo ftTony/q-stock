@@ -94,6 +94,7 @@ export function SymbolWorkbenchCapabilityStrip({
         }}
         active={drawingOn}
         chord={drawChord}
+        dataTour="tutorial-draw-toggle"
       >
         <IconDraw className="h-4 w-4" />
       </CapBtn>
@@ -120,6 +121,7 @@ function CapBtn({
   onPrefetch,
   active,
   chord,
+  dataTour,
   children,
 }: {
   title: string;
@@ -128,6 +130,7 @@ function CapBtn({
   onPrefetch?: () => void;
   active?: boolean;
   chord: string;
+  dataTour?: string;
   children: ReactNode;
 }) {
   return (
@@ -136,6 +139,7 @@ function CapBtn({
       title={title}
       aria-label={ariaLabel}
       aria-pressed={active}
+      data-tour={dataTour}
       onMouseEnter={onPrefetch}
       onFocus={onPrefetch}
       onClick={onClick}

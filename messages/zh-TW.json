@@ -2218,6 +2218,7 @@
     "symbolDescriptionNoPrice": "{symbol}（{name}）行情、圖表與 AI 分析 — 錢力股。",
     "symbolIntro": "查看 {symbol}（{name}）行情與圖表，並沿「規則 → 模擬 → 復盤」冷靜練習。學習工具，非投資建議。",
     "symbolAbout": "說明",
+    "symbolTutorial": "教學",
     "symbolHowTitle": "本頁怎麼用",
     "symbolHow1": "先看報價與 K 線",
     "symbolHow2": "綁定規則並按計畫模擬下單",

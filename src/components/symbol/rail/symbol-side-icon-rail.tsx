@@ -216,7 +216,15 @@ export function SymbolSideIconRail({
               aria-pressed={selected}
               data-active={selected}
               data-rule-before={ruleBefore ? "true" : undefined}
-              data-tour={item.id === "trade" ? "rail-order" : undefined}
+              data-tour={
+                item.id === "trade"
+                  ? "rail-order"
+                  : item.id === "ai"
+                    ? "tutorial-ai-entry"
+                    : item.id === "screener"
+                      ? "tutorial-screener-entry"
+                      : undefined
+              }
               onClick={() => onSelect(item.id)}
               onPointerEnter={warmScreener}
               onFocus={warmScreener}

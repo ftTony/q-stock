@@ -2212,6 +2212,7 @@
     "symbolDescriptionNoPrice": "{symbol} ({name}) ราคา กราฟ และการวิเคราะห์ AI บน Qianli Gu",
     "symbolIntro": "ราคา กราฟ และวงจรแผน → จำลอง → ทบทวนอย่างใจเย็นสำหรับ {symbol} ({name}) เป็นเครื่องมือเรียนรู้ ไม่ใช่คำแนะนำการลงทุน",
     "symbolAbout": "เกี่ยวกับ",
+    "symbolTutorial": "บทเรียน",
     "symbolHowTitle": "วิธีใช้หน้านี้",
     "symbolHow1": "ดูราคาและกราฟ",
     "symbolHow2": "ผูกกฎแล้วจำลองตามแผน",

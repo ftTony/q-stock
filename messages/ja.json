@@ -2212,6 +2212,7 @@
     "symbolDescriptionNoPrice": "{symbol}（{name}）の相場・チャート・AI分析 — 銭力股。",
     "symbolIntro": "{symbol}（{name}）の相場・チャートと「ルール → 模擬 → 振り返り」の練習。学習用であり投資助言ではありません。",
     "symbolAbout": "説明",
+    "symbolTutorial": "チュートリアル",
     "symbolHowTitle": "このページの使い方",
     "symbolHow1": "気配とチャートを確認する",
     "symbolHow2": "ルールを紐づけ計画どおりに模擬注文する",

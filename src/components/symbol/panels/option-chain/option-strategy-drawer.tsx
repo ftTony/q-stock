@@ -466,6 +466,7 @@ export function OptionStrategyDrawer(props: OptionStrategyDrawerProps) {
       title={t("title")}
       subtitle={`${props.symbol} · ${props.expiry}`}
       className="aw !bg-[var(--panel)]"
+      dataTour="tutorial-option-tool-drawer"
     >
       <OptionStrategyDrawerBody {...props} />
     </SideDrawer>

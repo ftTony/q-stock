@@ -128,7 +128,7 @@ export const SymbolMobilePlanDrawer = dynamic(
   { ssr: false, loading: () => null },
 );
 
-/** Quote-bar「说明」— only after user opens; keep SEO crawl SSR elsewhere. */
+/** Quote-bar「教程」(tutorial center + about tab) — only after user opens; keep SEO crawl SSR elsewhere. */
 export const SymbolSeoAboutDrawer = dynamic(
   () =>
     prefetchSymbolSeoAboutDrawer().then((m) => ({

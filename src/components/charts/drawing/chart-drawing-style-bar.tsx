@@ -204,6 +204,7 @@ export function ChartDrawingStyleBar({
     <div
       ref={rootRef}
       role="toolbar"
+      data-tour="tutorial-draw-style"
       data-drawing-style-bar=""
       data-dragging={dragging ? "true" : undefined}
       aria-label={t("drawStyleBar")}

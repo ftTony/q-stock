@@ -201,9 +201,13 @@ export function ChartDrawingStrip({
   }, [openGroup]);
 
   return (
-    <div className="pointer-events-auto flex max-h-full w-10 flex-col items-center gap-0.5 overflow-y-auto rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)]/95 py-1 qt-scroll sm:w-11">
+    <div
+      data-tour="tutorial-draw-strip"
+      className="pointer-events-auto flex max-h-full w-10 flex-col items-center gap-0.5 overflow-y-auto rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)]/95 py-1 qt-scroll sm:w-11"
+    >
       <button
         type="button"
+        data-tour="tutorial-draw-mode"
         title={t("drawPan")}
         aria-label={t("drawPan")}
         onClick={() => {
@@ -257,6 +261,7 @@ export function ChartDrawingStrip({
 
       <button
         type="button"
+        data-tour="tutorial-draw-clear"
         title={t("drawClear")}
         aria-label={t("drawClear")}
         onClick={() => {

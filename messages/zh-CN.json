@@ -2259,6 +2259,7 @@
     "symbolDescriptionNoPrice": "{symbol}（{name}）报价与图表；可练习规则、模拟与复盘。学习工具，非投资建议。",
     "symbolIntro": "查看 {symbol}（{name}）行情与图表，并沿「规则 → 模拟 → 复盘」冷静练习。学习工具，非投资建议。",
     "symbolAbout": "说明",
+    "symbolTutorial": "教程",
     "symbolHowTitle": "本页怎么用",
     "symbolHow1": "先看报价与 K 线",
     "symbolHow2": "绑定规则并按计划模拟下单",

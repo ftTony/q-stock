@@ -869,6 +869,34 @@ html.aw-rail-resizing {
   display: none;
 }
 
+/* Learning-center tabs: a filled segment instead of a hairline + 2px mark.
+   Scoped to this host so the quote-bar and other .aw-tab lists keep their
+   underline. Radius resolves to 0 inside .aw (App 直角), 10px elsewhere. */
+.aw-tablist-quiet {
+  gap: 2px;
+  padding: 3px;
+  background: var(--aw-parchment, var(--surface-2));
+  border-radius: var(--radius-control);
+}
+
+.aw-tablist-quiet .aw-tab {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  color: var(--aw-ink-muted-48, var(--muted));
+}
+
+.aw-tablist-quiet .aw-tab[data-active="true"] {
+  background: var(--aw-canvas, var(--panel));
+  color: var(--aw-ink, var(--foreground));
+  font-weight: 600;
+}
+
+.aw-tablist-quiet .aw-tab[data-active="true"]::after {
+  content: none;
+  display: none;
+}
+
 @keyframes aw-rail-pane-in {
   from {
     opacity: 0;

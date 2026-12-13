@@ -2259,6 +2259,7 @@
     "symbolDescriptionNoPrice": "{symbol} ({name}) quotes and chart; practice rules, paper trades, and review. Learning tool — not investment advice.",
     "symbolIntro": "Quotes, chart, and a calm plan → paper → review loop for {symbol} ({name}). Learning tool — not investment advice.",
     "symbolAbout": "About",
+    "symbolTutorial": "Tutorial",
     "symbolHowTitle": "How to use this page",
     "symbolHow1": "Read the quote and chart",
     "symbolHow2": "Bind a rule and paper-trade with a plan",

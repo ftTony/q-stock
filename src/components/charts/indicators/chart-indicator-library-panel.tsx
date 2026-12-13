@@ -254,6 +254,7 @@ export function ChartIndicatorLibraryPanel({
         role="dialog"
         aria-modal="true"
         aria-label={t("indicatorLibraryTitle")}
+        data-tour="tutorial-indicator-library"
         tabIndex={-1}
         onKeyDown={onDialogKeyDown}
         className="relative z-10 flex h-[min(92vh,42rem)] w-full max-w-5xl flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)] outline-none"

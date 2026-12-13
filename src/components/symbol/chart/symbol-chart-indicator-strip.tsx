@@ -12,6 +12,10 @@ import {
   scriptIdFromFlagId,
 } from "@/components/charts/indicators/chart-user-indicator-types";
 import { prefetchIndicatorLibraryPanel } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import {
+  FINISH_TUTORIAL_GUIDE_EVENT,
+  OPEN_INDICATOR_LIBRARY_EVENT,
+} from "@/components/symbol/tutorial/symbol-tutorial-bus";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
 
 /** Always-visible strip chip; other ons appear when enabled. */
@@ -81,6 +85,25 @@ export function SymbolChartIndicatorStrip({
 
   useEffect(() => {
     setMounted(true);
+    // Tutorial「动手试试」opens the library without coupling the drawer to
+    // the chart section's internal state.
+    const openFromTutorial = () => {
+      void prefetchIndicatorLibraryPanel();
+      setLibraryOpen(true);
+    };
+    const closeFromTutorial = () => setLibraryOpen(false);
+    window.addEventListener(OPEN_INDICATOR_LIBRARY_EVENT, openFromTutorial);
+    window.addEventListener(FINISH_TUTORIAL_GUIDE_EVENT, closeFromTutorial);
+    return () => {
+      window.removeEventListener(
+        OPEN_INDICATOR_LIBRARY_EVENT,
+        openFromTutorial,
+      );
+      window.removeEventListener(
+        FINISH_TUTORIAL_GUIDE_EVENT,
+        closeFromTutorial,
+      );
+    };
   }, []);
 
   return (
@@ -127,6 +150,7 @@ export function SymbolChartIndicatorStrip({
           void prefetchIndicatorLibraryPanel();
         }}
         data-active={libraryOpen || undefined}
+        data-tour="tutorial-indicator-entry"
         className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
         title={t("indicatorLibraryTitle")}
         aria-haspopup="dialog"

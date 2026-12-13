@@ -2212,6 +2212,7 @@
     "symbolDescriptionNoPrice": "{symbol}({name}) 시세·차트·AI 분석 — 전리구.",
     "symbolIntro": "{symbol}({name}) 시세·차트와 「규칙 → 모의 → 복기」 루프. 학습용이며 투자 자문이 아닙니다.",
     "symbolAbout": "안내",
+    "symbolTutorial": "튜토리얼",
     "symbolHowTitle": "이 페이지 사용법",
     "symbolHow1": "시세와 차트를 확인합니다",
     "symbolHow2": "규칙을 연결하고 계획대로 모의 주문합니다",

@@ -176,7 +176,10 @@ export function SymbolDerivativesPanel({
     lastPriceProp !== undefined ? lastPriceProp : markPrice(quote);
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
+    <div
+      data-tour="tutorial-option-chain"
+      className="flex h-full min-h-0 flex-1 flex-col"
+    >
       {assetType === "hk" ? (
         <WarrantBoard
           symbol={symbol}

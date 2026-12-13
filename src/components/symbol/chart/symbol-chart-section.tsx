@@ -355,7 +355,10 @@ export const SymbolChartSection = memo(function SymbolChartSection({
           setSoonToast(tCommon("watchAdded"));
         }}
       />
-      <div className="aw-chart-toolbar wb-edge-b relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 bg-[var(--surface)] px-2">
+      <div
+        data-tour="tutorial-chart-toolbar"
+        className="aw-chart-toolbar wb-edge-b relative z-20 flex shrink-0 flex-nowrap items-center gap-0.5 bg-[var(--surface)] px-2"
+      >
         <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {periods.map((key) => (
             <button
