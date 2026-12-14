@@ -34,6 +34,8 @@ export function SideDrawer(props: {
   side?: "left" | "right";
   /** Narrower panel (Futu watchlist strip). */
   widthClassName?: string;
+  /** Optional anchor for tutorials / spotlight guides. */
+  dataTour?: string;
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -128,6 +130,7 @@ export function SideDrawer(props: {
         role="dialog"
         aria-modal="true"
         aria-label={props.title}
+        data-tour={props.dataTour}
         style={panelStyle}
         className={`qt-portal-shell absolute ${yClass} ${sidePos} flex ${width} flex-col ${sideBorder} bg-[var(--panel)] pb-[env(safe-area-inset-bottom,0px)] shadow-2xl transition-transform duration-300 ease-out ${
           useEdgeTransform

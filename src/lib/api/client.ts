@@ -30,6 +30,7 @@ const V1_FULL_PREFIXES = [
   "/api/comments",
   "/api/research-cards",
   "/api/review",
+  "/api/screener",
 ] as const;
 
 /** Billing paths still on Next (Stripe checkout/portal/webhook/events). */

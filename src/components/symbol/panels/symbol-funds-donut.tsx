@@ -1,6 +1,7 @@
 "use client";
 
 import type { CapitalSnapshot } from "@/lib/market/providers/longbridge-research";
+import { layoutDonutLabels } from "@/components/symbol/panels/symbol-funds-donut-layout";
 
 type Seg = {
   key: string;
@@ -18,17 +19,12 @@ type Arc = Seg & {
 
 const CX = 140;
 const CY = 112;
-const R_OUT = 58;
-const R_IN = 36;
+/** Same as original; bump slightly so the ring reads fuller beside short labels. */
+const R_OUT = 62;
+const R_IN = 38;
 const GAP = 0.035; // radians gap between slices
-const LABEL_R = 86;
-
-function polar(cx: number, cy: number, r: number, angle: number) {
-  return {
-    x: cx + r * Math.cos(angle),
-    y: cy + r * Math.sin(angle),
-  };
-}
+/** Horizontal gap from outer ring → label column (short leaders, Futu-like). */
+const LABEL_GAP = 18;
 
 function donutPath(
   cx: number,
@@ -39,10 +35,22 @@ function donutPath(
   end: number,
 ): string {
   const large = end - start > Math.PI ? 1 : 0;
-  const p0 = polar(cx, cy, rOut, start);
-  const p1 = polar(cx, cy, rOut, end);
-  const p2 = polar(cx, cy, rIn, end);
-  const p3 = polar(cx, cy, rIn, start);
+  const p0 = {
+    x: cx + rOut * Math.cos(start),
+    y: cy + rOut * Math.sin(start),
+  };
+  const p1 = {
+    x: cx + rOut * Math.cos(end),
+    y: cy + rOut * Math.sin(end),
+  };
+  const p2 = {
+    x: cx + rIn * Math.cos(end),
+    y: cy + rIn * Math.sin(end),
+  };
+  const p3 = {
+    x: cx + rIn * Math.cos(start),
+    y: cy + rIn * Math.sin(start),
+  };
   return [
     `M ${p0.x} ${p0.y}`,
     `A ${rOut} ${rOut} 0 ${large} 1 ${p1.x} ${p1.y}`,
@@ -121,6 +129,14 @@ export function SymbolFundsDonut({ data }: { data: CapitalSnapshot }) {
   const arcs = toArcs(buildFundsSegments(data));
   if (!arcs.length) return null;
 
+  const labels = layoutDonutLabels(arcs, {
+    cx: CX,
+    cy: CY,
+    rOut: R_OUT,
+    labelGap: LABEL_GAP,
+  });
+  const byKey = new Map(labels.map((l) => [l.key, l]));
+
   return (
     <svg
       viewBox="0 0 280 224"
@@ -129,11 +145,8 @@ export function SymbolFundsDonut({ data }: { data: CapitalSnapshot }) {
       aria-hidden
     >
       {arcs.map((a) => {
-        const midOuter = polar(CX, CY, R_OUT + 4, a.mid);
-        const elbow = polar(CX, CY, LABEL_R - 8, a.mid);
-        const right = Math.cos(a.mid) >= 0;
-        const labelX = right ? CX + LABEL_R + 4 : CX - LABEL_R - 4;
-        const labelY = elbow.y;
+        const lab = byKey.get(a.key);
+        if (!lab) return null;
         return (
           <g key={a.key}>
             <path
@@ -143,7 +156,7 @@ export function SymbolFundsDonut({ data }: { data: CapitalSnapshot }) {
               strokeWidth={1.5}
             />
             <path
-              d={`M ${midOuter.x} ${midOuter.y} L ${elbow.x} ${elbow.y} L ${labelX} ${labelY}`}
+              d={`M ${lab.midOuterX} ${lab.midOuterY} L ${lab.elbowX} ${lab.elbowY} L ${lab.labelX} ${lab.labelY}`}
               fill="none"
               stroke={a.color}
               strokeWidth={1}
@@ -151,9 +164,9 @@ export function SymbolFundsDonut({ data }: { data: CapitalSnapshot }) {
               strokeLinejoin="round"
             />
             <text
-              x={labelX}
-              y={labelY}
-              textAnchor={right ? "start" : "end"}
+              x={lab.labelX}
+              y={lab.labelY}
+              textAnchor={lab.right ? "start" : "end"}
               dominantBaseline="middle"
               className="fill-[var(--foreground)]"
               style={{ fontSize: 10, fontVariantNumeric: "tabular-nums" }}

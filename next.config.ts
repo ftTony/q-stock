@@ -71,6 +71,7 @@ const nextConfig: NextConfig = {
       "sentiment",
       "comments",
       "research-cards",
+      "screener",
     ].flatMap((p) => [
       { source: `/api/${p}`, destination: `${apiInternal}/api/v1/${p}` },
       {

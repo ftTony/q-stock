@@ -12,7 +12,7 @@ type Props = {
 
 /**
  * SSR-only crawl payload — zero layout so it never fights plan CTAs / bottom nav.
- * Humans open the same copy via QuoteBar「说明」→ drawer.
+ * Humans open the same copy via QuoteBar「教程」→ drawer「说明」tab.
  */
 export function SymbolSeoCrawl({ symbol, assetType, copy }: Props) {
   const title =

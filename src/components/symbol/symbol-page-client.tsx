@@ -2,6 +2,19 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { readChartUiSettings, writeChartUiSettings } from "@/components/charts/candle-chart-settings";
+import { notifyChartSettingsChanged } from "@/components/charts/chart-settings-events";
+import { prefetchDrawingToolsAndChrome } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import {
+  finishTutorialGuide,
+  requestIndicatorLibrary,
+  requestOptionTool,
+} from "@/components/symbol/tutorial/symbol-tutorial-bus";
+import { SymbolTutorialGuide } from "@/components/symbol/tutorial/symbol-tutorial-guide";
+import type {
+  TutorialAction,
+  TutorialResume,
+} from "@/components/symbol/tutorial/symbol-tutorial-model";
 import { SymbolPageChartSlot } from "@/components/symbol/chart/symbol-page-chart-slot";
 import { SymbolPageOverlays } from "@/components/symbol/page/symbol-page-overlays";
 import { SymbolWorkbenchBody } from "@/components/symbol/page/symbol-workbench-body";
@@ -30,7 +43,10 @@ import { TopToast } from "@/components/ui/top-toast";
 import { LG_MIN, useMinWidth } from "@/hooks/use-min-width";
 import { useSymbolPageShortcuts } from "@/components/symbol/hooks/use-symbol-page-shortcuts";
 import { useWarmSymbolChart } from "@/components/symbol/hooks/use-warm-symbol-chart";
-import { SYMBOL_PAGE_SHORTCUTS_NAMESPACES } from "@/i18n/symbol-page-namespaces";
+import {
+  SYMBOL_PAGE_SHORTCUTS_NAMESPACES,
+  SYMBOL_PAGE_TUTORIAL_GUIDE_NAMESPACES,
+} from "@/i18n/symbol-page-namespaces";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import { isMarketIndexSymbol } from "@/lib/market/indices";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
@@ -93,6 +109,12 @@ export function SymbolPageClient({
   const identityRef = useRef(identity);
   const [stackKey, setStackKey] = useState(0);
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+  /** 「动手试试」spotlight: set after the action runs, cleared on dismiss. */
+  const [tutorialGuideAction, setTutorialGuideAction] =
+    useState<TutorialAction | null>(null);
+  /** Lesson + step to restore when the spotlight guide finishes. */
+  const [tutorialResume, setTutorialResume] =
+    useState<TutorialResume | null>(null);
 
   useLayoutEffect(() => {
     const previous = identityRef.current;
@@ -210,6 +232,7 @@ export function SymbolPageClient({
     openOrderTicket,
     openReview,
     closeDock,
+    openScreener: () => selectSide("screener"),
     setAiOpen,
     setWatchOpen,
     setRailOpen,
@@ -267,6 +290,85 @@ export function SymbolPageClient({
     [isStack, selectSide, setAiOpen, closeDock, setStackTab],
   );
 
+  /** Tutorial「动手试试」: close the drawer, then jump into the real feature. */
+  const handleTryLesson = useCallback(
+    (action: TutorialAction, resume: TutorialResume) => {
+      setTutorialResume(resume);
+      p.setSeoOpen(false);
+      switch (action) {
+        case "drawing":
+        case "drawingEdit": {
+          const cur = readChartUiSettings();
+          if (!cur.showDrawingTools) {
+            void prefetchDrawingToolsAndChrome();
+            writeChartUiSettings({ ...cur, showDrawingTools: true });
+            queueMicrotask(() => notifyChartSettingsChanged());
+          }
+          s.setTab("chart");
+          break;
+        }
+        case "indicators":
+        case "customIndicator":
+          s.setTab("chart");
+          queueMicrotask(() => requestIndicatorLibrary());
+          break;
+        case "period":
+          s.setResolution("D");
+          s.setTab("chart");
+          break;
+        case "ai":
+          if (isStack) {
+            setStackTab("ai");
+            p.closeDock();
+          } else {
+            p.setAiOpen(true);
+          }
+          break;
+        case "optionsChain":
+          s.setTab("derivatives");
+          break;
+        case "optionsTool":
+          // Open the in-page option strategy drawer, not the standalone estimator.
+          s.setTab("derivatives");
+          requestOptionTool();
+          break;
+        case "plan":
+          openPlan();
+          break;
+        case "watchlist":
+          setWatchOpen(true);
+          break;
+        case "screener":
+          selectSide("screener");
+          break;
+        default:
+          break;
+      }
+      // Show the beginner spotlight once the feature has mounted. If it has
+      // no visible anchors the guide closes itself immediately and reopens
+      // the tutorial below.
+      setTutorialGuideAction(action);
+    },
+    [p, s, isStack, setStackTab, openPlan, setWatchOpen, selectSide],
+  );
+
+  /** Guide finished (or had nothing to highlight): return to the lesson. */
+  const closeTutorialGuide = useCallback(() => {
+    setTutorialGuideAction(null);
+    // Close overlays 「动手试试」 opened so the restored drawer is the only modal.
+    finishTutorialGuide();
+    if (tutorialResume) p.setSeoOpen(true);
+  }, [tutorialResume, p]);
+
+  /** A normal drawer close must not resurrect an old restore point. */
+  const onSeoOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) setTutorialResume(null);
+      p.setSeoOpen(open);
+    },
+    [p],
+  );
+
   const marketCap = useMemo(() => {
     const hit = s.earningsMetrics.find((m) => m.key === "marketCapitalization");
     const v = hit?.value;
@@ -280,7 +382,7 @@ export function SymbolPageClient({
   const onToggleWatchlist = s.toggleWatchlist;
   const onHistoryGap = useCallback(() => {
     void s.refetchCandles();
-  }, [s.refetchCandles]);
+  }, [s]);
 
   // Screenshot header reads this ref on demand — synced by QuoteRefSync island.
   const quoteRef = useRef<Quote | null | undefined>(initialQuote);
@@ -378,6 +480,16 @@ export function SymbolPageClient({
             />
           </LazyMergeMessages>
         ) : null}
+        {tutorialGuideAction ? (
+          <LazyMergeMessages
+            namespaces={SYMBOL_PAGE_TUTORIAL_GUIDE_NAMESPACES}
+          >
+            <SymbolTutorialGuide
+              action={tutorialGuideAction}
+              onClose={closeTutorialGuide}
+            />
+          </LazyMergeMessages>
+        ) : null}
         <SymbolWorkbenchBody
           symbol={symbol}
           assetType={assetType}
@@ -408,7 +520,7 @@ export function SymbolPageClient({
           openSymbolReview={openSymbolReview}
           onSideSelect={onSideSelect}
           onToggleWatchlist={onToggleWatchlist}
-          aboutLabel={seoCopy.aboutLabel}
+          aboutLabel={seoCopy.tutorialLabel}
           onOpenAbout={() => p.setSeoOpen(true)}
           resizing={
             rail.dragging ||
@@ -485,10 +597,12 @@ export function SymbolPageClient({
           aiOpen={isStack ? false : p.aiOpen}
           onAiOpenChange={(open) => setAiOverlayOpen(open, isStack)}
           seoOpen={p.seoOpen}
-          onSeoOpenChange={p.setSeoOpen}
+          onSeoOpenChange={onSeoOpenChange}
           seoCopy={seoCopy}
           seoPeers={seoPeers}
+          tutorialResume={tutorialResume}
           onOpenShortcutsHelp={() => setShortcutsHelpOpen(true)}
+          onTryLesson={handleTryLesson}
         />
       </div>
     </SymbolNavPendingProvider>

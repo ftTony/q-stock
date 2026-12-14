@@ -160,6 +160,9 @@ export type SymbolSeoCopy = {
   asOfLabel: string | null;
   currency: string;
   intro: string;
+  /** Quote-bar entry label — now the tutorial center. */
+  tutorialLabel: string;
+  /** Legacy about copy, kept as the second tab inside the drawer. */
   aboutLabel: string;
   howTitle: string;
   howSteps: [string, string, string];
@@ -234,6 +237,7 @@ export async function buildSymbolSeoCopy(
   const session = t(`sessions.${assetType}`);
   const crawl = {
     intro: t("symbolIntro", { symbol, name }),
+    tutorialLabel: t("symbolTutorial"),
     aboutLabel: t("symbolAbout"),
     howTitle: t("symbolHowTitle"),
     howSteps: [t("symbolHow1"), t("symbolHow2"), t("symbolHow3")] as [

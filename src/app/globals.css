@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/* Tailwind v4 auto-detection walks the whole repo (docs/, scripts/, messages/,
+   .agents/, services/api/.venv, generated design HTML...). Those files emit
+   utility classes no page ever renders and slow down every CSS rebuild.
+   `source(none)` disables auto-detection; `@source` is relative to this file,
+   so "../" is the entire src/ tree where all runtime markup lives. */
+@import "tailwindcss" source(none);
+@source "../";
 
 /* Workbench-aligned tokens — single source for App shell + symbol `.aw`. */
 :root {
@@ -609,10 +615,33 @@ a.qt-btn-ghost:hover,
 }
 
 /* Hide native horizontal bar; vertical keeps `.qt-scroll` thin style.
-   Components draw `.qt-h-thumb` over the scrollable (non-frozen) region. */
+   Components draw `.qt-h-thumb` over the scrollable (non-frozen) region.
+   Chrome 121+ / Safari 18+ ignore every ::-webkit-scrollbar-* rule once a
+   standard `scrollbar-width` / `scrollbar-color` is set to a non-auto value,
+   so `.qt-scroll`'s `thin` would leave the native horizontal thumb painted
+   underneath the custom thumb (a visibly doubled, out-of-sync bar). Reset the
+   standard properties to auto on this element so the pseudo-element rules win. */
+.qt-scroll.qt-scroll-hide-x {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+.qt-scroll-hide-x::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
 .qt-scroll-hide-x::-webkit-scrollbar:horizontal {
   height: 0;
   display: none;
+}
+
+/* Firefox cannot address a single axis with the standard properties; there
+   the custom thumb wins and both native bars are suppressed. */
+@supports (-moz-appearance: none) {
+  .qt-scroll.qt-scroll-hide-x {
+    scrollbar-width: none;
+  }
 }
 
 /* Constituents H thumb: visually identical to the option-chain native bar.

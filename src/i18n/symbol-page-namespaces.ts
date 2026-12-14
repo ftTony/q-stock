@@ -58,7 +58,11 @@ export const SYMBOL_PAGE_SEO_NAMESPACES = ["seo", "shortcuts"] as const;
 /** Shortcuts help + layout settings shortcuts tab. */
 export const SYMBOL_PAGE_SHORTCUTS_NAMESPACES = ["shortcuts"] as const;
 
+/** Tutorial 「Try it」 spotlight reuses the pathGuide button labels. */
+export const SYMBOL_PAGE_TUTORIAL_GUIDE_NAMESPACES = ["pathGuide"] as const;
+
 export const SYMBOL_PAGE_LAZY_NAMESPACES = [
   ...SYMBOL_PAGE_AI_NAMESPACES,
   ...SYMBOL_PAGE_PANEL_NAMESPACES,
+  ...SYMBOL_PAGE_TUTORIAL_GUIDE_NAMESPACES,
 ] as const;

@@ -17,6 +17,7 @@ import {
   SymbolDockNewsPanel,
   type NewsFeedTab,
 } from "@/components/symbol/dock/symbol-dock-news-panel";
+import { SymbolDockScreenerPanel } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolDockTradeBody } from "@/components/symbol/dock/symbol-dock-trade-body";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
 
@@ -116,19 +117,23 @@ export function SymbolDockDrawers({
       ? tradeIsTicket
         ? tTrading("deskTicketTitle")
         : tTrading("deskTabsLabel")
-      : dock === "news"
-        ? t("newsPress")
-        : dock === "comments"
-          ? t("comments")
-          : "";
+      : dock === "screener"
+        ? t("screener")
+        : dock === "news"
+          ? t("newsPress")
+          : dock === "comments"
+            ? t("comments")
+            : "";
 
   // H5: full-bleed; desktop: compact strip (no split rail in the dock).
   const widthClassName =
     dock === "trade"
       ? "w-full max-w-none lg:max-w-[26rem]"
-      : dock === "news" || dock === "comments"
-        ? "w-full max-w-none lg:max-w-[28rem]"
-        : undefined;
+      : dock === "screener"
+        ? "w-full max-w-none lg:max-w-[min(72rem,calc(100vw-4rem))]"
+        : dock === "news" || dock === "comments"
+          ? "w-full max-w-none lg:max-w-[28rem]"
+          : undefined;
 
   return (
     <SideDrawer
@@ -181,6 +186,10 @@ export function SymbolDockDrawers({
             />
           )}
         </div>
+      ) : null}
+
+      {dock === "screener" ? (
+        <SymbolDockScreenerPanel assetType={assetType} />
       ) : null}
 
       {dock === "news" ? (

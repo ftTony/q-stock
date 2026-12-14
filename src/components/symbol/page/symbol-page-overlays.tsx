@@ -18,6 +18,10 @@ import type { NewsFeedTab } from "@/components/symbol/dock/symbol-dock-news-pane
 import { useElementTop } from "@/hooks/use-element-top";
 import { SYMBOL_PAGE_SEO_NAMESPACES } from "@/i18n/symbol-page-namespaces";
 import type { SymbolSeoCopy } from "@/lib/seo/symbol-metadata";
+import type {
+  TutorialAction,
+  TutorialResume,
+} from "@/components/symbol/tutorial/symbol-tutorial-model";
 import type { AssetType } from "@/lib/types";
 import type { FormEvent } from "react";
 
@@ -82,6 +86,10 @@ type Props = {
   seoCopy: SymbolSeoCopy;
   seoPeers: string[];
   onOpenShortcutsHelp?: () => void;
+  /** Tutorial 「动手试试」— jump into the corresponding symbol-page feature. */
+  onTryLesson?: (action: TutorialAction, resume: TutorialResume) => void;
+  /** Restore point when the drawer reopens after the spotlight guide. */
+  tutorialResume?: TutorialResume | null;
 };
 
 /** Dock / plan drawer / AI — kept out of page-client for file-size. */
@@ -191,6 +199,8 @@ export function SymbolPageOverlays(p: Props) {
             topOffsetPx={topOffset}
             showShortcuts={p.isDesktop}
             onOpenShortcutsHelp={p.onOpenShortcutsHelp}
+            resume={p.tutorialResume}
+            onTryLesson={p.onTryLesson}
           />
         </LazyMergeMessages>
       ) : null}

@@ -22,6 +22,7 @@ export type SymbolShortcutHandlers = {
   openTrade?: () => void;
   openReview?: () => void;
   openAi?: () => void;
+  openScreener?: () => void;
   toggleWatchlist?: () => void;
   toggleRail?: () => void;
   strategyPick?: () => void;
@@ -87,6 +88,9 @@ function dispatch(
     case "openAi":
       h.openAi?.();
       return Boolean(h.openAi);
+    case "openScreener":
+      h.openScreener?.();
+      return Boolean(h.openScreener);
     case "toggleWatchlist":
       h.toggleWatchlist?.();
       return Boolean(h.toggleWatchlist);

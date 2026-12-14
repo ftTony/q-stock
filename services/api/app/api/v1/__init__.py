@@ -12,6 +12,7 @@ from app.api.v1 import (
     market_content,
     research_cards,
     review,
+    screener,
     strategies,
     trade_notifies,
     trade_password,
@@ -29,6 +30,7 @@ api_router.include_router(auth_oauth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(market.router, tags=["market"])
 api_router.include_router(market_advanced.router, tags=["market-advanced"])
 api_router.include_router(market_content.router, tags=["market-content"])
+api_router.include_router(screener.router, tags=["screener"])
 api_router.include_router(watchlist.router, tags=["watchlist"])
 api_router.include_router(trading.router, prefix="/trading", tags=["trading"])
 api_router.include_router(trade_password.router, prefix="/trading", tags=["trading"])

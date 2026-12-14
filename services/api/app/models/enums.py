@@ -36,3 +36,6 @@ AlertCondition = pg_enum("gte", "lte", name="AlertCondition")
 AlertStatus = pg_enum("active", "triggered", "disabled", name="AlertStatus")
 AlertFrequency = pg_enum("once", "daily", "always", name="AlertFrequency")
 FeatureSuggestionStatus = pg_enum("open", "reviewed", name="FeatureSuggestionStatus")
+FeedbackCategory = pg_enum(
+    "feature", "usage", "content", "account", "other", name="FeedbackCategory"
+)

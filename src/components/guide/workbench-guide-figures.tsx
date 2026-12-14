@@ -192,7 +192,7 @@ function SymbolLayoutFigure({ caption }: FigProps) {
       {/* quote */}
       <rect x="80" y="8" width="400" height="36" fill={parch} stroke={brand} strokeWidth="1.5" />
       <text x="92" y="30" fill={ink} fontSize="11" fontFamily="system-ui,sans-serif">
-        报价条 · 说明 · 提醒 · 加自选
+        报价条 · 教程 · 提醒 · 加自选
       </text>
       {/* chart */}
       <rect x="80" y="44" width="400" height="120" fill={panel} stroke={line} />
@@ -250,7 +250,7 @@ function QuoteBarFigure({ caption }: FigProps) {
       </text>
       <rect x="400" y="30" width="48" height="24" fill={parch} stroke={line} />
       <text x="424" y="46" textAnchor="middle" fill={ink} fontSize="10" fontFamily="system-ui,sans-serif">
-        说明
+        教程
       </text>
       <rect x="456" y="30" width="40" height="24" fill={parch} stroke={line} />
       <text x="476" y="46" textAnchor="middle" fill={ink} fontSize="10" fontFamily="system-ui,sans-serif">

@@ -8,6 +8,7 @@ import {
 import { SymbolDesktopRailSkeleton } from "@/components/symbol/rail/symbol-desktop-rail-skeleton";
 import { SymbolWatchlistPaneSkeleton } from "@/components/symbol/watchlist/symbol-watchlist-pane-skeleton";
 import {
+  prefetchSymbolDockScreenerPanel,
   prefetchSymbolSeoAboutDrawer,
   prefetchSymbolShortcutsHelp,
 } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
@@ -127,13 +128,22 @@ export const SymbolMobilePlanDrawer = dynamic(
   { ssr: false, loading: () => null },
 );
 
-/** Quote-bar「说明」— only after user opens; keep SEO crawl SSR elsewhere. */
+/** Quote-bar「教程」(tutorial center + about tab) — only after user opens; keep SEO crawl SSR elsewhere. */
 export const SymbolSeoAboutDrawer = dynamic(
   () =>
     prefetchSymbolSeoAboutDrawer().then((m) => ({
       default: m.SymbolSeoAboutDrawer,
     })),
   { ssr: false, loading: () => null },
+);
+
+/** Screener dock — only when the rail entry is opened (hover-prefetched). */
+export const SymbolDockScreenerPanel = dynamic(
+  () =>
+    prefetchSymbolDockScreenerPanel().then((m) => ({
+      default: m.SymbolDockScreenerPanel,
+    })),
+  { ssr: false, loading: () => <PanelLoading rows={8} /> },
 );
 
 /** Shortcuts modal — Shift+/ only; not on first paint. */

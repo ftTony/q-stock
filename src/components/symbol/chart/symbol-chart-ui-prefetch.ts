@@ -17,6 +17,8 @@ type ShortcutsHelpMod =
   typeof import("@/components/symbol/page/symbol-shortcuts-help");
 type SeoAboutDrawerMod =
   typeof import("@/components/symbol/quote/symbol-seo-about-drawer");
+type ScreenerDockPanelMod =
+  typeof import("@/components/symbol/dock/symbol-dock-screener-panel");
 
 let libraryPanel: Promise<LibraryPanelMod> | null = null;
 let layoutSettingsModal: Promise<LayoutSettingsMod> | null = null;
@@ -25,6 +27,7 @@ let drawingStyleBar: Promise<DrawingStyleBarMod> | null = null;
 let annotateEditor: Promise<AnnotateEditorMod> | null = null;
 let shortcutsHelp: Promise<ShortcutsHelpMod> | null = null;
 let seoAboutDrawer: Promise<SeoAboutDrawerMod> | null = null;
+let screenerDockPanel: Promise<ScreenerDockPanelMod> | null = null;
 
 export function prefetchIndicatorLibraryPanel() {
   if (!libraryPanel) {
@@ -92,6 +95,16 @@ export function prefetchSymbolSeoAboutDrawer() {
     );
   }
   return seoAboutDrawer;
+}
+
+/** Screener dock — hover/focus prefetch so the first open has no chunk gap. */
+export function prefetchSymbolDockScreenerPanel() {
+  if (!screenerDockPanel) {
+    screenerDockPanel = import(
+      "@/components/symbol/dock/symbol-dock-screener-panel"
+    );
+  }
+  return screenerDockPanel;
 }
 
 /** CapBtn / context-menu: strip + selection chrome together. */

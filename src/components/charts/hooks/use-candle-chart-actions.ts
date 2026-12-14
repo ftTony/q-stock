@@ -203,6 +203,35 @@ export function useCandleChartActions(opts: Opts) {
     ],
   );
 
+  const zoomIn = useCallback(() => {
+    chartRef.current?.zoomAtCoordinate(1.2, undefined, 200);
+  }, [chartRef]);
+
+  const zoomOut = useCallback(() => {
+    chartRef.current?.zoomAtCoordinate(1 / 1.2, undefined, 200);
+  }, [chartRef]);
+
+  const scrollLeft = useCallback(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.scrollByDistance(-3 * chart.getBarSpace().bar, 200);
+  }, [chartRef]);
+
+  const scrollRight = useCallback(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.scrollByDistance(3 * chart.getBarSpace().bar, 200);
+  }, [chartRef]);
+
+  /** Restore the library default bar width and jump back to the newest bar. */
+  const resetView = useCallback(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const defaultBarSpace = 10;
+    chart.zoomAtCoordinate(defaultBarSpace / chart.getBarSpace().bar);
+    chart.scrollToRealTime(200);
+  }, [chartRef]);
+
   const barCloseAtClientX = useCallback(
     (clientX: number): number | null => {
       const chart = chartRef.current;
@@ -236,6 +265,11 @@ export function useCandleChartActions(opts: Opts) {
     patchDrawingMode,
     toggleFullscreen,
     captureScreenshot,
+    zoomIn,
+    zoomOut,
+    scrollLeft,
+    scrollRight,
+    resetView,
     barCloseAtClientX,
   };
 }

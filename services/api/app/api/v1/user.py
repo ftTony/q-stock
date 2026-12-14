@@ -39,8 +39,12 @@ class SettingsPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=64)
 
 
+_CATEGORIES = frozenset({"feature", "usage", "content", "account", "other"})
+
+
 class SuggestionPost(BaseModel):
     body: str = Field(min_length=BODY_MIN, max_length=BODY_MAX)
+    category: str = "feature"
     imageData: str | None = Field(default=None, max_length=IMAGE_MAX)
 
 
@@ -59,6 +63,7 @@ def _suggestion_item(row: FeatureSuggestion) -> dict:
     return {
         "id": row.id,
         "body": row.body,
+        "category": getattr(row, "category", None) or "feature",
         "hasImage": bool(row.imageData),
         "status": row.status,
         "createdAt": row.createdAt.isoformat() if row.createdAt else None,
@@ -155,6 +160,9 @@ async def create_suggestion(
     text = body.body.strip()
     if len(text) < BODY_MIN or len(text) > BODY_MAX:
         raise AppError("Invalid input", code="VALIDATION_ERROR", status_code=400)
+    category = (body.category or "feature").strip()
+    if category not in _CATEGORIES:
+        raise AppError("Invalid input", code="VALIDATION_ERROR", status_code=400)
     image_data = (body.imageData or "").strip() or None
     if image_data is not None:
         import re
@@ -184,6 +192,7 @@ async def create_suggestion(
         userId=user_id,
         email=email,
         body=text,
+        category=category,
         imageData=image_data,
         status="open",
         createdAt=datetime.now(timezone.utc),

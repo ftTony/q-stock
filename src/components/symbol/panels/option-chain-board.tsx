@@ -6,6 +6,11 @@ import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { ListPanelSkeleton } from "@/components/ui/panel-skeleton";
 import { SideDrawer } from "@/components/ui/side-drawer";
+import {
+  consumeOptionToolRequest,
+  FINISH_TUTORIAL_GUIDE_EVENT,
+  OPEN_OPTION_TOOL_EVENT,
+} from "@/components/symbol/tutorial/symbol-tutorial-bus";
 import { formatNumber } from "@/lib/format-number";
 import type { OptionChainStats } from "@/lib/market/providers/futu-options";
 import type { OptionRow } from "@/lib/market/providers/longbridge-research";
@@ -129,6 +134,22 @@ export function OptionChainBoard({
     setToolMounted(true);
     setToolOpen(true);
   }, []);
+
+  // Tutorial「Try it」can fire before this panel mounts after a tab switch.
+  useEffect(() => {
+    const onRequest = () => {
+      consumeOptionToolRequest();
+      openTool();
+    };
+    const onFinish = () => setToolOpen(false);
+    window.addEventListener(OPEN_OPTION_TOOL_EVENT, onRequest);
+    window.addEventListener(FINISH_TUTORIAL_GUIDE_EVENT, onFinish);
+    if (consumeOptionToolRequest()) openTool();
+    return () => {
+      window.removeEventListener(OPEN_OPTION_TOOL_EVENT, onRequest);
+      window.removeEventListener(FINISH_TUTORIAL_GUIDE_EVENT, onFinish);
+    };
+  }, [openTool]);
 
   /** Keyboard / highlight only — do not open the strategy drawer. */
   const selectSeed = useCallback(
@@ -273,6 +294,7 @@ export function OptionChainBoard({
           ) : null}
           <button
             type="button"
+            data-tour="tutorial-option-tool"
             onClick={openTool}
             onMouseEnter={() => {
               void import("./option-chain/option-strategy-drawer");
@@ -394,6 +416,7 @@ export function OptionChainBoard({
           title={tTool("title")}
           subtitle={`${symbol ?? ""} · ${expiry}`}
           className="aw !bg-[var(--panel)]"
+          dataTour="tutorial-option-tool-drawer"
         >
           <OptionStrategyDrawerBody
             open={toolOpen}
