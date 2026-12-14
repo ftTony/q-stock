@@ -2,7 +2,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/db";
 import { localizedPath } from "@/i18n/config";
 
-export const INITIAL_INVITE_COUNT = 3;
+/** One personal multi-use invite code per user (not a stack of 3). */
+export const INITIAL_INVITE_COUNT = 1;
 
 /** Readable invite code (no ambiguous 0/O/1/I). */
 export function generateInviteCode(length = 16): string {
@@ -28,7 +29,7 @@ async function createUniqueInviteCode(ownerId: string): Promise<string> {
   throw new Error("Failed to mint invite code");
 }
 
-/** Ensure the user has at least INITIAL_INVITE_COUNT codes (first visit). */
+/** Ensure the user has at least one personal invite code. */
 export async function ensureUserInviteCodes(userId: string): Promise<void> {
   const count = await prisma.inviteCode.count({ where: { ownerId: userId } });
   if (count > 0) return;
@@ -37,8 +38,16 @@ export async function ensureUserInviteCodes(userId: string): Promise<void> {
   }
 }
 
-export async function mintRewardInviteCode(ownerId: string): Promise<void> {
-  await createUniqueInviteCode(ownerId);
+/** Prefer oldest code as the stable shareable identity. */
+export async function getPrimaryInviteCode(
+  userId: string,
+): Promise<{ code: string } | null> {
+  const row = await prisma.inviteCode.findFirst({
+    where: { ownerId: userId },
+    orderBy: { createdAt: "asc" },
+    select: { code: true },
+  });
+  return row;
 }
 
 export function inviteRegisterUrl(opts: {

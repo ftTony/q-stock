@@ -81,7 +81,8 @@ describe("chart-annotate-overlays", () => {
     const sign = buildSignpostFigures({ coordinates: pt, text: "路标" });
     const trade = buildTradeLogFigures({ coordinates: pt, text: "" });
 
-    expect(callout.some((f) => f.type === "line")).toBe(false);
+    const figType = (f: { type: string }) => f.type;
+    expect(callout.some((f) => figType(f) === "line")).toBe(false);
     expect(callout.some((f) => f.type === "rect")).toBe(true);
     expect(callout.some((f) => f.type === "polygon")).toBe(true);
     expect(note.some((f) => f.type === "polygon")).toBe(true);
@@ -103,7 +104,9 @@ describe("chart-annotate-overlays", () => {
     const stems = figs.filter((f) => f.type === "polygon");
     expect((card?.attrs as { height: number }).height).toBe(32);
     expect((card?.attrs as { width: number }).width).toBeLessThanOrEqual(140);
-    expect(figs.some((f) => f.type === "line")).toBe(false);
+    expect(figs.some((f) => (f as { type: string }).type === "line")).toBe(
+      false,
+    );
     // Stem + dog-ear
     expect(stems.length).toBeGreaterThanOrEqual(2);
     const stem = stems[0];

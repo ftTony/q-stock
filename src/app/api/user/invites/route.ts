@@ -5,6 +5,7 @@ import { fromDbLocale } from "@/i18n/config";
 import {
   appBaseUrl,
   ensureUserInviteCodes,
+  getPrimaryInviteCode,
   inviteRegisterUrl,
 } from "@/lib/user/invites";
 
@@ -29,10 +30,9 @@ export async function GET() {
 
   await ensureUserInviteCodes(userId);
 
-  const rows = await prisma.inviteCode.findMany({
-    where: { ownerId: userId },
-    orderBy: [{ usedAt: "asc" }, { createdAt: "asc" }],
-    select: { code: true, usedAt: true, usedById: true },
+  const primary = await getPrimaryInviteCode(userId);
+  const invitedCount = await prisma.user.count({
+    where: { invitedByUserId: userId },
   });
 
   const locale = fromDbLocale(user.locale);
@@ -44,11 +44,35 @@ export async function GET() {
       limit: user.aiUsageLimit,
       remaining: Math.max(0, user.aiUsageLimit - user.aiUsageCount),
     },
-    invites: rows.map((r) => ({
-      code: r.code,
-      used: Boolean(r.usedById && r.usedAt),
-      usedAt: r.usedAt?.toISOString() ?? null,
-      inviteLink: inviteRegisterUrl({ baseUrl: base, locale, code: r.code }),
-    })),
+    invitedCount,
+    /** Single multi-use code for sharing. */
+    invite: primary
+      ? {
+          code: primary.code,
+          inviteLink: inviteRegisterUrl({
+            baseUrl: base,
+            locale,
+            code: primary.code,
+          }),
+        }
+      : null,
+    /**
+     * Backward-compatible list shape for older clients: one active row.
+     * @deprecated prefer `invite`
+     */
+    invites: primary
+      ? [
+          {
+            code: primary.code,
+            used: false,
+            usedAt: null,
+            inviteLink: inviteRegisterUrl({
+              baseUrl: base,
+              locale,
+              code: primary.code,
+            }),
+          },
+        ]
+      : [],
   });
 }

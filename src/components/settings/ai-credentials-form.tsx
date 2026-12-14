@@ -153,12 +153,12 @@ export function AiCredentialsForm() {
   const busy = isSubmitting || deleteMut.isPending;
 
   return (
-    <div className="space-y-3 border-t border-[var(--aw-hairline,var(--border))] pt-4">
+    <div className="space-y-3 border-t border-[var(--aw-hairline,var(--border))] pt-4 pb-5">
       <div>
         <h2 className="text-[15px] font-semibold tracking-[-0.2px]">
           {t("aiTitle")}
         </h2>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--muted)]">
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
           {t("credsTrustNote")}
         </p>
         <p className="mt-2 text-[11px]">

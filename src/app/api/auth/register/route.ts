@@ -5,7 +5,6 @@ import { prisma } from "@/lib/db";
 import { sendWelcomeEmail } from "@/lib/email";
 import { toDbLocale } from "@/i18n/config";
 import { grantInviteAiBonus } from "@/lib/ai/usage";
-import { generateInviteCode } from "@/lib/user/invites";
 
 const schema = z.object({
   email: z.string().email(),
@@ -39,23 +38,20 @@ export async function POST(req: Request) {
     const passwordHash = await bcrypt.hash(parsed.data.password, 10);
     const rawInvite = parsed.data.inviteCode?.trim();
 
-    let inviteRow: {
-      id: string;
-      ownerId: string;
-      usedById: string | null;
-    } | null = null;
+    let inviteOwnerId: string | null = null;
 
     if (rawInvite) {
-      inviteRow = await prisma.inviteCode.findUnique({
+      const inviteRow = await prisma.inviteCode.findUnique({
         where: { code: rawInvite },
-        select: { id: true, ownerId: true, usedById: true },
+        select: { ownerId: true },
       });
-      if (!inviteRow || inviteRow.usedById) {
+      if (!inviteRow) {
         return NextResponse.json(
-          { error: "Invalid or used invite code" },
+          { error: "Invalid invite code" },
           { status: 400 },
         );
       }
+      inviteOwnerId = inviteRow.ownerId;
     }
 
     const user = await prisma.$transaction(async (tx) => {
@@ -65,34 +61,14 @@ export async function POST(req: Request) {
           passwordHash,
           name: parsed.data.name,
           locale: toDbLocale(locale),
+          ...(inviteOwnerId ? { invitedByUserId: inviteOwnerId } : {}),
         },
         select: { id: true, email: true, name: true },
       });
 
-      if (inviteRow) {
-        const updated = await tx.inviteCode.updateMany({
-          where: { id: inviteRow.id, usedById: null },
-          data: { usedById: created.id, usedAt: new Date() },
-        });
-        if (updated.count !== 1) {
-          throw new Error("INVITE_RACE");
-        }
-
-        // Reward inviter: +5 AI uses + one new invite code.
-        await grantInviteAiBonus(inviteRow.ownerId, tx);
-        for (let attempt = 0; attempt < 8; attempt++) {
-          try {
-            await tx.inviteCode.create({
-              data: {
-                code: generateInviteCode(),
-                ownerId: inviteRow.ownerId,
-              },
-            });
-            break;
-          } catch {
-            /* unique collision — retry */
-          }
-        }
+      if (inviteOwnerId) {
+        // Multi-use: do not burn the code; reward inviter with +AI only.
+        await grantInviteAiBonus(inviteOwnerId, tx);
       }
 
       return created;
@@ -111,12 +87,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (err) {
-    if (err instanceof Error && err.message === "INVITE_RACE") {
-      return NextResponse.json(
-        { error: "Invalid or used invite code" },
-        { status: 400 },
-      );
-    }
     console.error("register", err);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

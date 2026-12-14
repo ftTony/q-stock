@@ -19,6 +19,17 @@ function SettingsDeepLink() {
     if (done.current) return;
     done.current = true;
     const setupKeys = searchParams.get("setupKeys") === "1";
+    const sectionParam = searchParams.get("section");
+    const section =
+      sectionParam === "general" ||
+      sectionParam === "trading" ||
+      sectionParam === "market" ||
+      sectionParam === "notifications" ||
+      sectionParam === "account" ||
+      sectionParam === "feedback" ||
+      sectionParam === "about"
+        ? sectionParam
+        : undefined;
     const futu = searchParams.get("futu");
     const longbridge = searchParams.get("longbridge");
     if (futu) {
@@ -40,7 +51,9 @@ function SettingsDeepLink() {
         ? { setupKeys: true }
         : futu || longbridge
           ? { section: "market" }
-          : undefined,
+          : section
+            ? { section }
+            : undefined,
     );
     // OAuth callback history is … → broker authorize → /settings?…;
     // router.back() would return to the broker page and restart auth.
