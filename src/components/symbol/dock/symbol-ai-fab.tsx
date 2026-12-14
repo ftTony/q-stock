@@ -17,6 +17,7 @@ import { IconRobot } from "@/components/ui/icon-robot";
 import { InlineLoading, PanelSkeleton } from "@/components/ui/panel-skeleton";
 import { SideDrawer } from "@/components/ui/side-drawer";
 import { SYMBOL_PAGE_AI_NAMESPACES } from "@/i18n/symbol-page-namespaces";
+import { useChartRegionAskStore } from "@/stores/chart-region-ask-store";
 import type { AssetType } from "@/lib/types";
 import "../styles/apple-ai-desk.css";
 
@@ -67,8 +68,15 @@ function SymbolAiFabInner({
   const [loadSessionId, setLoadSessionId] = useState<string | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const chart = useAiChartRead(symbol, assetType);
+  const regionSelectActive = useChartRegionAskStore((s) => s.selectActive);
+  const cancelRegionSelect = useChartRegionAskStore((s) => s.cancelSelect);
   const label = t("openAi");
   const close = useCallback(() => setOpen(false), [setOpen]);
+  const onDrawerEscape = useCallback(() => {
+    if (!useChartRegionAskStore.getState().selectActive) return false;
+    cancelRegionSelect();
+    return true;
+  }, [cancelRegionSelect]);
 
   // Close only when symbol/asset actually changes — not on mount.
   // (Strict Mode re-runs effects; a "skip first" boot flag would close on the
@@ -88,11 +96,11 @@ function SymbolAiFabInner({
 
   const deskAuthed = view === "desk" && status === "authenticated";
   const deskTrailing = deskAuthed ? (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-0.5">
       <button
         type="button"
         onClick={() => setView("history")}
-        className="aw-ai-text-btn text-[12px]"
+        className="aw-ai-text-btn"
       >
         {tChat("history")}
       </button>
@@ -130,6 +138,8 @@ function SymbolAiFabInner({
         widthClassName="w-full max-w-[min(100vw,28rem)] sm:max-w-[28rem]"
         edgeOffsetPx={edgeOffsetPx}
         topOffsetPx={topOffsetPx}
+        passThroughBackdrop={regionSelectActive}
+        onEscape={onDrawerEscape}
         title={
           view === "history"
             ? t("aiHistoryTitle", { symbol })
@@ -186,6 +196,7 @@ function SymbolAiFabInner({
               onOpenHistory={() => setView("history")}
               loadSessionId={loadSessionId}
               onLoadSessionDone={() => setLoadSessionId(null)}
+              onReadRegion={() => void chart.run()}
             />
           </div>
         )}

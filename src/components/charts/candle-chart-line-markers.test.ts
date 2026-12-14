@@ -61,13 +61,14 @@ describe("syncChartLineMarkers", () => {
         name: LINE_MARKERS_INDICATOR,
         id: LINE_MARKERS_INDICATOR_ID,
         paneId: "candle_pane",
+        styles: expect.objectContaining({
+          circles: [
+            expect.objectContaining({ noChangeColor: LINE_MARKERS_COLOR }),
+          ],
+        }),
       }),
       true,
     );
-    const styles = createIndicator.mock.calls[0]![0].styles as {
-      circles: Array<{ noChangeColor: string }>;
-    };
-    expect(styles.circles[0]!.noChangeColor).toBe(LINE_MARKERS_COLOR);
   });
 
   it("recreates when already present so styles stay current", () => {
@@ -104,9 +105,15 @@ describe("syncChartLineMarkers", () => {
       },
       true,
     );
-    const styles = createIndicator.mock.calls[0]![0].styles as {
-      circles: Array<{ borderColor: string }>;
-    };
-    expect(styles.circles[0]!.borderColor).toBe(LINE_MARKERS_BORDER);
+    expect(createIndicator).toHaveBeenCalledWith(
+      expect.objectContaining({
+        styles: expect.objectContaining({
+          circles: [
+            expect.objectContaining({ borderColor: LINE_MARKERS_BORDER }),
+          ],
+        }),
+      }),
+      true,
+    );
   });
 });

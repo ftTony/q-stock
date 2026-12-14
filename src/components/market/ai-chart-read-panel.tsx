@@ -25,13 +25,13 @@ export function AiChartReadHeaderActions(props: {
   }
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-0.5">
       {chart.data ? (
         <button
           type="button"
           onClick={chart.clear}
           disabled={chart.busy}
-          className="aw-ai-text-btn text-[11px] disabled:opacity-50"
+          className="aw-ai-text-btn disabled:opacity-50"
         >
           {t("clearHistory")}
         </button>

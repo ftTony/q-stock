@@ -4,9 +4,11 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AiLoginButton } from "@/components/ai/ai-login-button";
 import { useAiAccess } from "@/components/ai/use-ai-access";
+import { AiChatRegionChip } from "@/components/market/ai-chat-region-chip";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TopToast } from "@/components/ui/top-toast";
+import { useChartRegionAskStore } from "@/stores/chart-region-ask-store";
 import type { AssetType } from "@/lib/types";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
@@ -25,6 +27,10 @@ export function AiChatPanel(props: {
   onLoadSessionDone?: () => void;
   /** Increment to start a blank conversation. */
   newChatNonce?: number;
+  /** Run desk chart-read for the attached region (optional). */
+  onReadRegion?: () => void;
+  /** When false, hide region-select (no chart on page). Default true. */
+  chartRegionEnabled?: boolean;
 }) {
   const t = useTranslations("aiChat");
   const tAi = useTranslations("ai");
@@ -40,6 +46,15 @@ export function AiChatPanel(props: {
   const bottomRef = useRef<HTMLDivElement>(null);
   const page = props.layout === "page";
   const historyInComposer = props.historyInComposer !== false;
+  const chartRegionEnabled = props.chartRegionEnabled !== false;
+  const region = useChartRegionAskStore((s) => s.region);
+  const selectActive = useChartRegionAskStore((s) => s.selectActive);
+  const startSelect = useChartRegionAskStore((s) => s.startSelect);
+  const clearRegion = useChartRegionAskStore((s) => s.clearRegion);
+
+  useEffect(() => {
+    clearRegion();
+  }, [props.symbol, props.assetType, clearRegion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,6 +196,9 @@ export function AiChatPanel(props: {
           symbol: props.symbol,
           assetType: props.assetType,
           locale,
+          ...(region
+            ? { fromMs: region.fromMs, toMs: region.toMs }
+            : {}),
           messages: next.map((m) => ({
             role: m.role,
             content: m.content,
@@ -345,10 +363,44 @@ export function AiChatPanel(props: {
         </p>
       )}
 
+      {chartRegionEnabled && region ? (
+        <AiChatRegionChip
+          selecting={selectActive}
+          onClear={clearRegion}
+          onRead={props.onReadRegion}
+          labels={{
+            chip: t("regionChip", {
+              from: new Date(region.fromMs).toISOString().slice(0, 10),
+              to: new Date(region.toMs).toISOString().slice(0, 10),
+              count: region.barCount,
+            }),
+            clear: t("regionClear"),
+            read: t("regionRead"),
+          }}
+        />
+      ) : null}
+
       <form
         onSubmit={onSend}
         className={page ? "aw-ai-composer shrink-0" : "flex items-center gap-2"}
       >
+        {chartRegionEnabled && access.loggedIn ? (
+          <button
+            type="button"
+            title={t("regionSelect")}
+            aria-label={t("regionSelect")}
+            aria-pressed={selectActive}
+            disabled={busy || hydrating}
+            onClick={() => startSelect()}
+            className={
+              page
+                ? "aw-ai-composer-tool"
+                : "qt-btn-ghost shrink-0 px-2 py-2 text-[13px] disabled:opacity-50"
+            }
+          >
+            {selectActive ? t("regionSelecting") : t("regionSelect")}
+          </button>
+        ) : null}
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}

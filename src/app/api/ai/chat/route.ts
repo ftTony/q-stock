@@ -15,6 +15,8 @@ const bodySchema = z.object({
   symbol: z.string().min(1).max(20),
   assetType: z.enum(["stock", "hk", "crypto", "cn"]),
   locale: z.string().max(12).optional(),
+  fromMs: z.number().finite().optional(),
+  toMs: z.number().finite().optional(),
   messages: z
     .array(
       z.object({
@@ -47,6 +49,13 @@ export async function POST(req: Request) {
     const symbol = parsed.data.symbol.toUpperCase();
     const assetType = parseAssetType(parsed.data.assetType);
     const locale = parsed.data.locale || "en";
+    const fromMs = parsed.data.fromMs;
+    const toMs = parsed.data.toMs;
+    const hasRegion =
+      typeof fromMs === "number" &&
+      typeof toMs === "number" &&
+      Number.isFinite(fromMs) &&
+      Number.isFinite(toMs);
 
     return withUserMarket(userId, async () => {
       const tools = createSymbolTools({
@@ -54,6 +63,7 @@ export async function POST(req: Request) {
         assetType,
         userId,
         locale,
+        ...(hasRegion ? { fromMs, toMs } : {}),
       });
 
       const messages: ModelMessage[] = parsed.data.messages.map((m) => ({
@@ -67,8 +77,9 @@ export async function POST(req: Request) {
           locale,
           lockedSymbol: symbol,
           lockedAssetType: assetType,
-          extra:
-            "Prefer calling tools (get_quote, read_chart, get_news, get_earnings, get_existing_trend) before answering factual questions. Keep replies concise.",
+          extra: hasRegion
+            ? "A chart time region is attached. Prefer read_chart / get_candles_summary (already scoped to that window). Interpret only provided features; no buy/sell instructions."
+            : "Prefer calling tools (get_quote, read_chart, get_news, get_earnings, get_existing_trend) before answering factual questions. Keep replies concise.",
         }),
         messages,
         tools,

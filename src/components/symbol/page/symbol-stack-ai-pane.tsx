@@ -112,6 +112,7 @@ function SymbolStackAiPaneInner({ symbol, assetType }: Props) {
             onOpenHistory={() => setView("history")}
             loadSessionId={loadSessionId}
             onLoadSessionDone={() => setLoadSessionId(null)}
+            onReadRegion={() => void chart.run()}
           />
         </div>
       </div>

@@ -43,6 +43,7 @@ import { useCandleChartCorporateHover } from "@/components/charts/hooks/use-cand
 import { useCandleChartMarkerSync } from "@/components/charts/hooks/use-candle-chart-marker-sync";
 import { useCandleChartViewSync } from "@/components/charts/hooks/use-candle-chart-view-sync";
 import { useCandleChartActions } from "@/components/charts/hooks/use-candle-chart-actions";
+import { ChartRegionSelectLayer } from "@/components/charts/chart-region-select-layer";
 import { resolvePricePrecision } from "@/components/charts/candle-chart-price-precision";
 import type {
   CandleChartHandle,
@@ -94,6 +95,11 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       chartSettings = DEFAULT_CHART_UI_SETTINGS,
       showViewControls = false,
       onFullscreenChange,
+      regionSelectActive = false,
+      onRegionSelectConfirm,
+      onRegionSelectCancel,
+      regionSelectHint,
+      regionSelectCancelLabel,
     },
     ref,
   ) {
@@ -136,6 +142,10 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
     useEffect(() => {
       if (!showDrawingTools) setDrawingTool("none");
     }, [showDrawingTools]);
+
+    useEffect(() => {
+      if (regionSelectActive) setDrawingTool("none");
+    }, [regionSelectActive]);
 
     const [liveSession, setLiveSession] = useState(() =>
       isAssetSessionOpen(assetType),
@@ -421,6 +431,15 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
           <div
             ref={containerRef}
             className={candleChartPlotClass(fullscreen, fillParent)}
+          />
+          <ChartRegionSelectLayer
+            active={regionSelectActive}
+            chart={chartRef.current}
+            bars={bars}
+            hint={regionSelectHint}
+            cancelLabel={regionSelectCancelLabel}
+            onConfirm={(region) => onRegionSelectConfirm?.(region)}
+            onCancel={() => onRegionSelectCancel?.()}
           />
           {showViewControls ? (
             <CandleChartViewControls

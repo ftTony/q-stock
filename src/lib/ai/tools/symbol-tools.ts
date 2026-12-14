@@ -14,11 +14,20 @@ export function createSymbolTools(opts: {
   assetType: AssetType;
   userId?: string | null;
   locale?: string;
+  fromMs?: number;
+  toMs?: number;
 }) {
   const symbol = opts.symbol.toUpperCase();
   const assetType = opts.assetType;
   const locale = opts.locale || "en";
   const userId = opts.userId ?? null;
+  const region =
+    typeof opts.fromMs === "number" &&
+    typeof opts.toMs === "number" &&
+    Number.isFinite(opts.fromMs) &&
+    Number.isFinite(opts.toMs)
+      ? { fromMs: opts.fromMs, toMs: opts.toMs }
+      : {};
 
   return {
     get_quote: tool({
@@ -52,7 +61,7 @@ export function createSymbolTools(opts: {
       inputSchema: z.object({}),
       execute: async () => {
         try {
-          return await fetchCandleFeatures({ symbol, assetType });
+          return await fetchCandleFeatures({ symbol, assetType, ...region });
         } catch (err) {
           return {
             error: err instanceof Error ? err.message : "candles failed",
@@ -63,11 +72,11 @@ export function createSymbolTools(opts: {
 
     read_chart: tool({
       description:
-        "Alias of get_candles_summary — structured K-line features for the locked symbol.",
+        "Alias of get_candles_summary — structured K-line features for the locked symbol (honours attached chart region when present).",
       inputSchema: z.object({}),
       execute: async () => {
         try {
-          return await fetchCandleFeatures({ symbol, assetType });
+          return await fetchCandleFeatures({ symbol, assetType, ...region });
         } catch (err) {
           return {
             error: err instanceof Error ? err.message : "chart read failed",

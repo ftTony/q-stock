@@ -530,6 +530,8 @@
     "resizeWatchlist": "调整自选列宽度",
     "fundamentalsNav": "基本面",
     "chartEmpty": "暂无 K 线数据。请检查行情凭证，或切换其他周期。",
+    "chartRegionSelectHint": "在图上拖拽框选区间，按 Esc 取消",
+    "chartRegionCancel": "取消",
     "optTool": {
       "title": "期权策略工具",
       "strategies": {
@@ -2142,7 +2144,7 @@
   "aiChart": {
     "title": "AI 读图",
     "subtitle": "仅基于近期 K 线：结构、关键位，以及什么情况会推翻判断。",
-    "run": "开始读图",
+    "run": "读当前图",
     "error": "读图失败",
     "structure": "结构",
     "keyLevels": "关键价位",
@@ -2170,7 +2172,12 @@
     "historyBack": "返回",
     "historyDelete": "删除",
     "historyLoadError": "加载历史失败",
-    "historyMeta": "{count} 条 · {time}"
+    "historyMeta": "{count} 条 · {time}",
+    "regionSelect": "框选图表",
+    "regionSelecting": "框选中…",
+    "regionChip": "区间 {from} → {to} · {count} 根",
+    "regionClear": "清除",
+    "regionRead": "据此读图"
   },
   "aiScenario": {
     "title": "情景推演",

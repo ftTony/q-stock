@@ -36,6 +36,13 @@ export function SideDrawer(props: {
   widthClassName?: string;
   /** Optional anchor for tutorials / spotlight guides. */
   dataTour?: string;
+  /**
+   * Let clicks reach the page under the dimmer (e.g. Ask chart-region select).
+   * Panel stays interactive via pointer-events-auto.
+   */
+  passThroughBackdrop?: boolean;
+  /** Return true to consume Escape without closing the drawer. */
+  onEscape?: () => boolean;
   children: ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -56,19 +63,25 @@ export function SideDrawer(props: {
     return () => window.clearTimeout(t);
   }, [props.open]);
 
+  const passThrough = Boolean(props.passThroughBackdrop);
+
   useEffect(() => {
     if (!props.open) return;
     const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Pass-through: leave body scroll alone so the chart can pan/zoom.
+    // Otherwise lock page scroll; drawer pane owns its own overflow.
+    document.body.style.overflow = passThrough ? prev || "" : "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onClose();
+      if (e.key !== "Escape") return;
+      if (props.onEscape?.()) return;
+      props.onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
-  }, [props.open, props.onClose]);
+  }, [props.open, props.onClose, props.onEscape, passThrough]);
 
   if (!mounted) return null;
 
@@ -106,16 +119,19 @@ export function SideDrawer(props: {
   const useEdgeTransform = edge > 0;
   const yClass = top > 0 ? "bottom-0" : "inset-y-0";
 
+  const shellPass =
+    !props.open || passThrough ? "pointer-events-none" : "";
+
   return createPortal(
     <div
-      className={`fixed inset-0 z-[70] ${props.open ? "" : "pointer-events-none"}`}
+      className={`fixed inset-0 z-[70] ${shellPass}`}
       aria-hidden={!props.open}
     >
       <button
         type="button"
         aria-label={closeLabel}
-        tabIndex={props.open ? 0 : -1}
-        onClick={props.onClose}
+        tabIndex={props.open && !passThrough ? 0 : -1}
+        onClick={passThrough ? undefined : props.onClose}
         style={
           {
             ...(top > 0 ? { top } : null),
@@ -124,15 +140,21 @@ export function SideDrawer(props: {
         }
         className={`absolute inset-x-0 bottom-0 bg-black/40 transition-opacity duration-300 ${
           top > 0 ? "" : "top-0"
-        } ${props.open ? "opacity-100" : "opacity-0"}`}
+        } ${
+          props.open
+            ? passThrough
+              ? "pointer-events-none opacity-20"
+              : "opacity-100"
+            : "opacity-0"
+        }`}
       />
       <aside
         role="dialog"
-        aria-modal="true"
+        aria-modal={!passThrough}
         aria-label={props.title}
         data-tour={props.dataTour}
         style={panelStyle}
-        className={`qt-portal-shell absolute ${yClass} ${sidePos} flex ${width} flex-col ${sideBorder} bg-[var(--panel)] pb-[env(safe-area-inset-bottom,0px)] shadow-2xl transition-transform duration-300 ease-out ${
+        className={`qt-portal-shell pointer-events-auto absolute ${yClass} ${sidePos} flex ${width} flex-col ${sideBorder} bg-[var(--panel)] pb-[env(safe-area-inset-bottom,0px)] shadow-2xl transition-transform duration-300 ease-out ${
           useEdgeTransform
             ? ""
             : props.open

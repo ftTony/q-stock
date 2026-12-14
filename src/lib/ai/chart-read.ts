@@ -25,12 +25,16 @@ export async function readChart(opts: {
   assetType: AssetType;
   locale?: string;
   userId?: string | null;
+  fromMs?: number;
+  toMs?: number;
 }): Promise<ChartReadResult> {
   const locale = opts.locale || "en";
   const symbol = opts.symbol.toUpperCase();
   const features = await fetchCandleFeatures({
     symbol,
     assetType: opts.assetType,
+    fromMs: opts.fromMs,
+    toMs: opts.toMs,
   });
 
   const degraded = features.barCount < 20;

@@ -49,16 +49,22 @@ function IconTrade({ className }: { className?: string }) {
   );
 }
 
-/** Screener — funnel with filter lines. */
+/** Screener — funnel + tier lines (reads as filter, not a bare ▼). */
 function IconScreener({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden>
       <path
-        d="M4.5 5.5h15l-6 6.8v5.2l-3 1.5v-6.7l-6-6.8z"
+        d="M5 4.75h14l-5.25 6.1v6.4L9.5 19.5v-8.65L5 4.75z"
         stroke="currentColor"
         strokeWidth={SW}
         strokeLinecap="round"
         strokeLinejoin="round"
+      />
+      <path
+        d="M7.25 8h9.5M9.5 11.75h5"
+        stroke="currentColor"
+        strokeWidth={SW}
+        strokeLinecap="round"
       />
     </svg>
   );

@@ -17,6 +17,8 @@ const bodySchema = z.object({
   symbol: z.string().min(1).max(20),
   assetType: z.enum(["stock", "hk", "crypto", "cn"]),
   locale: z.string().max(12).optional(),
+  fromMs: z.number().finite().optional(),
+  toMs: z.number().finite().optional(),
 });
 
 export async function POST(req: Request) {
@@ -40,7 +42,13 @@ export async function POST(req: Request) {
     const symbol = parsed.data.symbol.toUpperCase();
     const assetType = parseAssetType(parsed.data.assetType);
     const locale = parsed.data.locale || "en";
-    const cacheKey = `ai:chart:${userId}:${assetType}:${symbol}:${locale}`;
+    const fromMs = parsed.data.fromMs;
+    const toMs = parsed.data.toMs;
+    const regionKey =
+      typeof fromMs === "number" && typeof toMs === "number"
+        ? `:${Math.min(fromMs, toMs)}-${Math.max(fromMs, toMs)}`
+        : "";
+    const cacheKey = `ai:chart:${userId}:${assetType}:${symbol}:${locale}${regionKey}`;
 
     const hit = await getCached<Awaited<ReturnType<typeof readChart>>>(cacheKey);
     if (hit) {
@@ -54,7 +62,7 @@ export async function POST(req: Request) {
 
     return withUserMarket(userId, async () => {
       const result = await cachedFetch(cacheKey, TTL, () =>
-        readChart({ symbol, assetType, locale, userId }),
+        readChart({ symbol, assetType, locale, userId, fromMs, toMs }),
       );
       return Response.json({ ...result, cached: false });
     });

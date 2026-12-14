@@ -76,11 +76,40 @@ function labelStructure(bars: OhlcvBar[]): StructureLabel {
   return "range";
 }
 
+export type CandleFeatureWindow = {
+  fromMs?: number;
+  toMs?: number;
+};
+
+function applyTimeWindow(
+  bars: OhlcvBar[],
+  window?: CandleFeatureWindow,
+): OhlcvBar[] {
+  const fromMs = window?.fromMs;
+  const toMs = window?.toMs;
+  if (
+    typeof fromMs !== "number" ||
+    typeof toMs !== "number" ||
+    !Number.isFinite(fromMs) ||
+    !Number.isFinite(toMs)
+  ) {
+    return bars;
+  }
+  const lo = Math.min(fromMs, toMs);
+  const hi = Math.max(fromMs, toMs);
+  return bars.filter((b) => {
+    const ms = b.time * 1000;
+    return ms >= lo && ms <= hi;
+  });
+}
+
 export function buildCandleFeaturesFromBars(
   bars: OhlcvBar[],
   maxBars = 90,
+  window?: CandleFeatureWindow,
 ): CandleFeatures {
-  const sliced = bars.slice(-maxBars);
+  const scoped = applyTimeWindow(bars, window);
+  const sliced = scoped.slice(-maxBars);
   if (!sliced.length) {
     return {
       barCount: 0,
@@ -133,9 +162,9 @@ export function buildCandleFeaturesFromBars(
     }
   }
 
-  const window = sliced.slice(-60);
-  const recentHigh = Math.max(...window.map((b) => b.high));
-  const recentLow = Math.min(...window.map((b) => b.low));
+  const highLowSlice = sliced.slice(-60);
+  const recentHigh = Math.max(...highLowSlice.map((b) => b.high));
+  const recentLow = Math.min(...highLowSlice.map((b) => b.low));
 
   return {
     barCount: sliced.length,
@@ -178,6 +207,8 @@ export async function fetchCandleFeatures(opts: {
   symbol: string;
   assetType: AssetType;
   days?: number;
+  fromMs?: number;
+  toMs?: number;
 }): Promise<CandleFeatures> {
   const days = opts.days ?? 120;
   const to = Math.floor(Date.now() / 1000);
@@ -188,5 +219,8 @@ export async function fetchCandleFeatures(opts: {
     from,
     to,
   ).catch(() => [] as OhlcvBar[]);
-  return buildCandleFeaturesFromBars(bars);
+  return buildCandleFeaturesFromBars(bars, 90, {
+    fromMs: opts.fromMs,
+    toMs: opts.toMs,
+  });
 }
