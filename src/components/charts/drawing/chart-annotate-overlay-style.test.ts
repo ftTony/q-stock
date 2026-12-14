@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   annotateTextStyle,
+  colorWithAlpha,
   contrastInk,
   resolveAnnotatePalette,
   resolveAnnotateTextSize,

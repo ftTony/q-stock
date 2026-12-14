@@ -18,6 +18,9 @@ See proposal.md — Why。Ask 作曲器今日为纯文本（`ai-chat-panel`）�
 - 以截图像素为主输入的多模态识图。
 - 改默认读图为强制框选。
 
+> 上述后置能力的技术实现方式（STT/TTS、传图、自研 Bar Replay）已记在  
+> [`docs/superpowers/specs/2026-12-14-ask-voice-vision-bar-replay-design.md`](../../../docs/superpowers/specs/2026-12-14-ask-voice-vision-bar-replay-design.md)，开做前再走独立 OpenSpec。
+
 ## Decisions
 
 1. **特征优先，不做 vision 主路径**  

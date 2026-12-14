@@ -81,9 +81,9 @@ describe("chart-annotate-overlays", () => {
     const sign = buildSignpostFigures({ coordinates: pt, text: "路标" });
     const trade = buildTradeLogFigures({ coordinates: pt, text: "" });
 
-    expect(callout.some((f) => f.type === "line")).toBe(true);
+    expect(callout.some((f) => f.type === "line")).toBe(false);
     expect(callout.some((f) => f.type === "rect")).toBe(true);
-    expect(callout.some((f) => f.type === "polygon")).toBe(false);
+    expect(callout.some((f) => f.type === "polygon")).toBe(true);
     expect(note.some((f) => f.type === "polygon")).toBe(true);
     expect(sign.some((f) => f.type === "circle")).toBe(true);
     expect(trade.filter((f) => f.type === "rect").length).toBeGreaterThanOrEqual(
@@ -94,39 +94,57 @@ describe("chart-annotate-overlays", () => {
     ).toMatchObject({ text: "交易" });
   });
 
-  it("keeps sticky note compact at default size", () => {
+  it("keeps sticky note compact with a short triangle stem", () => {
     const figs = buildNoteFigures({
       coordinates: [{ x: 100, y: 100 }],
       text: "卖出",
     });
     const card = figs.find((f) => f.type === "rect");
+    const stems = figs.filter((f) => f.type === "polygon");
     expect((card?.attrs as { height: number }).height).toBe(32);
     expect((card?.attrs as { width: number }).width).toBeLessThanOrEqual(140);
+    expect(figs.some((f) => f.type === "line")).toBe(false);
+    // Stem + dog-ear
+    expect(stems.length).toBeGreaterThanOrEqual(2);
+    const stem = stems[0];
+    const pts = (stem?.attrs as { coordinates: Array<{ x: number; y: number }> })
+      .coordinates;
+    expect(pts[0]).toEqual({ x: 100, y: 100 });
+    expect(Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y)).toBeLessThan(
+      20,
+    );
   });
 
-  it("places callout chip so the leader meets a corner", () => {
+  it("draws a translucent wedge with handle on the chip corner", () => {
     const figs = buildCalloutFigures({
       coordinates: [
         { x: 10, y: 80 },
         { x: 60, y: 20 },
       ],
-      text: "买入点",
+      text: "添加文字",
       textSize: 14,
     });
-    const line = figs.find((f) => f.type === "line");
+    const pointer = figs.find((f) => f.type === "polygon");
     const card = figs.find((f) => f.type === "rect");
     const label = figs.find((f) => f.type === "text");
-    expect(line?.attrs).toMatchObject({
-      coordinates: [
-        { x: 10, y: 80 },
-        { x: 60, y: 20 },
-      ],
-    });
-    // Anchor is below-left → attach is the chip's bottom-left corner.
-    const cardAttrs = card?.attrs as { x: number; y: number; height: number };
-    expect(cardAttrs.x).toBe(60);
-    expect(cardAttrs.y + cardAttrs.height).toBe(20);
+    const pts = (pointer?.attrs as { coordinates: Array<{ x: number; y: number }> })
+      .coordinates;
+    expect(pts).toHaveLength(3);
+    expect(pts[0]).toEqual({ x: 10, y: 80 });
+    // Tip is below-left → attach is the chip's top-left corner.
+    expect(card?.attrs).toMatchObject({ x: 60, y: 20 });
+    // Pointer base is a short segment, not the full chip edge.
+    const base = Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y);
+    const cardW = (card?.attrs as { width: number }).width;
+    expect(base).toBeLessThan(cardW * 0.5);
+    expect(base).toBeLessThanOrEqual(14.01);
     expect(label?.styles).toMatchObject({ size: 14 });
+    expect(String((pointer?.styles as { color?: string })?.color)).toMatch(
+      /^rgba\(/,
+    );
+    expect(String((card?.styles as { color?: string })?.color)).toMatch(
+      /^rgba\(/,
+    );
   });
 
   it("scales note text and card with textSize", () => {

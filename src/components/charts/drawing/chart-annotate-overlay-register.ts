@@ -193,11 +193,12 @@ export function ensureAnnotateOverlays(registerOverlay: RegisterOverlay) {
     createPointFigures: (ctx: FigureCtx) => buildPlainTextFigures(ctx),
   });
 
+  // Two clicks: tip on chart → label position (same step model as segment).
   registerTemplate("callout", registerOverlay, {
     totalStep: 3,
     needDefaultPointFigure: true,
-    needDefaultXAxisFigure: true,
-    needDefaultYAxisFigure: true,
+    needDefaultXAxisFigure: false,
+    needDefaultYAxisFigure: false,
     createPointFigures: (ctx: FigureCtx) => figuresFor("callout", ctx),
   });
 
