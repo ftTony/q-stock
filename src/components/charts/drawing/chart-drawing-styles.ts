@@ -170,11 +170,16 @@ export function buildOverlayStylePatch(opts: {
       style: lineStyle,
       dashedValue: [4, 3],
     },
+    // Selection handles: white disc + stroke ring (matches common TV callout chrome).
     point: {
-      color,
-      activeColor: color,
+      color: "#FFFFFF",
+      activeColor: "#FFFFFF",
       borderColor: color,
       activeBorderColor: color,
+      borderSize: 2,
+      activeBorderSize: 2,
+      radius: 4,
+      activeRadius: 5,
     },
     polygon: {
       color: fillColor ?? color,

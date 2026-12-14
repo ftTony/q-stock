@@ -114,7 +114,11 @@ describe("chart-user-drawing", () => {
       size: 3,
       style: "dashed",
     });
-    expect(patch.point).toMatchObject({ color: "#089981" });
+    expect(patch.point).toMatchObject({
+      color: "#FFFFFF",
+      borderColor: "#089981",
+      borderSize: 2,
+    });
     expect(patch.text).toMatchObject({
       color: "#FFFFFF",
       size: 14,

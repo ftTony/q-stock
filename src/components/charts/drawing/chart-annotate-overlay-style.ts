@@ -90,8 +90,25 @@ export function readOverlayText(extendData: unknown): string {
   return String(extendData);
 }
 
-export function annotateTextWidth(text: string, min = 40): number {
-  return Math.max(min, Math.min(180, text.length * 7 + 18));
+export function annotateTextWidth(
+  text: string,
+  min = 40,
+  size = 11,
+): number {
+  const perChar = Math.max(5, size * 0.62);
+  return Math.max(min, Math.min(220, text.length * perChar + size + 8));
+}
+
+/** Clamp style-bar text size for annotation cards. */
+export function resolveAnnotateTextSize(
+  styles?: { text?: { size?: number } } | null,
+  fallback = 12,
+): number {
+  const raw = styles?.text?.size;
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) {
+    return fallback;
+  }
+  return Math.round(Math.min(24, Math.max(8, raw)));
 }
 
 export function annotateLabel(text: string, fallback: string): string {

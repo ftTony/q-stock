@@ -4,7 +4,6 @@
 
 import {
   ANNOTATE_PALETTE,
-  annotateFillPoly,
   annotateLabel,
   annotateLineStyle,
   annotateRectStyle,
@@ -15,71 +14,95 @@ import {
 
 export type Coord = { x: number; y: number };
 
-/** Callout: stem + blue chip + pointer notch. */
-export function buildCalloutFigures(opts: {
+export type AnnotateFigureOpts = {
   coordinates: Coord[];
   text: string;
   palette?: AnnotatePalette;
-}) {
+  /** From overlay.styles.text.size (style bar). */
+  textSize?: number;
+};
+
+/**
+ * Place the chip so `attach` is the corner nearest the anchor
+ * (leader line meets a corner — TV-style callout, no speech notch).
+ */
+export function calloutChipRect(
+  anchor: Coord,
+  attach: Coord,
+  w: number,
+  h: number,
+): { x: number; y: number; width: number; height: number } {
+  const placements = [
+    { x: attach.x, y: attach.y },
+    { x: attach.x - w, y: attach.y },
+    { x: attach.x, y: attach.y - h },
+    { x: attach.x - w, y: attach.y - h },
+  ];
+  let best = placements[0];
+  let bestDist = -1;
+  for (const c of placements) {
+    const cx = c.x + w / 2;
+    const cy = c.y + h / 2;
+    const d = (cx - anchor.x) ** 2 + (cy - anchor.y) ** 2;
+    if (d > bestDist) {
+      bestDist = d;
+      best = c;
+    }
+  }
+  return { x: best.x, y: best.y, width: w, height: h };
+}
+
+/** Callout: thin leader to chip corner + rounded label (no bubble notch). */
+export function buildCalloutFigures(opts: AnnotateFigureOpts) {
   const { coordinates, text } = opts;
   if (coordinates.length < 1) return [];
   const p = opts.palette ?? ANNOTATE_PALETTE.callout;
+  const fontSize = opts.textSize ?? 12;
   const anchor = coordinates[0];
-  const box =
-    coordinates[1] ?? ({ x: anchor.x + 52, y: anchor.y - 28 } as Coord);
+  const attach =
+    coordinates[1] ?? ({ x: anchor.x + 56, y: anchor.y - 36 } as Coord);
   const body = annotateLabel(text, "标注");
-  const w = annotateTextWidth(body, 44);
-  const h = 22;
-  const x = box.x - w / 2;
-  const y = box.y - h - 6;
-  const notch = [
-    { x: box.x, y: box.y },
-    { x: box.x - 5, y: y + h },
-    { x: box.x + 5, y: y + h },
-  ];
+  const w = annotateTextWidth(body, 48, fontSize);
+  const h = Math.max(22, Math.round(fontSize + 12));
+  const chip = calloutChipRect(anchor, attach, w, h);
   return [
     {
       type: "line" as const,
-      attrs: { coordinates: [anchor, { x: box.x, y: box.y }] },
-      styles: annotateLineStyle(p),
+      attrs: { coordinates: [anchor, attach] },
+      styles: { ...annotateLineStyle(p), size: 1 },
     },
     {
       type: "rect" as const,
-      attrs: { x, y, width: w, height: h },
-      styles: annotateRectStyle(p, 3),
-    },
-    {
-      type: "polygon" as const,
-      attrs: { coordinates: notch },
-      styles: annotateFillPoly(p),
+      attrs: chip,
+      styles: annotateRectStyle(p, 4),
     },
     {
       type: "text" as const,
       attrs: {
-        x: box.x,
-        y: y + h / 2,
+        x: chip.x + chip.width / 2,
+        y: chip.y + chip.height / 2,
         text: body,
         align: "center",
         baseline: "middle",
       },
-      styles: annotateTextStyle(p),
+      styles: annotateTextStyle(p, fontSize),
       ignoreEvent: true,
     },
   ];
 }
 
 /** Sticky note: parchment card + dog-ear. */
-export function buildNoteFigures(opts: {
-  coordinates: Coord[];
-  text: string;
-  palette?: AnnotatePalette;
-}) {
+export function buildNoteFigures(opts: AnnotateFigureOpts) {
   if (opts.coordinates.length < 1) return [];
   const p = opts.palette ?? ANNOTATE_PALETTE.note;
+  const fontSize = opts.textSize ?? 12;
   const c = opts.coordinates[0];
   const body = annotateLabel(opts.text, "便签");
-  const w = Math.max(56, Math.min(100, annotateTextWidth(body, 56)));
-  const h = 36;
+  const w = Math.max(
+    56,
+    Math.min(140, annotateTextWidth(body, 56, fontSize)),
+  );
+  const h = Math.max(28, Math.round(fontSize * 2 + 8));
   const x = c.x - w / 2;
   const y = c.y - h - 10;
   const fold = 8;
@@ -120,26 +143,23 @@ export function buildNoteFigures(opts: {
         align: "center",
         baseline: "middle",
       },
-      styles: annotateTextStyle(p, 11),
+      styles: annotateTextStyle(p, fontSize),
       ignoreEvent: true,
     },
   ];
 }
 
 /** Signpost: pole + pennant. */
-export function buildSignpostFigures(opts: {
-  coordinates: Coord[];
-  text: string;
-  palette?: AnnotatePalette;
-}) {
+export function buildSignpostFigures(opts: AnnotateFigureOpts) {
   if (opts.coordinates.length < 1) return [];
   const p = opts.palette ?? ANNOTATE_PALETTE.signpost;
+  const fontSize = opts.textSize ?? 12;
   const c = opts.coordinates[0];
   const body = annotateLabel(opts.text, "路标");
-  const poleH = 48;
+  const poleH = Math.max(48, Math.round(fontSize * 3 + 12));
   const top = { x: c.x, y: c.y - poleH };
-  const w = annotateTextWidth(body, 40);
-  const flagH = 18;
+  const w = annotateTextWidth(body, 40, fontSize);
+  const flagH = Math.max(16, Math.round(fontSize + 6));
   const flag = [
     top,
     { x: top.x + w + 4, y: top.y + flagH / 2 },
@@ -175,24 +195,21 @@ export function buildSignpostFigures(opts: {
         align: "center",
         baseline: "middle",
       },
-      styles: annotateTextStyle(p, 10),
+      styles: annotateTextStyle(p, fontSize),
       ignoreEvent: true,
     },
   ];
 }
 
 /** Trade log: pin + badge with left accent. */
-export function buildTradeLogFigures(opts: {
-  coordinates: Coord[];
-  text: string;
-  palette?: AnnotatePalette;
-}) {
+export function buildTradeLogFigures(opts: AnnotateFigureOpts) {
   if (opts.coordinates.length < 1) return [];
   const p = opts.palette ?? ANNOTATE_PALETTE.tradeLog;
+  const fontSize = opts.textSize ?? 12;
   const c = opts.coordinates[0];
   const body = annotateLabel(opts.text, "交易");
-  const w = annotateTextWidth(body, 36);
-  const h = 18;
+  const w = annotateTextWidth(body, 36, fontSize);
+  const h = Math.max(16, Math.round(fontSize + 6));
   const x = c.x - w / 2;
   const y = c.y - h - 14;
   return [
@@ -237,7 +254,7 @@ export function buildTradeLogFigures(opts: {
         align: "center",
         baseline: "middle",
       },
-      styles: annotateTextStyle(p, 10),
+      styles: annotateTextStyle(p, fontSize),
       ignoreEvent: true,
     },
   ];

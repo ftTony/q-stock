@@ -3,7 +3,10 @@
  */
 
 export { readOverlayText } from "@/components/charts/drawing/chart-annotate-overlay-style";
-export { ensureAnnotateOverlays } from "@/components/charts/drawing/chart-annotate-overlay-register";
+export {
+  ensureAnnotateOverlays,
+  refreshAnnotateOverlayFigures,
+} from "@/components/charts/drawing/chart-annotate-overlay-register";
 export type { Coord } from "@/components/charts/drawing/chart-annotate-overlay-figures";
 export {
   buildCalloutFigures,
