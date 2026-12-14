@@ -33,6 +33,11 @@ const ANNOTATE_CUSTOM_TOOLS = new Set<string>([
   "tradeLog",
 ]);
 
+const MEASURE_CUSTOM_TOOLS = new Set<string>([
+  "datePriceRange",
+  "anchoredVwap",
+]);
+
 /** Register custom overlays required by `tool` (no-op for built-in KC tools). */
 export async function ensureOverlaysForDrawingTool(
   tool: LiveDrawingToolId,
@@ -58,6 +63,13 @@ export async function ensureOverlaysForDrawingTool(
     jobs.push(
       import("@/components/charts/drawing/chart-annotate-overlays").then((m) => {
         m.ensureAnnotateOverlays(registerOverlay);
+      }),
+    );
+  }
+  if (MEASURE_CUSTOM_TOOLS.has(tool)) {
+    jobs.push(
+      import("@/components/charts/drawing/chart-measure-overlays").then((m) => {
+        m.ensureMeasureOverlays(registerOverlay);
       }),
     );
   }

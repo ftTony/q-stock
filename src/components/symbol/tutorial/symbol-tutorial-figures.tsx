@@ -145,7 +145,7 @@ function ChartPeriod() {
           { x: 512, y: 8, w: 40, h: 26, label: "设置", fs: 9 },
         ]}
       />
-      <text x={10} y={48} fill={muted} fontSize={8}>样式：实心/空心阳线 · 美国线 · 柱状 · 折线 · 平均K线 · 面积　｜　复权：前/后/不复权（日线以上）</text>
+      <text x={10} y={48} fill={muted} fontSize={8}>样式：实心/空心/平均K · 折线/标记/面积/基准 · 美国线/高低/柱状　｜　复权：前/后/不复权（日线以上）</text>
       <Candles x={8} y={54} w={544} h={158} />
     </>
   );

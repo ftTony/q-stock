@@ -10,16 +10,21 @@ vi.mock("@/components/charts/drawing/chart-fib-overlays", () => ({
 vi.mock("@/components/charts/drawing/chart-annotate-overlays", () => ({
   ensureAnnotateOverlays: vi.fn(),
 }));
+vi.mock("@/components/charts/drawing/chart-measure-overlays", () => ({
+  ensureMeasureOverlays: vi.fn(),
+}));
 
 describe("ensureOverlaysForDrawingTool", () => {
   it("skips packs for built-in trend tools", async () => {
     const shape = await import("@/components/charts/drawing/chart-shape-overlays");
     const fib = await import("@/components/charts/drawing/chart-fib-overlays");
     const annotate = await import("@/components/charts/drawing/chart-annotate-overlays");
+    const measure = await import("@/components/charts/drawing/chart-measure-overlays");
     await ensureOverlaysForDrawingTool("segment", vi.fn());
     expect(shape.ensureShapeOverlays).not.toHaveBeenCalled();
     expect(fib.ensureFibOverlays).not.toHaveBeenCalled();
     expect(annotate.ensureAnnotateOverlays).not.toHaveBeenCalled();
+    expect(measure.ensureMeasureOverlays).not.toHaveBeenCalled();
   });
 
   it("loads only fib pack for fibExtension", async () => {
@@ -41,5 +46,15 @@ describe("ensureOverlaysForDrawingTool", () => {
     vi.mocked(annotate.ensureAnnotateOverlays).mockClear();
     await ensureOverlaysForDrawingTool("simpleAnnotation", vi.fn());
     expect(annotate.ensureAnnotateOverlays).toHaveBeenCalledOnce();
+  });
+
+  it("loads measure pack for datePriceRange / anchoredVwap", async () => {
+    const measure = await import("@/components/charts/drawing/chart-measure-overlays");
+    vi.mocked(measure.ensureMeasureOverlays).mockClear();
+    await ensureOverlaysForDrawingTool("datePriceRange", vi.fn());
+    expect(measure.ensureMeasureOverlays).toHaveBeenCalledOnce();
+    vi.mocked(measure.ensureMeasureOverlays).mockClear();
+    await ensureOverlaysForDrawingTool("anchoredVwap", vi.fn());
+    expect(measure.ensureMeasureOverlays).toHaveBeenCalledOnce();
   });
 });

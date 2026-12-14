@@ -156,7 +156,7 @@ const ZH: Localized = {
         {
           id: "period",
           title: "切换周期与图表样式",
-          summary: "分时 / 分钟 / 日周月季年、7 种 K 线样式与复权",
+          summary: "分时 / 分钟 / 日周月季年、10 种 K 线样式与复权",
           minutes: 4,
           figure: "chart-period",
           figureCaption: "图表工具条：周期、盘前盘后、样式、指标、截图全屏、设置",
@@ -170,7 +170,7 @@ const ZH: Localized = {
             },
             {
               title: "换 K 线样式",
-              body: "样式菜单里有七种：实心阳线、空心阳线、美国线、柱状、折线、平均 K 线、面积图。默认日线及以上用实心阳线，分时用面积图。想看均线趋势可切折线或平均 K 线，想看涨跌分布用柱状。",
+              body: "样式菜单分三组共十种：K 线（实心阳线、空心阳线、平均 K 线）、线/面积（折线、带标记线、面积图、基准线）、棒形（美国线、高-低、柱状）。默认日线及以上用实心阳线，分时用面积图。想看均线趋势可切折线或平均 K 线，想看涨跌分布用柱状。",
             },
             {
               title: "设复权口径",
@@ -200,13 +200,13 @@ const ZH: Localized = {
         {
           id: "drawing-basic",
           title: "画线工具使用",
-          summary: "打开竖排工具条，从 31 个工具里画趋势、形状与标注",
+          summary: "打开竖排工具条，从趋势、形状、标注与测量工具里落笔",
           minutes: 5,
           figure: "drawing-toolbar",
-          figureCaption: "左侧竖排工具条：拖动、磁吸、连续画，以及趋势 / 斐波那契 / 画笔与形状 / 文字标注四组",
+          figureCaption: "左侧竖排工具条：拖动、磁吸、连续画，以及趋势 / 斐波那契 / 画笔与形状 / 文字标注 / 测量五组",
           action: "drawing",
           hiddenHint:
-            "画线工具条默认关闭：点顶部能力条第 2 个画笔按钮（提示为「显示/隐藏画线工具 (⇧D)」），或按 Shift+D。工具按四组折叠，要先点分组名才展开二级工具；本页没有撤销 / 重做，画错只能选中后删除。",
+            "画线工具条默认关闭：点顶部能力条第 2 个画笔按钮（提示为「显示/隐藏画线工具 (⇧D)」），或按 Shift+D。工具按五组折叠，要先点分组名才展开二级工具；本页没有撤销 / 重做，画错只能选中后删除。",
           steps: [
             {
               title: "先打开工具条",
@@ -214,12 +214,12 @@ const ZH: Localized = {
               tip: "点本课的「动手试试」会自动打开工具条并带你回到图表。",
             },
             {
-              title: "认清四组工具",
-              body: "工具按四组折叠，点分组名展开二级工具：趋势 12 项（线段 / 射线 / 直线 / 水平线 / 水平射线 / 水平线段 / 垂直线 / 垂直射线 / 垂直线段 / 平行线 / 价格线 / 价格通道）；斐波那契 4 项（回调 / 扩展 / 扇形 / 时区）；画笔与形状 9 项（刷线 / 矩形 / 箭头 / 荧光笔 / 上下箭头 / 椭圆 / 三角 / 多段线）；文字标注 6 项（文字 / 价格标签 / 标注 / 便签 / 路标 / 日志交易）。",
+              title: "认清五组工具",
+              body: "工具按五组折叠，点分组名展开二级工具：趋势 12 项（线段 / 射线 / 直线 / 水平线 / 水平射线 / 水平线段 / 垂直线 / 垂直射线 / 垂直线段 / 平行线 / 价格线 / 价格通道）；斐波那契 4 项（回调 / 扩展 / 扇形 / 时区）；画笔与形状 9 项（刷线 / 矩形 / 箭头 / 荧光笔 / 上下箭头 / 椭圆 / 三角 / 多段线）；文字标注 6 项（文字 / 价格标签 / 标注 / 便签 / 路标 / 日志交易）；测量 2 项（日期与价格范围 / 锚定 VWAP）。",
             },
             {
               title: "选工具再落点",
-              body: "大多数工具按需要的点数落笔：线段、趋势射线、斐波那契回调和价格通道要两个点，落完第二点成形；矩形、椭圆、平行线这类多点工具可以继续落点，双击可提前结束。刷线和荧光笔不一样 —— 按住鼠标拖动、松开才结束，适合随手涂出一段区间。",
+              body: "大多数工具按需要的点数落笔：线段、趋势射线、斐波那契回调、价格通道和日期与价格范围要两个点，落完第二点成形；锚定 VWAP 单击锚点即可，曲线自动延伸到最新 K；矩形、椭圆、平行线这类多点工具可以继续落点，双击可提前结束。刷线和荧光笔不一样 —— 按住鼠标拖动、松开才结束，适合随手涂出一段区间。",
               tip: "工具条最上方的「拖动」是选择模式，切回它才能点选已画好的图形。",
             },
             {
@@ -585,7 +585,7 @@ const EN: Localized = {
         {
           id: "period",
           title: "Periods and chart style",
-          summary: "Intraday / minute / day-week-month-quarter-year, 7 candle styles and adjustment",
+          summary: "Intraday / minute / day-week-month-quarter-year, 10 candle styles and adjustment",
           minutes: 4,
           figure: "chart-period",
           figureCaption: "Chart toolbar: period, pre/post market, style, indicators, screenshot/fullscreen, settings",
@@ -599,7 +599,7 @@ const EN: Localized = {
             },
             {
               title: "Change the candle style",
-              body: "The style menu has seven: solid candle, hollow candle, bar (OHLC), column, line, Heikin-Ashi and area. Default is solid candle for daily+ and area for intraday. Use line or Heikin-Ashi to see trend, column to see the up/down distribution."
+              body: "The style menu has ten types in three groups: candles (solid, hollow, Heikin-Ashi), line/area (line, line with markers, area, baseline), and bars (OHLC, high-low, column). Default is solid candle for daily+ and area for intraday. Use line or Heikin-Ashi to see trend, column to see the up/down distribution."
             },
             {
               title: "Set the adjustment basis",

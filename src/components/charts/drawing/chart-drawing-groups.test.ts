@@ -35,12 +35,13 @@ describe("chart-drawing-groups", () => {
     expect(ids).toContain("verticalSegment");
   });
 
-  it("exposes brush / fib / annotate groups with comingSoon fillers", () => {
+  it("exposes brush / fib / annotate / measure groups", () => {
     expect(DRAWING_STRIP_GROUPS.map((g) => g.id)).toEqual([
       "trend",
       "fib",
       "brush",
       "annotate",
+      "measure",
     ]);
     expect(FIB_TOOLS.every((t) => !t.comingSoon)).toBe(true);
     expect(BRUSH_SHAPE_TOOLS.every((t) => !t.comingSoon)).toBe(true);
@@ -60,6 +61,8 @@ describe("chart-drawing-groups", () => {
     expect(isLiveDrawingTool("fibTimezone")).toBe(true);
     expect(isLiveDrawingTool("callout")).toBe(true);
     expect(isLiveDrawingTool("tradeLog")).toBe(true);
+    expect(isLiveDrawingTool("datePriceRange")).toBe(true);
+    expect(isLiveDrawingTool("anchoredVwap")).toBe(true);
     expect(isLiveDrawingTool("comment")).toBe(false);
     expect(isLiveDrawingTool("priceNote")).toBe(false);
     expect(isLiveDrawingTool("ideaNote")).toBe(false);

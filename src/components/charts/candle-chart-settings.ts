@@ -10,10 +10,13 @@ export type ChartCandleType =
   | "candle"
   | "candle_stroke"
   | "ohlc"
+  | "high_low"
   | "column"
   | "line"
+  | "line_markers"
   | "heikin"
-  | "area";
+  | "area"
+  | "baseline";
 
 export type ChartPriceAdjust = "none" | "forward" | "backward";
 
@@ -127,10 +130,13 @@ const CHART_TYPES = new Set<ChartCandleType>([
   "candle",
   "candle_stroke",
   "ohlc",
+  "high_low",
   "column",
   "line",
+  "line_markers",
   "heikin",
   "area",
+  "baseline",
 ]);
 
 const CROSSHAIR_SIZES = new Set([1, 2, 3, 4]);

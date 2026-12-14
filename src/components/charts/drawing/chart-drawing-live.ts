@@ -34,7 +34,9 @@ export type LiveDrawingToolId =
   | "callout"
   | "note"
   | "signpost"
-  | "tradeLog";
+  | "tradeLog"
+  | "datePriceRange"
+  | "anchoredVwap";
 
 const LIVE_IDS = new Set<string>([
   "segment",
@@ -68,6 +70,8 @@ const LIVE_IDS = new Set<string>([
   "note",
   "signpost",
   "tradeLog",
+  "datePriceRange",
+  "anchoredVwap",
 ]);
 
 export function isLiveDrawingTool(id: string): id is LiveDrawingToolId {

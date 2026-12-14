@@ -273,6 +273,22 @@ export function DrawingToolIcon({
           <path d="M6 18V9l3 3 3-5 3 4 3-2v9" />
         </Svg>
       );
+    case "measureGroup":
+    case "datePriceRange":
+      return (
+        <Svg className={className}>
+          <rect x="5" y="7" width="14" height="10" />
+          <path d="M5 12h14" />
+          <path d="M12 7v10" />
+        </Svg>
+      );
+    case "anchoredVwap":
+      return (
+        <Svg className={className}>
+          <path d="M5 16 9 10l3 4 4-7 3 3" />
+          <circle cx="5" cy="16" r="1.6" fill="currentColor" stroke="none" />
+        </Svg>
+      );
     case "clear":
       return (
         <Svg className={className}>
