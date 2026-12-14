@@ -28,6 +28,9 @@ type View = "list" | "lesson" | "done";
 
 const chip =
   "shrink-0 rounded-[var(--radius-control)] border border-[var(--aw-hairline,var(--border))] px-2 py-1 text-[11px] leading-none text-[var(--muted)] transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))] hover:text-[var(--foreground)]";
+/** Back to list — text link; stronger than muted so it reads tappable, not brand CTA. */
+const backLink =
+  "inline-flex shrink-0 items-center gap-0.5 py-0.5 text-[12px] text-[var(--foreground)]/72 transition-colors hover:text-[var(--brand-text)]";
 const primaryBtn =
   "inline-flex h-8 items-center justify-center rounded-[var(--radius-control)] bg-[var(--brand)] px-3 text-[12px] font-medium !leading-none !text-white hover:opacity-90";
 const ghostBtn =
@@ -142,13 +145,13 @@ export function SymbolTutorialPanel({ locale, resume, onTry }: Props) {
 
       <div className="min-h-0 flex-1 overflow-y-auto qt-scroll">
         {view === "list" ? (
-          <div className="space-y-4 px-4 pb-4 pt-0">
+          <div className="space-y-3 px-4 pb-4 pt-0">
             <p className="text-[12px] leading-snug text-[var(--muted)]">
               {ui.listHint}
             </p>
             {groups.map((group) => (
               <section key={group.id}>
-                <h3 className="mb-2 text-[11px] font-medium tracking-wide text-[var(--muted)]">
+                <h3 className="mb-1.5 text-[12px] font-medium text-[var(--foreground)]/70">
                   {group.title}
                 </h3>
                 <ul className="space-y-0.5">
@@ -212,7 +215,7 @@ export function SymbolTutorialPanel({ locale, resume, onTry }: Props) {
                   setActiveId(null);
                   setView("list");
                 }}
-                className={chip}
+                className={backLink}
               >
                 ← {ui.back}
               </button>
@@ -265,7 +268,7 @@ export function SymbolTutorialPanel({ locale, resume, onTry }: Props) {
             )}
 
             {view === "lesson" && !activeLesson.videoUrl ? (
-              <div className="mt-3 border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] px-3 py-3">
+              <div className="mt-3 border-t border-[var(--aw-hairline,var(--border))] pt-3">
                 <p className="text-[11px] tabular-nums text-[var(--muted)]">
                   {ui.lessonStep(
                     stepIndex + 1,
@@ -287,7 +290,7 @@ export function SymbolTutorialPanel({ locale, resume, onTry }: Props) {
             ) : null}
 
             {activeLesson.hiddenHint ? (
-              <div className="mt-2 border border-dashed border-[var(--aw-hairline,var(--border))] bg-[var(--aw-parchment,var(--surface-2))]/40 px-3 py-2.5">
+              <div className="mt-2 bg-[var(--aw-parchment,var(--surface-2))]/50 px-3 py-2.5">
                 <p className="text-[12px] font-medium text-[var(--foreground)]">
                   {ui.hiddenTitle}
                 </p>

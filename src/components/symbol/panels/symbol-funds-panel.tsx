@@ -44,12 +44,16 @@ export function SymbolFundsPanel({
 
   useEffect(() => {
     let cancelled = false;
+    const ctrl = new AbortController();
+    // Soft-fail: do not leave the Market rail on skeleton while capital hangs.
+    const timeoutId = setTimeout(() => ctrl.abort(), 6_000);
     setLoading(true);
     setEmptyKind(null);
     void (async () => {
       try {
         const res = await fetch(
           `/api/market/capital?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
+          { signal: ctrl.signal },
         );
         const json = await res.json();
         if (cancelled) return;
@@ -66,11 +70,14 @@ export function SymbolFundsPanel({
           setEmptyKind("upstream");
         }
       } finally {
+        clearTimeout(timeoutId);
         if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(timeoutId);
+      ctrl.abort();
     };
   }, [symbol, assetType]);
 

@@ -97,10 +97,8 @@ export function SymbolSeoAboutDrawer({
       className="aw aw-drawer-rail-edge"
     >
       <div className="flex h-full min-h-0 flex-col">
-        {/* Filled segment tabs: no hairline and no 2px active mark in this
-            drawer. .aw-tablist-quiet scopes the override to this host only —
-            the quote-bar and other .aw-tab lists keep their underline.
-            Roving focus / aria wiring below is unchanged. */}
+        {/* Segment tabs (brand-soft active) — not underline. Scoped via
+            .aw-tablist-quiet so quote-bar / rail keep .aw-tab underline. */}
         <div className="shrink-0 px-3 pb-1 pt-3">
           <div
             role="tablist"

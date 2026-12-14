@@ -26,6 +26,11 @@ const HIDDEN_POLL_MS = 60_000;
 const MAX_TICKS = 80;
 /** Wait briefly for preferred broker push before REST fallback. */
 const WS_SEED_GRACE_MS = 2_500;
+/**
+ * Off-hours closed tip: stay on skeleton a bit longer so sibling Market panels
+ * (funds / chips) can finish first paint — avoids「盘口已空态 + 上方还在骨架」.
+ */
+const CLOSED_SESSION_GRACE_MS = 4_500;
 /** Fall back to REST if the depth channel stops producing updates. */
 const PUSH_STALE_MS = 15_000;
 /**
@@ -386,18 +391,21 @@ export function useRailDepth(
     }
 
     if (pushLive) {
-      // In-session and off-hours: wait for first push before REST / closed tip.
+      // In-session: short grace for first push. Off-hours: longer so closed tip
+      // does not land while funds/chips skeletons are still resolving.
+      const grace = expectLiveDepthBook(assetType)
+        ? WS_SEED_GRACE_MS
+        : CLOSED_SESSION_GRACE_MS;
       timer = setTimeout(() => {
         if (cancelled) return;
         void load();
-      }, WS_SEED_GRACE_MS);
+      }, grace);
     } else if (!expectLiveDepthBook(assetType)) {
-      // No push yet — keep skeleton briefly so closed copy does not paint on
-      // the first commit, then settle (push may still arrive via onMessage).
+      // No push yet — keep skeleton until siblings usually settle, then closed tip.
       timer = setTimeout(() => {
         if (cancelled) return;
         void load();
-      }, WS_SEED_GRACE_MS);
+      }, CLOSED_SESSION_GRACE_MS);
     } else {
       void load();
     }

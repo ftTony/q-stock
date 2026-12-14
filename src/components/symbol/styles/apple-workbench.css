@@ -869,9 +869,8 @@ html.aw-rail-resizing {
   display: none;
 }
 
-/* Learning-center tabs: a filled segment instead of a hairline + 2px mark.
-   Scoped to this host so the quote-bar and other .aw-tab lists keep their
-   underline. Radius resolves to 0 inside .aw (App 直角), 10px elsewhere. */
+/* Learning-center tabs: filled segment (same language as SegmentedControl).
+   Scoped so quote-bar / rail keep underline .aw-tab. App 直角 via --radius-control. */
 .aw-tablist-quiet {
   gap: 2px;
   padding: 3px;
@@ -883,12 +882,17 @@ html.aw-rail-resizing {
   height: 28px;
   padding: 0 14px;
   border-radius: var(--radius-control);
-  color: var(--aw-ink-muted-48, var(--muted));
+  /* Stronger than ink-muted-48 so inactive does not read as disabled. */
+  color: color-mix(in srgb, var(--aw-ink, var(--foreground)) 62%, transparent);
+}
+
+.aw-tablist-quiet .aw-tab:hover {
+  color: var(--aw-ink, var(--foreground));
 }
 
 .aw-tablist-quiet .aw-tab[data-active="true"] {
-  background: var(--aw-canvas, var(--panel));
-  color: var(--aw-ink, var(--foreground));
+  background: var(--brand-soft);
+  color: var(--brand-text);
   font-weight: 600;
 }
 
@@ -1145,7 +1149,7 @@ html.aw-rail-resizing {
   background: transparent;
 }
 
-/* Secondary chip tabs (news/press, review filters): soft fill when active. */
+/* Secondary chip tabs (news/press, review filters). */
 .aw-chip-tabs,
 .aw-dock-feed-tabs {
   display: flex;
@@ -1163,8 +1167,14 @@ html.aw-rail-resizing {
 
 .aw-dock-feed-tabs--nolines {
   border-bottom: none;
-  /* More space below tabs before the feed list. */
-  padding: 10px 20px 16px;
+  /* Segment track — same language as .aw-tablist-quiet / teaching center. */
+  gap: 2px;
+  margin: 10px 20px 12px;
+  padding: 3px;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  background: var(--aw-parchment, var(--surface-2));
+  border-radius: var(--radius-control);
 }
 
 /* Dock news/press — mobile keeps original roomy rows; denser type only ≥1024 */
@@ -1273,12 +1283,12 @@ html.aw-rail-resizing {
   height: 28px;
   padding: 0 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   font-size: 13px;
   font-weight: 400;
   letter-spacing: -0.08px;
-  color: var(--aw-ink-muted-48, var(--muted));
+  color: color-mix(in srgb, var(--aw-ink, var(--foreground)) 62%, transparent);
   transition: background 0.12s ease, color 0.12s ease;
 }
 
@@ -1291,13 +1301,24 @@ html.aw-rail-resizing {
 .aw-chip[data-active="true"],
 .aw-dock-feed-tabs .aw-dock-chip[data-active="true"] {
   font-weight: 600;
-  color: var(--aw-ink, var(--foreground));
-  background: var(--aw-parchment, var(--surface-2));
+  color: var(--brand-text);
+  background: var(--brand-soft);
 }
 
 .aw-chip[data-active="true"]:hover,
 .aw-dock-feed-tabs .aw-dock-chip[data-active="true"]:hover {
-  background: var(--aw-parchment, var(--surface-2));
+  color: var(--brand-text);
+  background: var(--brand-soft);
+}
+
+/* Inside the dock segment track, idle chips stay flat (track already provides chrome). */
+.aw-dock-feed-tabs--nolines .aw-dock-chip:hover {
+  background: transparent;
+  color: var(--aw-ink, var(--foreground));
+}
+
+.aw-dock-feed-tabs--nolines .aw-dock-chip[data-active="true"]:hover {
+  background: var(--brand-soft);
 }
 
 .aw .qt-panel {
