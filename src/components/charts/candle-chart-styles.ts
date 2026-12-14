@@ -427,6 +427,15 @@ export function buildChartStyles(
         text: { backgroundColor: c.border, color: c.fg },
       },
     },
+    // Selected drawing axis chips (price/time). Keep ink on plate high-contrast;
+    // per-overlay patches set plate = stroke color via buildOverlayStylePatch.
+    overlay: {
+      text: {
+        color: "#FFFFFF",
+        backgroundColor: "#1D4ED8",
+        borderColor: "#1D4ED8",
+      },
+    },
     separator: {
       color: c.border,
     },
@@ -450,10 +459,12 @@ export const FILL_PARENT_CHART_LAYOUT = {
   yAxis: { gap: { top: 0.02, bottom: 0.08 } },
 } as const;
 
-/** Workbench charts: no empty strip after the last bar; reinforce y-axis gap. */
+/**
+ * Workbench charts: reinforce y-axis gap. Right inset for series/MA vs the
+ * inside tick strip is applied in `applyChartYAxisOverride` (not zeroed here).
+ */
 export function applyFillParentChartLayout(
   chart: {
-    setOffsetRightDistance: (distance: number) => void;
     overrideYAxis?: (yAxis: {
       gap?: { top: number; bottom: number };
       reverse?: boolean;
@@ -461,7 +472,6 @@ export function applyFillParentChartLayout(
   },
   reverse = false,
 ) {
-  chart.setOffsetRightDistance(0);
   chart.overrideYAxis?.({
     ...FILL_PARENT_CHART_LAYOUT.yAxis,
     reverse,

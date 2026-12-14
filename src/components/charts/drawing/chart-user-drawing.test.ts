@@ -115,8 +115,26 @@ describe("chart-user-drawing", () => {
       style: "dashed",
     });
     expect(patch.point).toMatchObject({ color: "#089981" });
-    expect(patch.text).toMatchObject({ color: "#089981", size: 14 });
+    expect(patch.text).toMatchObject({
+      color: "#FFFFFF",
+      size: 14,
+      backgroundColor: "#089981",
+      borderColor: "#089981",
+    });
     expect(patch.rect).toMatchObject({ borderColor: "#089981", borderSize: 3 });
+  });
+
+  it("keeps axis chip ink readable on blue stroke plates", () => {
+    const patch = buildOverlayStylePatch({
+      color: "#2962FF",
+      size: 1,
+      textSize: 12,
+      lineStyle: "solid",
+    });
+    expect(patch.text).toMatchObject({
+      color: "#FFFFFF",
+      backgroundColor: "#2962FF",
+    });
   });
 
   it("resolves anchor from convertToPixel midpoint", () => {

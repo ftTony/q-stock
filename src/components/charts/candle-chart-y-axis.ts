@@ -9,12 +9,30 @@ export const MIRROR_Y_AXIS_ID = "qstock-mirror-y";
 
 const FILL_PARENT_GAP = { top: 0.02, bottom: 0.08 } as const;
 
+/**
+ * Fallback right inset when inside Y-axis width is not measurable yet.
+ * Matches flushEdge tick margins + ~6ch price text so MA/series stop
+ * before the tick strip instead of painting through labels.
+ */
+export const FILL_PARENT_INSIDE_RIGHT_INSET = 56;
+
+/** Above DrawWidget container z-index (1) so tick labels cover residual series. */
+const INSIDE_Y_AXIS_Z_INDEX = "3";
+
 export type ChartYAxisHost = {
   setOffsetRightDistance?: (distance: number) => void;
   overrideYAxis?: (yAxis: Record<string, unknown>) => void;
   createYAxis?: (yAxis: Record<string, unknown>) => string | null;
   removeYAxis?: (filter: { id?: string }) => boolean;
   getYAxes?: (filter?: { id?: string }) => unknown[];
+  getSize?: (
+    paneId?: string,
+    position?: "root" | "main" | "yAxis",
+  ) => { width?: number } | null;
+  getDom?: (
+    paneId?: string,
+    position?: "root" | "main" | "yAxis",
+  ) => HTMLElement | null;
 };
 
 export type ApplyChartYAxisOpts = {
@@ -73,6 +91,43 @@ function ensureMirror(
   });
 }
 
+/** Keep last bar / MA clear of the inside-right tick strip. */
+export function resolveFillParentRightInset(chart: ChartYAxisHost): number {
+  const measured = chart.getSize?.("candle_pane", "yAxis")?.width;
+  if (typeof measured === "number" && Number.isFinite(measured) && measured > 0) {
+    return Math.ceil(measured);
+  }
+  return FILL_PARENT_INSIDE_RIGHT_INSET;
+}
+
+function raiseInsideYAxisAboveSeries(chart: ChartYAxisHost) {
+  const el = chart.getDom?.("candle_pane", "yAxis");
+  if (el) el.style.zIndex = INSIDE_Y_AXIS_Z_INDEX;
+}
+
+/**
+ * fillParent + inside right axis: reserve the tick strip so series/MA do not
+ * paint through price labels. Right axis off → flush to the rail edge.
+ * Re-measures on the next frame once klinecharts has laid out the axis width.
+ */
+export function applyFillParentSeriesInset(
+  chart: ChartYAxisHost,
+  rightScale: ChartYAxisSideScale,
+) {
+  if (rightScale === "off") {
+    chart.setOffsetRightDistance?.(0);
+    return;
+  }
+  const apply = () => {
+    chart.setOffsetRightDistance?.(resolveFillParentRightInset(chart));
+    raiseInsideYAxisAboveSeries(chart);
+  };
+  apply();
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(apply);
+  }
+}
+
 /**
  * Apply per-side price scales (normal / percentage / off), reverse, and
  * fill-parent gap. At least one side stays on (falls back to right=normal).
@@ -81,10 +136,6 @@ export function applyChartYAxisOverride(
   chart: ChartYAxisHost,
   opts: ApplyChartYAxisOpts,
 ) {
-  if (opts.fillParent) {
-    chart.setOffsetRightDistance?.(0);
-  }
-
   const { left, right } = normalizeSides(opts);
 
   if (right !== "off" && left !== "off") {
@@ -96,6 +147,7 @@ export function applyChartYAxisOverride(
       ...baseAxisFields(left, opts),
       position: "left",
     });
+    if (opts.fillParent) applyFillParentSeriesInset(chart, right);
     return;
   }
 
@@ -106,6 +158,7 @@ export function applyChartYAxisOverride(
       ...baseAxisFields(right, opts),
       position: "right",
     });
+    if (opts.fillParent) applyFillParentSeriesInset(chart, right);
     return;
   }
 
@@ -113,4 +166,5 @@ export function applyChartYAxisOverride(
     ...baseAxisFields(left as Exclude<ChartYAxisSideScale, "off">, opts),
     position: "left",
   });
+  if (opts.fillParent) applyFillParentSeriesInset(chart, "off");
 }

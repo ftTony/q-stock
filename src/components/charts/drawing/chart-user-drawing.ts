@@ -302,6 +302,19 @@ export function createUserDrawingOverlay(
       }
     },
     onSelected: (event: OverlayEventLike) => {
+      // Migrate pre-fix line chips (stroke-colored ink on blue plate).
+      if (!isAnnotate && !isHighlighter) {
+        const read = readDrawingSelectionStyles(event.overlay);
+        chart.overrideOverlay({
+          id: event.overlay.id,
+          styles: buildOverlayStylePatch({
+            color: read.color,
+            size: read.size,
+            textSize: read.textSize,
+            lineStyle: read.lineStyle,
+          }),
+        });
+      }
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
       // Re-open text field on select so users can edit after first commit.
       if (isAnnotate) {

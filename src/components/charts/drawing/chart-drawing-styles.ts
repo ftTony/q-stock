@@ -193,6 +193,8 @@ export function buildOverlayStylePatch(opts: {
     },
     // Filled cards use rect/polygon for background; text stays ink-only.
     // Plain text also clears the klinecharts default blue plate.
+    // Line tools: selected overlays paint price/time chips on the axes via
+    // overlay.text — plate = stroke color, ink = contrast (never stroke-on-stroke).
     text:
       plainText || fillColor
         ? {
@@ -208,8 +210,10 @@ export function buildOverlayStylePatch(opts: {
             paddingBottom: 0,
           }
         : {
-            color: textColor,
+            color: contrastInk(color),
             size: textSize,
+            backgroundColor: color,
+            borderColor: color,
           },
   };
 }
