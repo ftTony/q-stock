@@ -396,7 +396,21 @@ export function MarketingMcpPage() {
               </Link>
             </div>
             <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
-              {t("footnote")}
+              {t("footnote")}{" "}
+              <Link
+                href="/disclaimer"
+                className="underline underline-offset-2 hover:text-[var(--foreground)]"
+              >
+                {t("footnoteDisclaimer")}
+              </Link>
+              {` ${t("footnoteAnd")} `}
+              <Link
+                href="/privacy"
+                className="underline underline-offset-2 hover:text-[var(--foreground)]"
+              >
+                {t("footnotePrivacy")}
+              </Link>
+              .
             </p>
           </section>
         </div>

@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "@/i18n/routing";
 import { ConsoleWelcome } from "@/components/brand/console-welcome";
+import { rememberLastAppPath } from "@/lib/settings/last-app-path";
 
 /**
  * 营销 / 产品壳按路由动态加载，避免官网首屏把 MainAppShell
@@ -81,6 +83,10 @@ function isAppPath(pathname: string) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+
+  useEffect(() => {
+    rememberLastAppPath(pathname);
+  }, [pathname]);
 
   let body: React.ReactNode;
   if (isAuthPath(pathname)) {

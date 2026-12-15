@@ -34,7 +34,11 @@ export const enTerms: LegalDoc = {
       blocks: [
         {
           kind: "p",
-          text: "The Service is an information and tooling product for personal learning and technical practice. It includes multi-market quotes, candlestick and indicator charts, watchlists and price alerts, peer comparison, AI chart reads and chat, paper trading, strategy replay and review.",
+          text: "The Service is an information and tooling product for personal learning and technical practice. It includes multi-market quotes, candlestick and indicator charts, watchlists and price alerts, peer comparison, AI chart reads and chat, paper trading, strategy replay and review, and an optional hosted MCP endpoint (read-only process-discipline tools).",
+        },
+        {
+          kind: "p",
+          text: "Hosted MCP authenticates with a Bearer access token and, when you connect an AI host you configure (for example Cursor, Doubao, WorkBuddy or Claude Desktop), returns read-only discipline data such as rule summaries, replay costs, paper snapshots and process summaries. It is not a market-data CDN and not a live trading channel.",
         },
         {
           kind: "p",
@@ -54,9 +58,10 @@ export const enTerms: LegalDoc = {
           kind: "ul",
           items: [
             "You must be at least 18 years old and have full legal capacity.",
-            "You must provide a valid email address and keep your password and credentials secure.",
-            "Your account is personal: you may not transfer, lend or share it. You bear any loss caused by your failure to safeguard it.",
-            "Notify us immediately if you become aware of unauthorised use of your account.",
+            "You must provide a valid email address and keep your password, credentials and MCP access tokens secure.",
+            "Your account and MCP tokens are personal: you may not transfer, lend or share them. You bear any loss caused by your failure to safeguard them.",
+            "Invite codes may be used by multiple registrants, but you must not farm accounts, sell invites or manipulate quotas; we may disable invites and related benefits if abused.",
+            "Notify us immediately and revoke related tokens if you become aware of unauthorised use of your account or tokens.",
           ],
         },
       ],
@@ -69,8 +74,10 @@ export const enTerms: LegalDoc = {
         {
           kind: "ul",
           items: [
-            "Scrape data in bulk with crawlers, scripts or automation, or bypass rate limits, quotas or authentication.",
-            "Resell or redistribute quotes, news or AI output, or use them to build a product that materially competes with the Service.",
+            "Scrape data in bulk with crawlers, scripts or automation, or bypass rate limits, quotas or authentication (including MCP rate limits).",
+            "Resell or redistribute quotes, news, AI output or discipline data obtained via MCP, or use them to build a product that materially competes with the Service.",
+            "Share or lend MCP access tokens, or use them with unauthorised third parties.",
+            "Use MCP or Service output for unlawful stock recommendations, unlicensed investment-advisory activity, or automated live order placement.",
             "Reverse engineer, crack, attack or scan the Service for vulnerabilities, or interfere with its operation.",
             "Upload unlawful, infringing or malicious content, or use the Service for money laundering, market manipulation or other unlawful activity.",
             "Circumvent legal restrictions that apply in your jurisdiction.",
@@ -93,6 +100,10 @@ export const enTerms: LegalDoc = {
         {
           kind: "p",
           text: "We may also configure shared market-data sources. The accuracy, completeness and availability of market data are determined by the data providers, and we make no warranty regarding them.",
+        },
+        {
+          kind: "p",
+          text: "If you connect MCP to an external AI host, that host’s storage, display and model re-processing are governed by the host’s terms. We do not warrant the accuracy of host-side interpretations and are not responsible for the host’s conduct.",
         },
       ],
     },
@@ -160,6 +171,10 @@ export const enTerms: LegalDoc = {
         },
         {
           kind: "p",
+          text: "MCP tool output includes a disclaimer and is only a read-only summary of process-discipline data in your account. Content re-processed by an external AI host may hallucinate or err; it is not investment advice from us and we do not warrant its accuracy.",
+        },
+        {
+          kind: "p",
           text: "To the maximum extent permitted by law, we are not liable for investment losses, lost profits, lost data, loss of goodwill, or any indirect, incidental or consequential damages.",
         },
         {
@@ -184,7 +199,7 @@ export const enTerms: LegalDoc = {
       blocks: [
         {
           kind: "p",
-          text: "The Service may link to third-party sites, brokers or data services. We do not control and are not responsible for their content or conduct; you should read and follow their terms.",
+          text: "The Service may contain links to, or setup notes for, third-party sites, brokers, data services or MCP hosts. We do not control and are not responsible for their content or conduct; you should read and follow their terms.",
         },
       ],
     },

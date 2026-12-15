@@ -11,6 +11,7 @@ export const enPrivacy: LegalDoc = {
   highlights: [
     "We do not sell your personal data or use it for third-party ad profiling.",
     "Broker, exchange and AI credentials are stored encrypted and used only to make requests on your behalf.",
+    "MCP access tokens are stored as hashes; plaintext is shown once at creation and can be revoked anytime.",
     "You can review, export or request deletion of your account data at any time.",
   ],
   sections: [
@@ -24,7 +25,7 @@ export const enPrivacy: LegalDoc = {
         },
         {
           kind: "p",
-          text: "This policy does not cover third-party services you reach through the Service, such as brokers, market-data vendors and AI model providers. Those services apply their own privacy policies.",
+          text: "This policy does not cover third-party services you reach through the Service, such as brokers, market-data vendors, AI model providers, and MCP hosts you configure yourself (for example Cursor, Doubao, WorkBuddy or Claude Desktop). Those services apply their own privacy policies.",
         },
       ],
     },
@@ -36,9 +37,10 @@ export const enPrivacy: LegalDoc = {
         {
           kind: "ul",
           items: [
-            "Account data: email address, password hash, third-party sign-in identifiers (if you use Google or GitHub), invite code and registration time.",
+            "Account data: email address, password hash, third-party sign-in identifiers (if you use Google or GitHub), invite code and registration time, and invite relationship (if you register with someone’s invite code).",
             "Content you create: watchlists, price alerts (including the destination email), paper-trading orders and fills, review notes and sentiment tags, AI conversations and generated output, strategy and backtest parameters.",
             "Credentials you configure: API keys for brokers (Longbridge, Futu), crypto exchanges (Binance, OKX) and AI model providers.",
+            "MCP access tokens: the hash of Bearer tokens you create in Settings, a non-secret prefix, optional label, creation and revocation times, and last-used time — used to authenticate the hosted MCP endpoint.",
             "Usage and device data: access logs (IP address, browser identifier, request path, timestamp), language and time-zone preferences, theme and price-color settings, and aggregate analytics (Google Analytics).",
             "Communications: emails, feedback or issue reports you send us.",
           ],
@@ -55,11 +57,15 @@ export const enPrivacy: LegalDoc = {
         },
         {
           kind: "p",
+          text: "MCP access tokens are stored as one-way hashes. The plaintext token is shown once at creation; lists show only a prefix. You may revoke a token at any time in Settings. Do not commit full tokens to public repositories or share them in screenshots.",
+        },
+        {
+          kind: "p",
           text: "We do not collect identity documents, bank card numbers, broker login passwords or funding-account details. The Service does not open accounts, move funds, match orders or custody assets.",
         },
         {
           kind: "p",
-          text: "If you believe a credential has leaked, revoke it at the relevant broker, exchange or AI provider immediately, then delete or replace it in Settings.",
+          text: "If you believe a credential or MCP token has leaked, revoke it at the relevant broker, exchange or AI provider immediately, and delete or revoke the corresponding item in Settings.",
         },
       ],
     },
@@ -70,8 +76,8 @@ export const enPrivacy: LegalDoc = {
         {
           kind: "ul",
           items: [
-            "To deliver core features: quotes, watchlists, price alerts, paper trading, AI analysis and review.",
-            "For account and security purposes: sign-in, password reset, abuse prevention and AI quota management.",
+            "To deliver core features: quotes, watchlists, price alerts, paper trading, AI analysis and review, and hosted read-only MCP discipline tools (rules, replay, paper snapshot, process summary).",
+            "For account and security purposes: sign-in, password reset, abuse prevention, AI quota and MCP rate limiting.",
             "To improve the Service: aggregate analytics, troubleshooting and performance tuning.",
             "To send notifications: price alerts and watchlist digests, only when enabled by you.",
             "To comply with law, respond to lawful requests, or establish and defend legal claims.",
@@ -100,11 +106,15 @@ export const enPrivacy: LegalDoc = {
         },
         {
           kind: "p",
+          text: "If you configure an MCP token in an external host such as Cursor, Doubao, WorkBuddy or Claude Desktop, the Service returns read-only discipline data you are allowed to access after authentication. How that host stores, displays or further sends data to its own AI models is governed by the host’s privacy policy and terms; we do not control the host.",
+        },
+        {
+          kind: "p",
           text: "We do not sell your personal data. We disclose it to third parties only as described above, where required by law, or where necessary to protect our rights and those of you and other users.",
         },
         {
           kind: "p",
-          text: "Note that with BYOK, requests are processed by third parties under their own terms. Where such a provider is located outside your country, the request may constitute a cross-border transfer.",
+          text: "Note that with BYOK or an external MCP host, requests are processed by third parties under their own terms. Where such a provider is located outside your country, the request may constitute a cross-border transfer.",
         },
       ],
     },
@@ -170,7 +180,7 @@ export const enPrivacy: LegalDoc = {
             "Access and correction: view and edit your account details, watchlists and alerts in Settings.",
             "Deletion: request account deletion by email; we process it after verifying your identity.",
             "Portability: request a copy of your account data in JSON by email.",
-            "Withdraw consent: turn off alert emails, delete stored credentials, or sign out.",
+            "Withdraw consent: turn off alert emails, delete stored credentials, revoke MCP access tokens, or sign out.",
             "Complaint: contact us, or lodge a complaint with your local data-protection authority.",
           ],
         },
