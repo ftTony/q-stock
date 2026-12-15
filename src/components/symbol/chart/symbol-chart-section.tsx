@@ -30,11 +30,11 @@ import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu"
 import { CandleChartToolbarActions } from "@/components/charts/candle-chart-toolbar-actions";
 import { SymbolChartIndicatorStrip } from "@/components/symbol/chart/symbol-chart-indicator-strip";
 
-
 import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
 } from "@/components/charts/candle-chart-trade-markers";
+
 import {
   corporateEventsToMarkers,
   type ChartCorporateMarker,

@@ -120,6 +120,16 @@ export const SymbolStackBottomPanel = dynamic(
   { ssr: false, loading: () => <PanelLoading rows={6} /> },
 );
 
+export const SymbolSideTradeDeskStrip = dynamic(
+  () =>
+    import("@/components/symbol/page/symbol-side-trade-desk-strip").then(
+      (m) => ({
+        default: m.SymbolSideTradeDeskStrip,
+      }),
+    ),
+  { ssr: false, loading: () => <PanelLoading rows={4} /> },
+);
+
 export const SymbolMobilePlanDrawer = dynamic(
   () =>
     import("@/components/symbol/mobile/symbol-mobile-plan-drawer").then((m) => ({

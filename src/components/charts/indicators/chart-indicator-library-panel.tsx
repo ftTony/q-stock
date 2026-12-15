@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -137,9 +138,10 @@ export function ChartIndicatorLibraryPanel({
   }, [open]);
 
   useEffect(() => {
-    if (!selectedId || !list.some((r) => r.id === selectedId)) {
-      setSelectedId(list[0]?.id ?? null);
-    }
+    const nextId = list.some((r) => r.id === selectedId)
+      ? selectedId
+      : (list[0]?.id ?? null);
+    if (nextId !== selectedId) setSelectedId(nextId);
   }, [list, selectedId]);
 
   useEffect(() => {
@@ -156,6 +158,10 @@ export function ChartIndicatorLibraryPanel({
     toggleIndicatorFavorite(id);
     setFavTick((n) => n + 1);
   }
+
+  const bumpCustomCount = useCallback(() => {
+    setFavTick((n) => n + 1);
+  }, []);
 
   function moveSelection(delta: number) {
     if (list.length === 0) return;
@@ -257,16 +263,16 @@ export function ChartIndicatorLibraryPanel({
         data-tour="tutorial-indicator-library"
         tabIndex={-1}
         onKeyDown={onDialogKeyDown}
-        className="relative z-10 flex h-[min(92vh,42rem)] w-full max-w-5xl flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)] outline-none"
+        className="relative z-10 flex h-[min(72vh,32rem)] w-full max-w-3xl flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-[0_24px_80px_rgba(15,23,42,0.28)] outline-none"
       >
-        {/* Header aligns with body columns: title | search (list width) | close */}
-        <div className="flex shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))] py-2.5">
-          <div className="flex w-[9rem] shrink-0 items-center px-2.5">
+        {/* Align with body: nav | list/search | close — search stays in middle column */}
+        <div className="grid shrink-0 grid-cols-[9rem_minmax(0,1fr)_2.5rem] items-center border-b border-[var(--aw-hairline,var(--border))] py-2.5">
+          <div className="min-w-0 overflow-hidden px-2.5">
             <h2 className="truncate text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
               {t("indicatorLibraryTitle")}
             </h2>
           </div>
-          <div className="relative min-w-0 flex-1 px-3">
+          <div className="relative min-w-0 px-3">
             <svg
               className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
               viewBox="0 0 24 24"
@@ -282,15 +288,16 @@ export function ChartIndicatorLibraryPanel({
             </svg>
             <input
               ref={searchRef}
-              type="search"
+              type="text"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("indicatorLibrarySearchPlaceholder")}
               aria-label={t("indicatorLibrarySearch")}
-              className="qt-input h-8 w-full rounded-none py-0 pl-8 pr-2.5 text-[12px] leading-none"
+              className="qt-input h-8 w-full max-w-md rounded-none py-0 pl-8 pr-2.5 text-[12px] leading-none"
             />
           </div>
-          <div className="flex w-56 shrink-0 items-center justify-end px-3 sm:w-64">
+          <div className="flex items-center justify-end pr-2.5">
             <button
               type="button"
               onClick={onClose}
@@ -362,7 +369,8 @@ export function ChartIndicatorLibraryPanel({
             <ChartIndicatorLibraryCustomPane
               flags={flags}
               onFlagToggle={onFlagToggle}
-              onCountChanged={() => setFavTick((n) => n + 1)}
+              onCountChanged={bumpCustomCount}
+              onCloseLibrary={onClose}
               t={t}
             />
           ) : (

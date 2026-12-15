@@ -1,335 +1,203 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
-import { validateUserIndicatorSourceAsync } from "@/components/charts/indicators/user-indicator-worker-client";
 import {
   createLocalUserChartIndicator,
   deleteUserChartIndicatorCloud,
   listUserChartIndicators,
   pullUserChartIndicatorsFromCloud,
   schedulePushDirtyUserChartIndicators,
-  upsertLocalUserChartIndicator,
 } from "@/components/charts/indicators/chart-user-indicator-store";
 import {
   userIndicatorFlagId,
   type UserChartIndicatorScript,
-  type UserIndicatorLang,
-  type UserIndicatorPane,
 } from "@/components/charts/indicators/chart-user-indicator-types";
 import { flagOn } from "@/components/charts/indicators/chart-indicator-library-helpers";
 import { notifyUserIndicatorsChanged } from "@/components/charts/indicators/chart-user-indicator-register";
-import { QtSelect } from "@/components/ui/qt-select";
+import { prefetchCustomIndicatorEditorDock } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import { useCustomIndicatorEditorStore } from "@/stores/custom-indicator-editor-store";
 
 type Props = {
   flags: IndicatorFlags;
   onFlagToggle: (key: string) => void;
   onCountChanged?: () => void;
+  onCloseLibrary?: () => void;
   t: (key: string, values?: Record<string, string | number>) => string;
 };
 
-/** Custom indicators list + editor (TS runnable; Python coming soon). */
+/** Custom hub as script picker — row opens chart-bottom editor; hover delete. */
 export function ChartIndicatorLibraryCustomPane({
   flags,
   onFlagToggle,
   onCountChanged,
+  onCloseLibrary,
   t,
 }: Props) {
-  function onScriptsChanged() {
-    notifyUserIndicatorsChanged();
-    onCountChanged?.();
-  }
+  const openEditor = useCustomIndicatorEditorStore((s) => s.openEditor);
+  const closeEditor = useCustomIndicatorEditorStore((s) => s.closeEditor);
+  const editingId = useCustomIndicatorEditorStore((s) => s.scriptId);
   const [items, setItems] = useState<UserChartIndicatorScript[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [syncNote, setSyncNote] = useState<string | null>(null);
+  // Parent often passes an inline callback; keep it out of effect deps or
+  // refresh → onCountChanged → re-render → new callback → infinite loop.
+  const onCountChangedRef = useRef(onCountChanged);
+  onCountChangedRef.current = onCountChanged;
 
   const refresh = useCallback(() => {
-    const next = listUserChartIndicators();
-    setItems(next);
-    setSelectedId((prev) =>
-      prev && next.some((r) => r.id === prev) ? prev : next[0]?.id ?? null,
-    );
+    setItems(listUserChartIndicators());
+    onCountChangedRef.current?.();
   }, []);
 
   useEffect(() => {
     refresh();
+    void prefetchCustomIndicatorEditorDock();
     void pullUserChartIndicatorsFromCloud()
-      .then(() => {
+      .then(() => refresh())
+      .catch(() => refresh());
+  }, [refresh]);
+
+  function openDock(scriptId?: string) {
+    void prefetchCustomIndicatorEditorDock();
+    let id = scriptId;
+    if (!id) {
+      try {
+        id = createLocalUserChartIndicator().id;
+        schedulePushDirtyUserChartIndicators();
+        notifyUserIndicatorsChanged();
         refresh();
-        setSyncNote(t("indicatorCustomSyncOk"));
-      })
-      .catch(() => {
-        setSyncNote(t("indicatorCustomSyncLocal"));
-      });
-  }, [refresh, t]);
-
-  const selected = items.find((r) => r.id === selectedId) ?? null;
-  const flagId = selected ? userIndicatorFlagId(selected.id) : null;
-  const onChart = flagId ? flagOn(flags, flagId) : false;
-
-  function patchSelected(
-    patch: Partial<
-      Pick<
-        UserChartIndicatorScript,
-        "name" | "shortLabel" | "lang" | "pane" | "source"
-      >
-    >,
-  ) {
-    if (!selected) return;
-    setError(null);
-    try {
-      const next = upsertLocalUserChartIndicator({
-        ...selected,
-        ...patch,
-        updatedAt: new Date().toISOString(),
-        dirty: true,
-      });
-      schedulePushDirtyUserChartIndicators();
-      refresh();
-      setSelectedId(next.id);
-      onScriptsChanged();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      } catch {
+        return;
+      }
     }
+    openEditor({ scriptId: id });
+    onCloseLibrary?.();
   }
 
-  function onCreate() {
-    setError(null);
+  async function onDeleteRow(scriptId: string) {
+    const fid = userIndicatorFlagId(scriptId);
+    if (flagOn(flags, fid)) onFlagToggle(fid);
+    if (editingId === scriptId) closeEditor();
     try {
-      const row = createLocalUserChartIndicator();
-      schedulePushDirtyUserChartIndicators();
-      refresh();
-      setSelectedId(row.id);
-      onScriptsChanged();
+      await deleteUserChartIndicatorCloud(scriptId);
     } catch {
-      setError(t("indicatorCustomLimit"));
+      /* local removed */
     }
-  }
-
-  async function onDelete() {
-    if (!selected) return;
-    if (flagId && onChart) onFlagToggle(flagId);
-    try {
-      await deleteUserChartIndicatorCloud(selected.id);
-    } catch {
-      /* local already removed */
-    }
+    notifyUserIndicatorsChanged();
     refresh();
-    onScriptsChanged();
-  }
-
-  async function onSaveValidate() {
-    if (!selected) return;
-    if (selected.lang === "py") {
-      setError(t("indicatorCustomPythonSoon"));
-      return;
-    }
-    const result = await validateUserIndicatorSourceAsync(selected.source);
-    if (!result.ok) {
-      setError(result.error ?? t("indicatorCustomInvalid"));
-      return;
-    }
-    setError(null);
-    setSyncNote(t("indicatorCustomSaved"));
-    schedulePushDirtyUserChartIndicators();
-    onScriptsChanged();
-  }
-
-  async function onToggleChart() {
-    if (!selected || !flagId) return;
-    if (selected.lang === "py") {
-      setError(t("indicatorCustomPythonSoon"));
-      return;
-    }
-    const result = await validateUserIndicatorSourceAsync(selected.source);
-    if (!result.ok) {
-      setError(result.error ?? t("indicatorCustomInvalid"));
-      return;
-    }
-    setError(null);
-    onScriptsChanged();
-    onFlagToggle(flagId);
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      {/* Narrow script list */}
-      <div className="flex w-[9.5rem] shrink-0 flex-col border-r border-[var(--aw-hairline,var(--border))] sm:w-44">
-        <div className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-[var(--aw-hairline,var(--border))] px-2 text-[12px] font-medium text-[var(--muted)]">
-          <span className="truncate">{t("indicatorCustomTitle")}</span>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--aw-hairline,var(--border))] px-3">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate text-[12px] font-medium text-[var(--muted)]">
+            {t("indicatorCustomTitle")}
+          </span>
+          {items.length > 0 ? (
+            <span className="shrink-0 tabular-nums text-[11px] text-[var(--muted)] opacity-70">
+              {items.length}
+            </span>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => openDock()}
+          className="qt-btn qt-btn-ghost h-7 shrink-0 rounded-none px-2 text-[11px]"
+        >
+          {t("indicatorCustomNew")}
+        </button>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-5 py-8 text-center">
+          <span
+            className="flex h-10 w-10 items-center justify-center border border-[var(--aw-hairline,var(--border))] text-[15px] text-[var(--muted)]"
+            aria-hidden
+          >
+            {"</>"}
+          </span>
+          <div className="max-w-[15rem] space-y-1">
+            <p className="text-[13px] font-medium text-[var(--foreground)]">
+              {t("indicatorCustomEmptyTitle")}
+            </p>
+            <p className="text-[12px] leading-relaxed text-[var(--muted)]">
+              {t("indicatorCustomEmptyBody")}
+            </p>
+          </div>
           <button
             type="button"
-            onClick={onCreate}
-            className="qt-btn qt-btn-ghost h-7 shrink-0 rounded-none px-1.5 text-[11px]"
+            onClick={() => openDock()}
+            className="qt-btn qt-btn-primary h-8 rounded-none px-3 text-[12px]"
           >
-            {t("indicatorCustomNew")}
+            {t("indicatorCustomWriteFirst")}
           </button>
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto qt-scroll">
-          {items.length === 0 ? (
-            <li className="px-2 py-6 text-center text-[11px] text-[var(--muted)]">
-              {t("indicatorCustomEmpty")}
-            </li>
-          ) : (
-            items.map((row) => {
-              const active = selectedId === row.id;
-              const fid = userIndicatorFlagId(row.id);
-              return (
-                <li key={row.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(row.id)}
-                    className={`flex h-9 w-full items-center justify-between gap-1 px-2 text-left text-[12px] ${
-                      active
-                        ? "bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                        : "text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-                    }`}
-                  >
-                    <span className="truncate font-medium">
-                      {row.shortLabel}
-                    </span>
-                    {flagOn(flags, fid) ? (
-                      <span className="shrink-0 text-[10px] text-[var(--brand-text)]">
-                        {t("indicatorLibraryOn")}
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </div>
-
-      {/* Wide editor column */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        {selected ? (
-          <>
-            <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-[var(--aw-hairline,var(--border))] px-3 py-2 sm:grid-cols-4">
-              <label className="text-[11px] text-[var(--muted)]">
-                {t("indicatorCustomName")}
-                <input
-                  className="qt-input mt-0.5 h-8 w-full rounded-none px-2 text-[12px]"
-                  value={selected.name}
-                  onChange={(e) => patchSelected({ name: e.target.value })}
-                />
-              </label>
-              <label className="text-[11px] text-[var(--muted)]">
-                {t("indicatorCustomShort")}
-                <input
-                  className="qt-input mt-0.5 h-8 w-full rounded-none px-2 text-[12px]"
-                  value={selected.shortLabel}
-                  onChange={(e) =>
-                    patchSelected({ shortLabel: e.target.value })
-                  }
-                />
-              </label>
-              <label className="text-[11px] text-[var(--muted)]">
-                {t("indicatorCustomLang")}
-                <QtSelect
-                  className="mt-0.5"
-                  triggerClassName="h-8 rounded-none px-2 text-[12px]"
-                  aria-label={t("indicatorCustomLang")}
-                  value={selected.lang}
-                  onChange={(v) =>
-                    patchSelected({ lang: v as UserIndicatorLang })
-                  }
-                  options={[
-                    { value: "ts", label: "TypeScript" },
-                    { value: "py", label: "Python" },
-                  ]}
-                />
-              </label>
-              <label className="text-[11px] text-[var(--muted)]">
-                {t("indicatorCustomPane")}
-                <QtSelect
-                  className="mt-0.5"
-                  triggerClassName="h-8 rounded-none px-2 text-[12px]"
-                  aria-label={t("indicatorCustomPane")}
-                  value={selected.pane}
-                  onChange={(v) =>
-                    patchSelected({ pane: v as UserIndicatorPane })
-                  }
-                  options={[
-                    {
-                      value: "separate",
-                      label: t("indicatorCustomPaneSeparate"),
-                    },
-                    {
-                      value: "candle",
-                      label: t("indicatorCustomPaneCandle"),
-                    },
-                  ]}
-                />
-              </label>
-            </div>
-
-            <div className="flex min-h-0 flex-1 flex-col px-3 pt-2">
-              {selected.lang === "py" ? (
-                <p className="text-[12px] leading-relaxed text-[var(--muted)]">
-                  {t("indicatorCustomPythonSoon")}
-                </p>
-              ) : (
-                <label className="flex min-h-0 flex-1 flex-col text-[11px] text-[var(--muted)]">
-                  <span className="mb-1 shrink-0">
-                    {t("indicatorCustomSource")}
+      ) : (
+        <ul
+          className="min-h-0 flex-1 overflow-y-auto qt-scroll"
+          role="listbox"
+          aria-label={t("indicatorCustomTitle")}
+        >
+          {items.map((row) => {
+            const fid = userIndicatorFlagId(row.id);
+            const onChart = flagOn(flags, fid);
+            return (
+              <li
+                key={row.id}
+                role="option"
+                aria-selected={false}
+                className="group flex h-9 items-center gap-0.5 border-b border-transparent hover:bg-[var(--surface-2)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => openDock(row.id)}
+                  className="flex min-w-0 flex-1 items-center gap-2 px-3 text-left text-[12px] text-[var(--foreground)]"
+                >
+                  <span className="w-10 shrink-0 truncate font-medium tabular-nums">
+                    {row.shortLabel}
                   </span>
-                  <p className="mb-1.5 shrink-0 text-[11px] leading-snug text-[var(--muted)]">
-                    {t("indicatorCustomApiHint")}
-                  </p>
-                  <textarea
-                    className="qt-input min-h-0 w-full flex-1 resize-none rounded-none px-2.5 py-2 font-mono text-[12px] leading-relaxed"
-                    value={selected.source}
-                    onChange={(e) => patchSelected({ source: e.target.value })}
-                    spellCheck={false}
-                  />
-                </label>
-              )}
-              {error ? (
-                <p className="mt-1.5 shrink-0 text-[11px] text-[var(--danger)]">
-                  {error}
-                </p>
-              ) : syncNote ? (
-                <p className="mt-1.5 shrink-0 text-[11px] text-[var(--muted)]">
-                  {syncNote}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-[var(--aw-hairline,var(--border))] px-3 py-2">
-              <button
-                type="button"
-                onClick={onToggleChart}
-                disabled={selected.lang === "py"}
-                className="qt-btn qt-btn-primary inline-flex h-8 items-center justify-center rounded-none px-3 text-[12px] font-medium disabled:opacity-50"
-              >
-                {onChart
-                  ? t("indicatorLibraryRemove")
-                  : t("indicatorLibraryAdd")}
-              </button>
-              <button
-                type="button"
-                onClick={onSaveValidate}
-                className="qt-btn qt-btn-ghost inline-flex h-8 items-center justify-center rounded-none border border-[var(--aw-hairline,var(--border))] px-3 text-[12px]"
-              >
-                {t("indicatorCustomSave")}
-              </button>
-              <button
-                type="button"
-                onClick={() => void onDelete()}
-                className="qt-btn qt-btn-ghost ml-auto inline-flex h-8 items-center justify-center rounded-none px-3 text-[12px] !text-[var(--danger)] hover:!bg-[var(--surface-2)] hover:!text-[var(--danger)]"
-              >
-                {t("indicatorCustomDelete")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <p className="px-3 py-8 text-[12px] text-[var(--muted)]">
-            {t("indicatorCustomEmpty")}
-          </p>
-        )}
-      </div>
+                  <span className="min-w-0 flex-1 truncate text-[var(--muted)]">
+                    {row.name}
+                  </span>
+                  {onChart ? (
+                    <span className="shrink-0 text-[10px] text-[var(--brand-text)]">
+                      {t("indicatorLibraryOn")}
+                    </span>
+                  ) : (
+                    <span
+                      className="shrink-0 text-[10px] text-[var(--muted)] opacity-0 group-hover:opacity-70"
+                      aria-hidden
+                    >
+                      {t("indicatorCustomOpenEditor")}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void onDeleteRow(row.id);
+                  }}
+                  className="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--muted)] opacity-0 hover:bg-[var(--panel)] hover:text-[var(--danger)] group-hover:opacity-100"
+                  aria-label={t("indicatorCustomDelete")}
+                  title={t("indicatorCustomDelete")}
+                >
+                  <svg
+                    className="h-3.5 w-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden
+                  >
+                    <path d="M4 7h16M9 7V5h6v2M8 7l1 12h6l1-12" />
+                  </svg>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

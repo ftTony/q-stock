@@ -58,12 +58,11 @@ function assertRows(
   return out as Array<Record<string, number | null | undefined>>;
 }
 
-/** Compile user source into calc + meta. Throws on syntax / missing calc. */
-export function compileUserIndicatorSource(
-  source: string,
-): CompiledUserIndicator {
-  const api = createUserIndicatorApi();
-  const body = `
+/** Lines before user source inside `new Function` body (for error mapping). */
+export const USER_INDICATOR_FUNCTION_PREAMBLE_LINES = 7;
+
+function buildUserIndicatorFunctionBody(source: string): string {
+  return `
     "use strict";
     const fetch = undefined;
     const XMLHttpRequest = undefined;
@@ -79,6 +78,53 @@ export function compileUserIndicatorSource(
       meta: typeof meta !== "undefined" ? meta : null,
     };
   `;
+}
+
+/** Map engine line (1-based in Function body) to user-source line when possible. */
+export function mapUserIndicatorErrorLocation(
+  err: unknown,
+): { line?: number; column?: number } {
+  const preamble = USER_INDICATOR_FUNCTION_PREAMBLE_LINES;
+  if (err && typeof err === "object") {
+    const e = err as {
+      lineNumber?: number;
+      columnNumber?: number;
+      stack?: string;
+    };
+    if (typeof e.lineNumber === "number" && e.lineNumber > preamble) {
+      return {
+        line: e.lineNumber - preamble,
+        column:
+          typeof e.columnNumber === "number" ? e.columnNumber : undefined,
+      };
+    }
+    const stack = e.stack ?? "";
+    const m =
+      stack.match(/<anonymous>:(\d+):(\d+)/) ||
+      stack.match(/Function[^:]*:(\d+):(\d+)/);
+    if (m) {
+      const line = Number(m[1]) - preamble;
+      if (line >= 1) return { line, column: Number(m[2]) };
+    }
+  }
+  return {};
+}
+
+export type ValidateUserIndicatorResult = {
+  ok: boolean;
+  error?: string;
+  /** 1-based line in user source when known. */
+  line?: number;
+  column?: number;
+  compiled?: CompiledUserIndicator;
+};
+
+/** Compile user source into calc + meta. Throws on syntax / missing calc. */
+export function compileUserIndicatorSource(
+  source: string,
+): CompiledUserIndicator {
+  const api = createUserIndicatorApi();
+  const body = buildUserIndicatorFunctionBody(source);
   // eslint-disable-next-line no-new-func -- intentional user-script compile
   const factory = new Function("api", body);
   const result = factory(api) as {
@@ -115,11 +161,9 @@ export function compileUserIndicatorSource(
   return { calc, calcUnbounded, pane, figures };
 }
 
-export function validateUserIndicatorSource(source: string): {
-  ok: boolean;
-  error?: string;
-  compiled?: CompiledUserIndicator;
-} {
+export function validateUserIndicatorSource(
+  source: string,
+): ValidateUserIndicatorResult {
   try {
     const sample: UserBar[] = [
       { open: 1, high: 2, low: 0.5, close: 1.5, volume: 100 },
@@ -140,9 +184,11 @@ export function validateUserIndicatorSource(source: string): {
     compiled.calcUnbounded(sample);
     return { ok: true, compiled };
   } catch (e) {
+    const loc = mapUserIndicatorErrorLocation(e);
     return {
       ok: false,
       error: e instanceof Error ? e.message : String(e),
+      ...loc,
     };
   }
 }

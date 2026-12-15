@@ -314,32 +314,32 @@ const ZH: Localized = {
           summary: "用 TypeScript 写 calc(bars, api)，画自己的线",
           minutes: 6,
           figure: "custom-indicator",
-          figureCaption: "自定义指标：指标库左侧「自定义」进入、源码编辑、位置主图/副图、校验并保存",
+          figureCaption: "自定义指标：库内「自定义」引导 → 图表下方脚本编辑器校验并更新",
           action: "customIndicator",
           hiddenHint:
-            "「自定义」是指标库左侧导航的一项，不是顶部 Tab：先打开指标库再点它。语言下拉虽有 TypeScript / Python 两项，但 Python 标注「即将支持」且无法校验、无法添加，当前只能写 TS。",
+            "「自定义」是指标库左侧导航的一项。点「编写第一个脚本 / 打开编辑器」会关闭库并打开 K 线下方的脚本坞。Python 即将支持，当前只能写 TypeScript。",
           steps: [
             {
               title: "从指标库进入自定义",
-              body: "先打开指标库（工具条「更多」按钮），再点左侧导航的「自定义」。这里能新建脚本、填名称与短标签，并用「位置」下拉选主图或副图 —— 这个下拉会覆盖脚本里 meta 的窗格声明。",
+              body: "先打开指标库（工具条「更多」），再点左侧「自定义」。空态点「编写第一个脚本」，或从列表点脚本打开图表下方的编辑器。",
             },
             {
-              title: "写 calc(bars, api)",
-              body: "脚本核心是 calc(bars, api)：遍历每根 K 线，返回一行数值。api 提供 close / open / high / low / volume / hl2 / hlc3 取价，sma / ema / highest / lowest / change / roc / atr 做计算，还有 lines 画线、len 取长度（len 已废弃）。用 meta.figures 声明每条线的 key、标题与类型（默认是 line）。",
+              title: "在下方编辑器写 calc(bars, api)",
+              body: "脚本坞支持 api. 代码提示。核心是 calc(bars, api)：返回每根 K 线一行数值。api 提供 close/open/high/low/volume/hl2/hlc3，以及 sma/ema/highest/lowest/change/roc/atr/lines。用 meta.figures 声明线的 key、标题与类型。",
               tip: "脚本在主线程同步执行有 200ms 软预算，别在 calc 里做重循环或网络请求。",
             },
             {
               title: "选主图还是副图",
-              body: "编辑器的「位置」下拉决定脚本画在 K 线主图还是下方副图，优先级高于脚本内的 meta 声明。主图适合叠加均线、通道这类和价格同量纲的线；副图适合震荡指标、能量类指标，避免和 K 线挤在一起。",
+              body: "编辑器「位置」下拉决定画在主图还是副图，优先级高于脚本内 meta。主图适合均线/通道；副图适合震荡或能量类指标。",
             },
             {
-              title: "校验并保存",
-              body: "按钮实际叫「校验并保存」：先由 Worker 校验语法与返回值，错误会以红字显示在源码框下方，通过后才保存。校验和重计算都走 Worker，超时上限 4 秒，结果按脚本与 K 线指纹缓存，失败时回退主线程。",
+              title: "校验、保存并更新图表",
+              body: "「校验并保存」走 Worker；语法或返回值错误会标在编辑器 gutter/行内。通过后可用「加到图表」或「更新图表」。超时上限 4 秒。",
             },
             {
               title: "像内置指标一样开关",
-              body: "保存后脚本出现在自定义列表里，可用「加到图表 / 从图表移除」开关；图表工具条也会多出一个 chip。加上图表的自定义指标同样计入 8 个并发上限。",
-              tip: "Python 目前显示「即将支持」，语言下拉选它后校验和添加都是禁用的 —— 能实际执行的只有 TypeScript。",
+              body: "上图后工具条会出现 chip；自定义指标同样计入 8 个并发上限。",
+              tip: "Python 目前不可校验、不可添加 —— 能实际执行的只有 TypeScript。",
             },
           ],
         },
@@ -743,32 +743,32 @@ const EN: Localized = {
           summary: "Write calc(bars, api) in TypeScript to plot your own line",
           minutes: 6,
           figure: "custom-indicator",
-          figureCaption: "Custom indicators: enter via library's Custom item, source editor, price/separate pane, validate & save",
+          figureCaption: "Custom indicators: library Custom hub → chart-bottom script editor to validate and update",
           action: "customIndicator",
           hiddenHint:
-            "「Custom」 is an item in the library's left navigation, not a top tab: open the library first. The language dropdown has TypeScript and Python, but Python is marked 「coming soon」 with validation and adding disabled — only TS can actually run.",
+            "「Custom」 is in the library left nav. 「Write your first script / Open editor」 closes the library and opens the script dock under the candles. Python is coming soon — only TypeScript runs today.",
           steps: [
             {
               title: "Enter from the library",
-              body: "Open the indicator library (the 「More」 toolbar button), then click 「Custom」 in the left navigation. Create a script, set name and short label, and pick the pane from the 「Location」 dropdown — this overrides the pane declared in the script's meta."
+              body: "Open the indicator library (toolbar 「More」), then click 「Custom」. Use 「Write your first script」 on empty state, or open a listed script to edit in the chart-bottom dock."
             },
             {
-              title: "Write calc(bars, api)",
-              body: "The core is calc(bars, api): iterate bars and return one row of values per bar. api offers close/open/high/low/volume/hl2/hlc3 for prices, sma/ema/highest/lowest/change/roc/atr for math, plus lines to draw and len for length (len is deprecated). Use meta.figures to declare each line's key, title and type (default line).",
+              title: "Write calc(bars, api) in the dock",
+              body: "The dock offers api. completions. Core is calc(bars, api) returning one row per bar. api provides close/open/high/low/volume/hl2/hlc3 and sma/ema/highest/lowest/change/roc/atr/lines. Declare lines in meta.figures.",
               tip: "Scripts run synchronously on the main thread with a 200ms soft budget — avoid heavy loops or network calls inside calc."
             },
             {
               title: "Choose price or separate pane",
-              body: "The editor's 「Location」 dropdown decides whether the script draws on the candles or in a pane below, taking priority over the script's meta. Use the price pane for overlays on the same scale as price (moving averages, channels); use a separate pane for oscillators or energy-style indicators."
+              body: "The editor 「Location」 dropdown overrides script meta. Use the price pane for overlays; use a separate pane for oscillators."
             },
             {
-              title: "Validate & save",
-              body: "The button is actually 「Validate & save」: a Worker checks syntax and return shape first, errors show in red under the editor, and only a passing script is saved. Validation and recalculation run in a Worker with a 4-second timeout and results cached by script and bar fingerprint, falling back to the main thread on failure."
+              title: "Validate, save, and update the chart",
+              body: "「Validate & save」 runs in a Worker; syntax/shape errors show in the gutter and underlines. Then 「Add to chart」 or 「Update chart」. Timeout is 4 seconds.",
             },
             {
               title: "Toggle it like a built-in",
-              body: "Once saved, the script appears in the Custom list with an 「Add to chart / Remove from chart」 toggle, and a chip shows on the chart toolbar. Custom indicators on the chart count toward the same 8-indicator limit.",
-              tip: "Python shows 「coming soon」; selecting it disables validation and adding — only TypeScript actually executes."
+              body: "Once on the chart, a toolbar chip appears. Custom indicators count toward the same 8-indicator limit.",
+              tip: "Python cannot validate or add yet — only TypeScript executes."
             },
           ],
         },
@@ -1004,7 +1004,7 @@ const GUIDE_ZH: Partial<Record<TutorialAction, TutorialGuideStep[]>> = {
       mode: "overlay",
       placement: "left",
       title: "指标库已打开，点「自定义」",
-      body: "在左侧导航最下面点「自定义」新建 TypeScript 脚本，写好点「校验并保存」，通过才会像内置指标一样画线。Python 显示「即将支持」、当前不能用；脚本可放主图或独立窗格。",
+      body: "在左侧点「自定义」：空态选「编写第一个脚本」，或点列表项。库会关闭，K 线下方出现脚本编辑器——在那里写 calc、看 api 提示与错误标线，再校验并加到图表。",
     },
   ],
   ai: [
@@ -1109,7 +1109,7 @@ const GUIDE_EN: Partial<Record<TutorialAction, TutorialGuideStep[]>> = {
       mode: "overlay",
       placement: "left",
       title: "Library open — click 「Custom」",
-      body: "Click 「Custom」 at the bottom of the left nav to create a TypeScript script, then 「Validate & save」 — only passing scripts plot like built-ins. Python shows coming soon and cannot be used. Scripts can sit on the price pane or in a separate pane.",
+      body: "Open 「Custom」 on the left: use 「Write your first script」 or pick a list item. The library closes and a script editor opens under the candles — write calc with api. completions, see error underlines, then validate and add to the chart.",
     },
   ],
   ai: [

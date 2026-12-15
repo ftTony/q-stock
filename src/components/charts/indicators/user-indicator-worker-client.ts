@@ -204,19 +204,36 @@ export function scheduleUserIndicatorCalc(
   })();
 }
 
+export type ValidateUserIndicatorAsyncResult = {
+  ok: boolean;
+  error?: string;
+  line?: number;
+  column?: number;
+};
+
 /** Async validate for the custom-indicator editor (Worker first). */
 export async function validateUserIndicatorSourceAsync(
   source: string,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<ValidateUserIndicatorAsyncResult> {
   const res = await post({ kind: "validate", source }, DEFAULT_TIMEOUT_MS);
   if (res.ok && res.kind === "validate") return { ok: true };
   if (res.ok === false && res.error !== "no-worker" && res.error !== "timeout") {
-    return { ok: false, error: res.error };
+    return {
+      ok: false,
+      error: res.error,
+      line: res.line,
+      column: res.column,
+    };
   }
   const local = validateUserIndicatorSource(source);
   return local.ok
     ? { ok: true }
-    : { ok: false, error: local.error ?? "validate failed" };
+    : {
+        ok: false,
+        error: local.error ?? "validate failed",
+        line: local.line,
+        column: local.column,
+      };
 }
 
 /** Test helper */

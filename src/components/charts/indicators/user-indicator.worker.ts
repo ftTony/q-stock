@@ -29,6 +29,8 @@ scope.onmessage = (event) => {
           kind: "validate",
           ok: false,
           error: result.error ?? "validate failed",
+          line: result.line,
+          column: result.column,
         });
         return;
       }

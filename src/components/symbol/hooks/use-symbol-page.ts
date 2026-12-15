@@ -190,14 +190,13 @@ export function useSymbolPage(
       initialQuote?.price ? String(Number(initialQuote.price.toFixed(4))) : "",
     );
     setAlertMsg(null);
-    // Desktop-only legacy reset. This effect re-runs whenever `initialQuote`'s
-    // identity changes — notably when navigating back to the same symbol from
-    // another page. On H5, resetting `tab` alone desyncs it from `mobileSegment`
-    // (which drives the top-tab highlight): you'd see "新闻" highlighted while
-    // the chart renders. H5 identity switches are already reset (both `tab` and
-    // `mobileSegment`) by resetForIdentity in symbol-page-client.
+    // Desktop-only legacy reset. Depend on symbol/asset — not `initialQuote`
+    // identity (server props can be new refs each render and would loop setTab).
+    // H5 identity switches are already reset by resetForIdentity in
+    // symbol-page-client.
     if (isDesktop) setTab("chart");
-  }, [symbol, assetType, initialQuote, isDesktop, setTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- quote price seed only on symbol switch
+  }, [symbol, assetType, isDesktop, setTab]);
 
   const tabs = useMemo(
     () => buildSymbolTabs(t, assetType, isIndex),

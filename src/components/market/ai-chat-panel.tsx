@@ -4,7 +4,12 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AiLoginButton } from "@/components/ai/ai-login-button";
 import { useAiAccess } from "@/components/ai/use-ai-access";
+import {
+  AiChatComposerMoreToggle,
+  AiChatComposerMoreTools,
+} from "@/components/market/ai-chat-composer-more";
 import { AiChatRegionChip } from "@/components/market/ai-chat-region-chip";
+import type { AiChartReadController } from "@/components/market/use-ai-chart-read";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TopToast } from "@/components/ui/top-toast";
@@ -31,6 +36,11 @@ export function AiChatPanel(props: {
   onReadRegion?: () => void;
   /** When false, hide region-select (no chart on page). Default true. */
   chartRegionEnabled?: boolean;
+  /**
+   * Desk layout: chart-read + history live under composer「更多」,
+   * not in the pane header.
+   */
+  composerChart?: AiChartReadController;
 }) {
   const t = useTranslations("aiChat");
   const tAi = useTranslations("ai");
@@ -43,13 +53,14 @@ export function AiChatPanel(props: {
   const [busy, setBusy] = useState(false);
   const [hydrating, setHydrating] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const page = props.layout === "page";
   const historyInComposer = props.historyInComposer !== false;
   const chartRegionEnabled = props.chartRegionEnabled !== false;
+  const composerTools = Boolean(props.composerChart);
   const region = useChartRegionAskStore((s) => s.region);
   const selectActive = useChartRegionAskStore((s) => s.selectActive);
-  const startSelect = useChartRegionAskStore((s) => s.startSelect);
   const clearRegion = useChartRegionAskStore((s) => s.clearRegion);
 
   useEffect(() => {
@@ -380,27 +391,13 @@ export function AiChatPanel(props: {
         />
       ) : null}
 
+      <p className={page ? "aw-ai-legal shrink-0" : "aw-caption"}>
+        {tAi("disclaimer")}
+      </p>
       <form
         onSubmit={onSend}
         className={page ? "aw-ai-composer shrink-0" : "flex items-center gap-2"}
       >
-        {chartRegionEnabled && access.loggedIn ? (
-          <button
-            type="button"
-            title={t("regionSelect")}
-            aria-label={t("regionSelect")}
-            aria-pressed={selectActive}
-            disabled={busy || hydrating}
-            onClick={() => startSelect()}
-            className={
-              page
-                ? "aw-ai-composer-tool"
-                : "qt-btn-ghost shrink-0 px-2 py-2 text-[13px] disabled:opacity-50"
-            }
-          >
-            {selectActive ? t("regionSelecting") : t("regionSelect")}
-          </button>
-        ) : null}
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -434,7 +431,15 @@ export function AiChatPanel(props: {
             }
           />
         )}
+        {composerTools && access.loggedIn && props.composerChart ? (
+          <AiChatComposerMoreToggle
+            open={moreOpen}
+            onToggle={() => setMoreOpen((v) => !v)}
+            disabled={busy || hydrating}
+          />
+        ) : null}
         {page &&
+        !composerTools &&
         historyInComposer &&
         access.loggedIn &&
         props.onOpenHistory ? (
@@ -448,9 +453,14 @@ export function AiChatPanel(props: {
           </button>
         ) : null}
       </form>
-      <p className={page ? "aw-ai-legal shrink-0" : "aw-caption"}>
-        {tAi("disclaimer")}
-      </p>
+      {composerTools && moreOpen && access.loggedIn && props.composerChart ? (
+        <AiChatComposerMoreTools
+          chart={props.composerChart}
+          onOpenHistory={props.onOpenHistory}
+          chartRegionEnabled={chartRegionEnabled}
+          disabled={busy || hydrating}
+        />
+      ) : null}
     </section>
   );
 }

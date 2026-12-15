@@ -10,45 +10,6 @@ import {
 } from "@/components/market/use-ai-chart-read";
 import type { AssetType } from "@/lib/types";
 
-/** Compact run/clear controls for the AI desk drawer header. */
-export function AiChartReadHeaderActions(props: {
-  chart: AiChartReadController;
-}) {
-  const t = useTranslations("aiChart");
-  const tAi = useTranslations("ai");
-  const { chart } = props;
-
-  if (!chart.access.loggedIn) {
-    return (
-      <AiLoginButton className="aw-ai-pearl-btn inline-flex h-8 items-center justify-center px-3.5 text-[13px] font-semibold" />
-    );
-  }
-
-  return (
-    <div className="flex shrink-0 items-center gap-0.5">
-      {chart.data ? (
-        <button
-          type="button"
-          onClick={chart.clear}
-          disabled={chart.busy}
-          className="aw-ai-text-btn disabled:opacity-50"
-        >
-          {t("clearHistory")}
-        </button>
-      ) : null}
-      <SubmitButton
-        type="button"
-        loading={chart.busy}
-        showElapsed={(s) => tAi("elapsed", { seconds: s })}
-        onClick={() => void chart.run()}
-        className="aw-ai-chip-btn"
-      >
-        {chart.data ? t("rerun") : t("run")}
-      </SubmitButton>
-    </div>
-  );
-}
-
 type PanelProps = {
   symbol: string;
   assetType: AssetType;

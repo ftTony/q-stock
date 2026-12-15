@@ -7,6 +7,7 @@ import {
   SymbolSideIconRail,
   SymbolWatchlistPanel,
   SymbolStackBottomPanel,
+  SymbolSideTradeDeskStrip,
 } from "@/components/symbol/page/symbol-page-dynamics";
 import { SymbolH5BelowSlot } from "@/components/symbol/page/symbol-h5-below-slot";
 import { SymbolWorkbenchTopbar } from "@/components/symbol/page/symbol-workbench-topbar";
@@ -18,6 +19,7 @@ import { SymbolMobileQuickActions } from "@/components/symbol/mobile/symbol-mobi
 import { SymbolDesktopRailSkeleton } from "@/components/symbol/rail/symbol-desktop-rail-skeleton";
 import type { SymbolLayoutPrefs, LayoutModuleKey, LayoutMode } from "@/components/symbol/hooks/use-symbol-layout-prefs";
 import type { SideIconId } from "@/components/symbol/rail/symbol-side-icon-rail";
+import type { RailToolId } from "@/components/symbol/rail/symbol-rail-tool-host";
 import type { useSymbolPage } from "@/components/symbol/hooks/use-symbol-page";
 import type { useSymbolWorkbenchPanels } from "@/components/symbol/hooks/use-symbol-workbench-panels";
 import type { useRailResize } from "@/components/symbol/hooks/use-rail-resize";
@@ -25,6 +27,7 @@ import type { useWatchlistResize } from "@/components/symbol/hooks/use-watchlist
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
 import { useDeferredReady } from "@/hooks/use-deferred-ready";
 import type { AssetType } from "@/lib/types";
+import { canEnableIndicator } from "@/components/charts/indicators/chart-indicator-catalog";
 
 type SymbolPageState = ReturnType<typeof useSymbolPage>;
 type Panels = ReturnType<typeof useSymbolWorkbenchPanels>;
@@ -119,6 +122,17 @@ export function SymbolWorkbenchBody({
     "aw-side-icons",
   );
 
+  const onFlagToggle = (key: string) => {
+    s.setFlags((f) => {
+      const turningOn = !f[key];
+      if (turningOn) {
+        const enabled = new Set(Object.keys(f).filter((k) => f[k]));
+        if (!canEnableIndicator(enabled, key)) return f;
+      }
+      return { ...f, [key]: !f[key] };
+    });
+  };
+
   const stackBelow = isStack ? (
     <SymbolStackBottomPanel
       key={stackKey}
@@ -134,6 +148,8 @@ export function SymbolWorkbenchBody({
         p.closeDock();
       }}
       onOpenTrade={isIndex ? undefined : openOrderTicket}
+      indicatorFlags={s.flags}
+      onFlagToggle={onFlagToggle}
       tab={stackTab}
       onTabChange={setStackTab}
       onNewsFeedTabChange={(tab) => s.setTab(tab)}
@@ -162,6 +178,8 @@ export function SymbolWorkbenchBody({
       company={s.company}
       officers={s.officers}
     />
+  ) : isDesktop && p.sideTradeDeskOpen && !isIndex ? (
+    <SymbolSideTradeDeskStrip symbol={symbol} assetType={assetType} />
   ) : null;
 
   return (
@@ -242,6 +260,7 @@ export function SymbolWorkbenchBody({
             newsFeedTab={newsFeedTab}
             openOrderTicket={openOrderTicket}
             openPlan={openPlan}
+            openSymbolReview={openSymbolReview}
             onSideSelect={onSideSelect}
             onToggleWatchlist={onToggleWatchlist}
             aboutLabel={aboutLabel}
@@ -276,6 +295,7 @@ type MainGridProps = {
   newsFeedTab: "news" | "press";
   openOrderTicket: () => void;
   openPlan: () => void;
+  openSymbolReview: (orderId?: string | null) => void;
   onSideSelect: (id: SideIconId) => void;
   onToggleWatchlist: () => void;
   aboutLabel: string;
@@ -301,8 +321,10 @@ function SymbolWorkbenchMainGrid({
   mobileMoreTabs,
   chartSlot,
   marketCap,
+  newsFeedTab,
   openOrderTicket,
   openPlan,
+  openSymbolReview,
   onSideSelect,
   onToggleWatchlist,
   aboutLabel,
@@ -323,6 +345,23 @@ function SymbolWorkbenchMainGrid({
     />
   ) : null;
   const showQuoteTabs = isDesktop && !isStack;
+  const railTool: RailToolId | null =
+    !isStack && isDesktop
+      ? p.sideTradeDeskOpen && !isIndex
+        ? "trade"
+        : p.aiOpen
+          ? "ai"
+          : p.dock === "news"
+            ? "news"
+            : p.dock === "comments"
+              ? "comments"
+              : null
+      : null;
+  const onCloseRailTool = () => {
+    p.closeDock();
+    p.setSideTradeDeskOpen(false);
+    p.setAiOpen(false);
+  };
   return (
     <>
         <div className="shrink-0">
@@ -371,11 +410,13 @@ function SymbolWorkbenchMainGrid({
               s={s}
               tab={panelTab}
               chartSlot={chartSlot}
-              chartPinned={!isDesktop || isStack}
+              chartPinned={
+                !isDesktop || isStack || Boolean(p.sideTradeDeskOpen)
+              }
               aboveChartSlot={h5AboveSlot}
               h5FullPageTab={!isDesktop}
               belowChartSlot={
-                isStack
+                isStack || (isDesktop && p.sideTradeDeskOpen)
                   ? stackBelow
                   : isDesktop
                     ? null
@@ -397,9 +438,8 @@ function SymbolWorkbenchMainGrid({
             />
           </div>
 
-          {/* Side rail (报价头 + 行情/计划/复盘) stays in both side and stack layouts.
-              Stack keeps news/trade/AI in the bottom strip; icon dock stays side-only
-              so bottom tabs aren't duplicated by edge drawers. */}
+          {/* Quote/plan rail stays in both layouts. Side-icon strip is side-only —
+              stack already hosts trade/news/AI in the bottom tabs. */}
           {isDesktop && rail.open ? (
             railReady ? (
               <SymbolDesktopRail
@@ -425,7 +465,41 @@ function SymbolWorkbenchMainGrid({
                 highlightOrderId={p.highlightOrderId}
                 onBoundStrategyChange={p.onBoundStrategyChange}
                 onRequestOrder={isIndex ? undefined : openOrderTicket}
-                onCloseOrder={p.closeDock}
+                onCloseOrder={onCloseRailTool}
+                railTool={railTool}
+                onCloseRailTool={onCloseRailTool}
+                strategyId={p.boundStrategyId}
+                strategyName={p.boundRuleName}
+                onOpenAi={() => {
+                  p.setAiOpen(true);
+                  p.setSideTradeDeskOpen(false);
+                  p.closeDock();
+                }}
+                onOpenPlan={openPlan}
+                onOpenSymbolReview={openSymbolReview}
+                newsFeedTab={newsFeedTab}
+                onNewsFeedTabChange={(tab) => s.setTab(tab)}
+                news={s.news}
+                press={s.press}
+                comments={s.comments}
+                commentText={s.commentText}
+                onCommentTextChange={s.setCommentText}
+                onPostComment={s.postComment}
+                onDeleteComment={s.deleteComment}
+                commentBusy={s.commentBusy}
+                canComment={Boolean(s.session?.user)}
+                currentUserId={s.session?.user?.id}
+                commentsPlaceholder={s.tComments("placeholder")}
+                commentsPost={s.tComments("post")}
+                commentsEmpty={s.tComments("empty")}
+                commentsDelete={s.tComments("delete")}
+                tabLoading={s.tabLoading}
+                newsReady={s.newsReady}
+                pressReady={s.pressReady}
+                degraded={s.degraded}
+                degradedLabel={s.tCommon("degraded")}
+                errorLabel={s.tCommon("error")}
+                loadingLabel={s.tCommon("loading")}
                 dragging={rail.dragging}
                 onResizeStart={rail.onResizeStart}
                 onResizeKeyNudge={rail.nudgeWidth}

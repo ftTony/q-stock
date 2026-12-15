@@ -5,10 +5,7 @@ import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { AiLoginGate } from "@/components/ai/ai-login-gate";
 import { AiQuotaBadge } from "@/components/ai/ai-quota-badge";
-import {
-  AiChartReadHeaderActions,
-  AiChartReadPanel,
-} from "@/components/market/ai-chart-read-panel";
+import { AiChartReadPanel } from "@/components/market/ai-chart-read-panel";
 import { AiChatHistoryPanel } from "@/components/market/ai-chat-history-panel";
 import { AiChatPanel } from "@/components/market/ai-chat-panel";
 import { useAiChartRead } from "@/components/market/use-ai-chart-read";
@@ -52,7 +49,6 @@ function SymbolAiFabInner({
   topOffsetPx = 0,
 }: Props) {
   const t = useTranslations("symbol");
-  const tChat = useTranslations("aiChat");
   const { status } = useSession();
   const [innerOpen, setInnerOpen] = useState(false);
   const controlled = openProp !== undefined;
@@ -95,18 +91,6 @@ function SymbolAiFabInner({
   }, [symbol, assetType]);
 
   const deskAuthed = view === "desk" && status === "authenticated";
-  const deskTrailing = deskAuthed ? (
-    <div className="flex shrink-0 items-center gap-0.5">
-      <button
-        type="button"
-        onClick={() => setView("history")}
-        className="aw-ai-text-btn"
-      >
-        {tChat("history")}
-      </button>
-      <AiChartReadHeaderActions chart={chart} />
-    </div>
-  ) : null;
   const deskSubtitleAside = deskAuthed ? (
     <AiQuotaBadge className="aw-ai-quota-inline" />
   ) : null;
@@ -149,7 +133,6 @@ function SymbolAiFabInner({
           view === "history" ? t("aiHistorySubtitle") : t("aiDeskSubtitle")
         }
         subtitleAside={deskSubtitleAside}
-        headerTrailing={deskTrailing}
       >
         {status === "loading" ? (
           <div className="flex min-h-[12rem] flex-col gap-4 p-5">
@@ -193,6 +176,7 @@ function SymbolAiFabInner({
               assetType={assetType}
               layout="page"
               historyInComposer={false}
+              composerChart={chart}
               onOpenHistory={() => setView("history")}
               loadSessionId={loadSessionId}
               onLoadSessionDone={() => setLoadSessionId(null)}

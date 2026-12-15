@@ -45,17 +45,18 @@
 }
 
 .aw-ai-desk .aw-drawer-close {
-  height: 32px;
-  width: 32px;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  color: var(--aw-ink-muted-48);
+  height: 28px;
+  width: 28px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--aw-ink-muted-48, var(--muted));
 }
 
 .aw-ai-desk .aw-drawer-close:hover {
-  color: var(--aw-ink);
-  background: var(--aw-parchment);
+  color: var(--aw-ink, var(--foreground));
+  background: transparent !important;
 }
 
 /* Desk owns scroll: header sticky metaphor via flex column */
@@ -320,8 +321,8 @@
 .aw-ai-composer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 10px;
+  gap: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--aw-hairline);
 }
 
@@ -353,10 +354,89 @@
   opacity: 0.45;
 }
 
+.aw-ai-composer-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--aw-ink-muted-80, var(--aw-ink-muted-48));
+}
+
+.aw-ai-composer-more:hover:not(:disabled) {
+  color: var(--aw-primary);
+}
+
+.aw-ai-composer-more[aria-expanded="true"] {
+  color: var(--aw-primary);
+}
+
+.aw-ai-composer-tools {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 4px 0 8px;
+  border: none;
+}
+
+.aw-ai-composer-tools-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.aw-ai-composer-tool-item {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 6px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.08px;
+  line-height: 1.25;
+  color: var(--aw-ink-muted-80, var(--aw-ink-muted-48));
+  text-align: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.aw-ai-composer-tool-item > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aw-ai-composer-tool-item:hover:not(:disabled) {
+  color: var(--aw-primary);
+  background: color-mix(in srgb, var(--aw-primary) 8%, transparent);
+}
+
+.aw-ai-composer-tool-item[aria-pressed="true"] {
+  color: var(--aw-primary);
+  background: color-mix(in srgb, var(--aw-primary) 10%, transparent);
+}
+
 .aw-ai-history-link {
   display: inline-flex;
   align-items: center;
-  height: 40px;
+  height: 32px;
   padding: 0 4px;
   border: none;
   background: transparent;
@@ -373,9 +453,9 @@
 }
 
 .aw-ai-input {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 14px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
   letter-spacing: -0.2px;
   color: var(--aw-ink);
   background: var(--aw-parchment);
@@ -405,11 +485,13 @@
   color: var(--aw-on-primary) !important;
   border: none !important;
   border-radius: var(--radius-control, 0) !important;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   letter-spacing: -0.2px;
-  padding: 0 18px;
-  min-height: 40px;
+  padding: 0 14px;
+  height: 32px;
+  min-height: 32px;
+  min-width: 56px;
 }
 
 .aw-ai-desk .aw-ai-send.qt-btn:hover,
@@ -430,7 +512,7 @@
   line-height: 1.4;
   letter-spacing: -0.08px;
   color: var(--aw-ink-muted-48);
-  padding-top: 6px;
+  padding: 6px 0;
 }
 
 .aw-ai-msg-user {
@@ -496,6 +578,7 @@
   }
 
   .aw-stack-bottom .aw-stack-ai .aw-ai-composer,
+  .aw-stack-bottom .aw-stack-ai .aw-ai-composer-tools,
   .aw-stack-bottom .aw-stack-ai .aw-ai-legal {
     flex-shrink: 0;
   }
@@ -520,34 +603,50 @@
   .aw-stack-bottom .aw-stack-ai .aw-ai-composer {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin: 0;
-    padding: 8px 0 0;
+    padding: 6px 0 0;
     border-top: 1px solid var(--aw-hairline, var(--border));
   }
 
   .aw-stack-bottom .aw-stack-ai .aw-ai-input {
-    height: 36px;
+    height: 32px;
     font-size: 13px;
     padding: 0 12px;
   }
 
   .aw-stack-bottom .aw-stack-ai .aw-ai-send {
-    height: 36px;
-    min-height: 36px;
-    min-width: 64px;
+    height: 32px;
+    min-height: 32px;
+    min-width: 56px;
     padding: 0 14px;
     font-size: 13px;
   }
 
   .aw-stack-bottom .aw-stack-ai .aw-ai-history-link {
-    height: 36px;
+    height: 32px;
     padding: 0;
+  }
+
+  .aw-stack-bottom .aw-stack-ai .aw-ai-composer-more {
+    width: 32px;
+    height: 32px;
+  }
+
+  .aw-stack-bottom .aw-stack-ai .aw-ai-composer-tools {
+    align-items: flex-start;
+    padding: 2px 0 6px;
+  }
+
+  .aw-stack-bottom .aw-stack-ai .aw-ai-composer-tool-item {
+    min-height: 52px;
+    padding: 6px 4px;
+    font-size: 11px;
   }
 
   .aw-stack-bottom .aw-stack-ai .aw-ai-legal {
     margin: 0;
-    padding: 6px 0 0;
+    padding: 4px 0 6px;
     font-size: 11px;
     line-height: 1.35;
   }

@@ -190,7 +190,7 @@ export function SideDrawer(props: {
             <button
               type="button"
               onClick={props.onClose}
-              className="aw-drawer-close inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none bg-transparent text-[var(--muted)] transition hover:bg-[var(--aw-parchment,var(--surface-2))] hover:text-[var(--foreground)] active:scale-95"
+              className="aw-drawer-close inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none border-0 bg-transparent text-[var(--muted)] shadow-none transition hover:bg-transparent hover:text-[var(--foreground)] active:scale-95"
               aria-label={closeLabel}
             >
               <svg

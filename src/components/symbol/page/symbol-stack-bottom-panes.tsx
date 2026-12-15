@@ -31,6 +31,23 @@ import {
   SymbolIndexConstituentsPanel,
   SymbolFundamentalsPanel,
 } from "@/components/symbol/page/symbol-page-dynamics";
+import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import { prefetchCustomIndicatorEditorDock } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+
+const ChartCustomIndicatorEditorDock = dynamic(
+  () =>
+    prefetchCustomIndicatorEditorDock().then((m) => ({
+      default: m.ChartCustomIndicatorEditorDock,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-4">
+        <PanelSkeleton rows={4} />
+      </div>
+    ),
+  },
+);
 
 const SymbolStackAiPane = dynamic(
   () =>
@@ -142,6 +159,9 @@ export type StackBottomPanesProps = {
   commentsPost: string;
   commentsEmpty: string;
   commentsDelete: string;
+  indicatorFlags: IndicatorFlags;
+  onFlagToggle: (key: string) => void;
+  mountScript?: boolean;
 };
 
 /** Stack bottom content panes (soft keep-alive for news/trade/ai). */
@@ -203,6 +223,9 @@ export function SymbolStackBottomPanes({
   commentsPost,
   commentsEmpty,
   commentsDelete,
+  indicatorFlags,
+  onFlagToggle,
+  mountScript = false,
 }: StackBottomPanesProps) {
   const newsActive = active === "news" || active === "press";
 
@@ -329,6 +352,16 @@ export function SymbolStackBottomPanes({
             />
           )}
         </div>
+      ) : null}
+
+      {mountScript ? (
+        <PaneShell active={active === "script"}>
+          <ChartCustomIndicatorEditorDock
+            layout="pane"
+            flags={indicatorFlags}
+            onFlagToggle={onFlagToggle}
+          />
+        </PaneShell>
       ) : null}
     </div>
   );
