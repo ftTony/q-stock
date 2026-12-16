@@ -32,6 +32,8 @@
 | [Longbridge 网页交易端技术整理](./longbridge-web-trade-tech.md) | 外部参考：trade.longbridge.com 技术观察 |
 | [金融图表常用技术](./financial-chart-tech.md) | K 线选型与渲染参考 |
 | [图表 Canvas vs SVG](./chart-canvas-vs-svg.md) | 主图/附属图渲染选型与项目对照 |
+| [Ask 语音 / 识图 / K 线回放技术设计](./superpowers/specs/2026-12-14-ask-voice-vision-bar-replay-design.md) | STT/TTS、图片路径、自研 Bar Replay 与合规边界（调研定稿） |
+| [Q-Stock MCP 第一期工具清单](./superpowers/specs/2026-12-14-qstock-mcp-phase1-tools-design.md) | 对外 AI 宿主：5 个只读纪律工具；官网 `/mcp`；`npm run mcp` |
 
 快速入口：复制 [.env.example](../.env.example) → `.env`，再按《启动与环境》启动。根目录 [README](../README.md) 含功能总览与三语版本。
 

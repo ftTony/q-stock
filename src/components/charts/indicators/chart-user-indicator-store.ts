@@ -110,10 +110,12 @@ export function createLocalUserChartIndicator(input?: {
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID().replace(/-/g, "").slice(0, 24)
       : `tmp${Date.now()}`;
+  const seq = items.length + 1;
   const row: UserChartIndicatorScript = {
     id,
-    name: input?.name?.trim() || "Custom",
-    shortLabel: input?.shortLabel?.trim() || "CUST",
+    // Numbered defaults so the library list is distinguishable before rename.
+    name: input?.name?.trim() || `Custom ${seq}`,
+    shortLabel: input?.shortLabel?.trim() || `C${seq}`,
     lang: input?.lang ?? "ts",
     pane: input?.pane ?? "separate",
     source: input?.source ?? DEFAULT_TS_TEMPLATE,

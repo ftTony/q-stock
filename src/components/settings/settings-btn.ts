@@ -10,3 +10,8 @@ export const SETTINGS_BTN_GHOST = `qt-btn qt-btn-ghost ${SETTINGS_BTN}`;
 /** When className is merged into SubmitButton (which already adds `qt-btn`). */
 export const SETTINGS_SUBMIT_PRIMARY = `qt-btn-primary ${SETTINGS_BTN}`;
 export const SETTINGS_SUBMIT_GHOST = `qt-btn-ghost ${SETTINGS_BTN}`;
+/** Compact list-row actions (opts out of settings-ui h-9 clamp). */
+export const SETTINGS_COMPACT_PRIMARY =
+  "qt-btn qt-btn-primary settings-compact-btn";
+export const SETTINGS_COMPACT_GHOST =
+  "qt-btn qt-btn-ghost settings-compact-btn";

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useSession } from "@/lib/auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import type { EarningsMetric } from "@/components/market/earnings-panel";
@@ -27,6 +33,8 @@ import {
   stackBottomTabsForAsset,
   type StackBottomTab,
 } from "@/components/symbol/page/symbol-stack-bottom-tabs";
+import type { IndicatorFlags } from "@/components/charts/candle-chart-overlays";
+import { useCustomIndicatorEditorStore } from "@/stores/custom-indicator-editor-store";
 
 export type { StackBottomTab };
 
@@ -35,6 +43,7 @@ const SOFT_KEEP: ReadonlySet<StackBottomTab> = new Set([
   "news",
   "trade",
   "ai",
+  "script",
 ]);
 const SOFT_KEEP_MAX = 3;
 
@@ -48,6 +57,8 @@ type Props = {
   onOpenSymbolReview?: (orderId?: string | null) => void;
   onOpenAi: () => void;
   onOpenTrade?: () => void;
+  indicatorFlags: IndicatorFlags;
+  onFlagToggle: (key: string) => void;
   tab: StackBottomTab;
   onTabChange: (tab: StackBottomTab) => void;
   onNewsFeedTabChange: (tab: NewsFeedTab) => void;
@@ -94,6 +105,8 @@ export function SymbolStackBottomPanel({
   onOpenSymbolReview,
   onOpenAi,
   onOpenTrade,
+  indicatorFlags,
+  onFlagToggle,
   tab,
   onTabChange,
   onNewsFeedTabChange,
@@ -137,6 +150,8 @@ export function SymbolStackBottomPanel({
   const { data: session, status: authStatus } = useSession();
   const tradeAuthed = authStatus === "authenticated" && Boolean(session?.user);
   const bottom = useStackBottomResize();
+  const scriptEditorOpen = useCustomIndicatorEditorStore((s) => s.open);
+  const scriptFocusSeq = useCustomIndicatorEditorStore((s) => s.focusSeq);
 
   const items = useMemo(
     () => stackBottomTabsForAsset(assetType, isIndex),
@@ -154,8 +169,17 @@ export function SymbolStackBottomPanel({
     const id = softKeepId(active);
     if (!id) return;
     setKept((prev) => {
-      const next = [id, ...prev.filter((x) => x !== id)];
-      return next.slice(0, SOFT_KEEP_MAX);
+      const next = [id, ...prev.filter((x) => x !== id)].slice(
+        0,
+        SOFT_KEEP_MAX,
+      );
+      if (
+        next.length === prev.length &&
+        next.every((x, i) => x === prev[i])
+      ) {
+        return prev;
+      }
+      return next;
     });
   }, [active]);
 
@@ -164,6 +188,22 @@ export function SymbolStackBottomPanel({
     if (bottom.collapsed) bottom.expand();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- expand on tab change only
   }, [active]);
+
+  const scriptTabAvailable = items.some((x) => x.id === "script");
+  const lastScriptFocusRef = useRef(0);
+
+  /** Indicator library → open script editor: jump to script tab + expand. */
+  useEffect(() => {
+    if (!scriptEditorOpen || !scriptTabAvailable) return;
+    if (lastScriptFocusRef.current === scriptFocusSeq && tab === "script") {
+      if (bottom.collapsed) bottom.expand();
+      return;
+    }
+    lastScriptFocusRef.current = scriptFocusSeq;
+    if (tab !== "script") onTabChange("script");
+    if (bottom.collapsed) bottom.expand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to editor open / refocus
+  }, [scriptEditorOpen, scriptFocusSeq, scriptTabAvailable, tab]);
 
   useEffect(() => {
     return subscribeSymbolShortcut((cmd) => {
@@ -175,6 +215,7 @@ export function SymbolStackBottomPanel({
     active === "news" || active === "press" || kept.includes("news");
   const mountTrade = active === "trade" || kept.includes("trade");
   const mountAi = active === "ai" || kept.includes("ai");
+  const mountScript = active === "script" || kept.includes("script");
 
   return (
     <div
@@ -324,6 +365,9 @@ export function SymbolStackBottomPanel({
           commentsPost={tComments("post")}
           commentsEmpty={tComments("empty")}
           commentsDelete={tComments("delete")}
+          indicatorFlags={indicatorFlags}
+          onFlagToggle={onFlagToggle}
+          mountScript={mountScript}
         />
       </div>
     </div>

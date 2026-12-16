@@ -25,6 +25,7 @@ from app.models.user import (
     User,
     UserChartIndicator,
     UserMarketCredential,
+    UserMcpToken,
     UserServiceCredential,
 )
 from app.models.watchlist import WatchlistGroup, WatchlistGroupMember, WatchlistItem
@@ -33,6 +34,7 @@ __all__ = [
     "User",
     "UserChartIndicator",
     "InviteCode",
+    "UserMcpToken",
     "UserMarketCredential",
     "UserServiceCredential",
     "PriceAlert",

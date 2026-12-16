@@ -873,15 +873,18 @@ html.aw-rail-resizing {
    Scoped so quote-bar / rail keep underline .aw-tab. App 直角 via --radius-control. */
 .aw-tablist-quiet {
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   background: var(--aw-parchment, var(--surface-2));
   border-radius: var(--radius-control);
 }
 
+/* Match the compact news/press segment: 24px tab inside a 2px track. */
 .aw-tablist-quiet .aw-tab {
-  height: 28px;
-  padding: 0 14px;
+  height: 24px;
+  padding: 0 10px;
   border-radius: var(--radius-control);
+  font-size: 12px;
+  letter-spacing: -0.08px;
   /* Stronger than ink-muted-48 so inactive does not read as disabled. */
   color: color-mix(in srgb, var(--aw-ink, var(--foreground)) 62%, transparent);
 }
@@ -1169,10 +1172,10 @@ html.aw-rail-resizing {
   border-bottom: none;
   /* Segment track — same language as .aw-tablist-quiet / teaching center. */
   gap: 2px;
-  margin: 10px 20px 12px;
-  padding: 3px;
+  margin: 6px 12px 8px;
+  padding: 2px;
   width: fit-content;
-  max-width: calc(100% - 40px);
+  max-width: calc(100% - 24px);
   background: var(--aw-parchment, var(--surface-2));
   border-radius: var(--radius-control);
 }
@@ -1280,12 +1283,12 @@ html.aw-rail-resizing {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 0 12px;
+  height: 24px;
+  padding: 0 10px;
   border: none;
   border-radius: var(--radius-control);
   background: transparent;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: -0.08px;
   color: color-mix(in srgb, var(--aw-ink, var(--foreground)) 62%, transparent);

@@ -52,6 +52,10 @@ class User(Base):
     aiPeriodUsageCount: Mapped[int] = mapped_column(Integer, default=0)
     # Chart UI prefs blob, e.g. { indicatorFavorites: string[], updatedAt: string }
     chartPrefs: Mapped[dict | None] = mapped_column(JSONB)
+    # Multi-use invite: who invited this account (nullable).
+    invitedByUserId: Mapped[str | None] = mapped_column(
+        String, ForeignKey("User.id", ondelete="SET NULL"), index=True
+    )
 
     market_credentials: Mapped[list[UserMarketCredential]] = relationship(
         back_populates="user"
@@ -59,6 +63,7 @@ class User(Base):
     chart_indicators: Mapped[list[UserChartIndicator]] = relationship(
         back_populates="user"
     )
+    mcp_tokens: Mapped[list["UserMcpToken"]] = relationship(back_populates="user")
 
 
 class UserChartIndicator(Base):
@@ -91,6 +96,8 @@ class UserChartIndicator(Base):
 
 
 class InviteCode(Base):
+    """Personal invite code (multi-use). usedById/usedAt are legacy."""
+
     __tablename__ = "InviteCode"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
@@ -103,6 +110,27 @@ class InviteCode(Base):
     createdAt: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class UserMcpToken(Base):
+    """MCP Bearer access token (store SHA-256 hash only; plaintext shown once)."""
+
+    __tablename__ = "UserMcpToken"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    userId: Mapped[str] = mapped_column(
+        String, ForeignKey("User.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    label: Mapped[str] = mapped_column(String, default="", nullable=False)
+    tokenHash: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    prefix: Mapped[str] = mapped_column(String, nullable=False)
+    createdAt: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), default=func.now()
+    )
+    lastUsedAt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revokedAt: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="mcp_tokens")
 
 
 class UserMarketCredential(Base):

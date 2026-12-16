@@ -10,7 +10,8 @@ export type StackBottomTab =
   | "comments"
   | "derivatives"
   | "earnings"
-  | "profile";
+  | "profile"
+  | "script";
 
 export const STACK_BOTTOM_TAB_DEFS: {
   id: StackBottomTab;
@@ -23,7 +24,8 @@ export const STACK_BOTTOM_TAB_DEFS: {
     | "tabComments"
     | "tabDerivatives"
     | "tabEarnings"
-    | "tabProfile";
+    | "tabProfile"
+    | "tabScript";
 }[] = [
   { id: "news", labelKey: "tabNews" },
   { id: "constituents", labelKey: "tabConstituents" },
@@ -34,6 +36,7 @@ export const STACK_BOTTOM_TAB_DEFS: {
   { id: "derivatives", labelKey: "tabDerivatives" },
   { id: "earnings", labelKey: "tabEarnings" },
   { id: "profile", labelKey: "tabProfile" },
+  { id: "script", labelKey: "tabScript" },
 ];
 
 /** Visible stack bottom tabs for the current asset (order = Shift+1…N). */
@@ -54,7 +57,8 @@ export function stackBottomTabsForAsset(
           (isIndex && x.id === "constituents") ||
           (!isIndex && x.id === "trade") ||
           x.id === "ai" ||
-          x.id === "comments",
+          x.id === "comments" ||
+          x.id === "script",
       ),
     );
   }

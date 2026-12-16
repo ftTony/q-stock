@@ -19,6 +19,11 @@ import {
   type ChartUiSettings,
 } from "@/components/charts/candle-chart-settings";
 import {
+  resolveBaselineAnchor,
+  syncChartBaseline,
+} from "@/components/charts/candle-chart-baseline";
+import { syncChartLineMarkers } from "@/components/charts/candle-chart-line-markers";
+import {
   buildChartStyles,
   periodFromResolution,
   type TipLabels,
@@ -105,6 +110,15 @@ export function useCandleChartViewSync(opts: Opts): void {
         : [],
     );
     syncCorporateEvents(chart, corporateEventsRef.current);
+    const baselineOn = chartType === "baseline";
+    syncChartBaseline(
+      chart as never,
+      baselineOn,
+      baselineOn
+        ? resolveBaselineAnchor(chart as never, barsRef.current)
+        : null,
+    );
+    syncChartLineMarkers(chart as never, chartType === "line_markers");
   };
 
   // Locale / display-clock: re-apply timezone + formatters without remounting.
@@ -153,6 +167,28 @@ export function useCandleChartViewSync(opts: Opts): void {
       leftScale: axisChrome.yAxisLeftScale,
       rightScale: axisChrome.yAxisRightScale,
     });
+    const baselineOn = chartType === "baseline";
+    const markersOn = chartType === "line_markers";
+    // Defer one frame so getDataList is populated after setStyles/setPeriod.
+    const anchor = baselineOn
+      ? resolveBaselineAnchor(chart as never, barsRef.current)
+      : null;
+    syncChartBaseline(chart as never, baselineOn, anchor);
+    syncChartLineMarkers(chart as never, markersOn);
+    const raf = baselineOn
+      ? requestAnimationFrame(() => {
+          const live = chartRef.current;
+          if (!live) return;
+          syncChartBaseline(
+            live as never,
+            true,
+            resolveBaselineAnchor(live as never, barsRef.current),
+          );
+        })
+      : 0;
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+    };
     // tipLabelsRef is a stable ref; axisChrome fields listed intentionally
     // (avoid re-setStyles on new chrome object identity each render).
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above

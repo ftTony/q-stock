@@ -99,7 +99,7 @@ export function SymbolSeoAboutDrawer({
       <div className="flex h-full min-h-0 flex-col">
         {/* Segment tabs (brand-soft active) — not underline. Scoped via
             .aw-tablist-quiet so quote-bar / rail keep .aw-tab underline. */}
-        <div className="shrink-0 px-3 pb-1 pt-3">
+        <div className="shrink-0 px-3 pb-2 pt-1.5">
           <div
             role="tablist"
             aria-label={ui.centerTitle}

@@ -10,6 +10,7 @@ import {
   patchSymbolViewPrefs,
   readSymbolViewPrefs,
 } from "@/lib/symbol/symbol-view-prefs";
+import { useCustomIndicatorEditorStore } from "@/stores/custom-indicator-editor-store";
 
 export type SymbolIdentity = {
   symbol: string;
@@ -136,6 +137,8 @@ type SymbolWorkbenchState = {
   mobilePlanOpen: boolean;
   mobilePlanReady: boolean;
   tradeDockView: TradeDockView;
+  /** Left-right layout: desk-only strip under chart (no stack tab chrome). */
+  sideTradeDeskOpen: boolean;
   boundRuleName: string | null;
   boundStrategyId: string | null;
   planFocusKey: number;
@@ -180,6 +183,7 @@ type SymbolWorkbenchState = {
   /** Open ticket as limit order seeded with `price` (e.g. chart K-line close). */
   openOrderTicketAtLimit: (price: number) => void;
   clearTicketLimitPrefill: () => void;
+  setSideTradeDeskOpen: (open: boolean) => void;
   openTradeDesk: () => void;
   openReview: (
     orderId: string | null | undefined,
@@ -216,6 +220,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   mobilePlanOpen: false,
   mobilePlanReady: false,
   tradeDockView: "desk",
+  sideTradeDeskOpen: false,
   boundRuleName: null,
   boundStrategyId: null,
   planFocusKey: 0,
@@ -231,6 +236,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     const stackTab = prefs.stackTab ?? "news";
     const newsFeedTab =
       tab === "press" || stackTab === "press" ? "press" : "news";
+    useCustomIndicatorEditorStore.getState().closeEditor();
     set({
       identity,
       tab,
@@ -242,6 +248,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       dock: null,
       mobilePlanOpen: false,
       tradeDockView: "desk",
+      sideTradeDeskOpen: false,
       boundRuleName: null,
       boundStrategyId: null,
       planFocusKey: 0,
@@ -265,7 +272,14 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     const state = get();
     const prefs = { layoutMode, modules: state.modules };
     writeLayoutPrefs(prefs);
-    set({ layoutMode });
+    set({
+      layoutMode,
+      ...(layoutMode === "stack" ? { sideTradeDeskOpen: false } : {}),
+    });
+  },
+  setSideTradeDeskOpen: (open) => {
+    if (get().sideTradeDeskOpen === open) return;
+    set({ sideTradeDeskOpen: open });
   },
   setLayoutModule: (key, value) => {
     const state = get();
@@ -281,36 +295,48 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     set(DEFAULT_SYMBOL_LAYOUT);
   },
   setTab: (tab) => {
-    const { identity } = get();
-    if (identity.symbol) {
-      patchSymbolViewPrefs(identity.assetType, identity.symbol, { tab });
+    const state = get();
+    const newsFeedTab = tab === "press" ? "press" : "news";
+    if (state.tab === tab && state.newsFeedTab === newsFeedTab) return;
+    if (state.identity.symbol) {
+      patchSymbolViewPrefs(state.identity.assetType, state.identity.symbol, {
+        tab,
+      });
     }
-    set({
-      tab,
-      newsFeedTab: tab === "press" ? "press" : "news",
-    });
+    set({ tab, newsFeedTab });
   },
   setStackTab: (stackTab) => {
-    const { identity } = get();
+    const state = get();
     const tabPatch =
       stackTab === "press" || stackTab === "comments"
         ? (stackTab as SymbolTab)
         : stackTab === "earnings" || stackTab === "profile"
           ? ("fundamentals" as SymbolTab)
           : undefined;
-    if (identity.symbol) {
-      patchSymbolViewPrefs(identity.assetType, identity.symbol, {
+    const newsFeedTab = stackTab === "press" ? "press" : "news";
+    if (
+      state.stackTab === stackTab &&
+      state.newsFeedTab === newsFeedTab &&
+      (!tabPatch || state.tab === tabPatch)
+    ) {
+      return;
+    }
+    if (state.identity.symbol) {
+      patchSymbolViewPrefs(state.identity.assetType, state.identity.symbol, {
         stackTab,
         ...(tabPatch ? { tab: tabPatch } : {}),
       });
     }
     set({
       stackTab,
-      newsFeedTab: stackTab === "press" ? "press" : "news",
+      newsFeedTab,
       ...(tabPatch ? { tab: tabPatch } : {}),
     });
   },
-  setNewsFeedTab: (newsFeedTab) => set({ newsFeedTab }),
+  setNewsFeedTab: (newsFeedTab) => {
+    if (get().newsFeedTab === newsFeedTab) return;
+    set({ newsFeedTab });
+  },
   setMobileSegment: (mobileSegment) => set({ mobileSegment }),
   setAiOpen: (open) =>
     set({
@@ -365,37 +391,49 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     }));
     if (isDesktop) setRailOpen(true);
   },
-  openTrade: () =>
+  /**
+   * Open trade surfaces by layout:
+   * - Stack: bottom「交易台」tab + ticket drawer
+   * - Side: bottom desk+ticket strip only (no overlay drawer)
+   */
+  openTrade: () => {
+    const state = get();
+    const stack = state.layoutMode === "stack";
+    // Side trade strip and script strip share the chart-bottom slot — one at a time.
+    if (!stack) useCustomIndicatorEditorStore.getState().closeEditor();
+    if (stack) {
+      set({
+        stackTab: "trade",
+        sideTradeDeskOpen: false,
+        aiOpen: false,
+        seoOpen: false,
+        mobilePlanOpen: false,
+        tradeDockView: "ticket",
+        dock: "trade",
+        dockReady: true,
+      });
+      return;
+    }
     set({
+      sideTradeDeskOpen: true,
       aiOpen: false,
       seoOpen: false,
       mobilePlanOpen: false,
       tradeDockView: "ticket",
-      dock: "trade",
-      dockReady: true,
-    }),
-  openOrderTicket: () =>
-    set({
-      aiOpen: false,
-      seoOpen: false,
-      mobilePlanOpen: false,
-      tradeDockView: "ticket",
-      dock: "trade",
-      dockReady: true,
-    }),
+      dock: null,
+    });
+  },
+  openOrderTicket: () => {
+    get().openTrade();
+  },
   openOrderTicketAtLimit: (price) => {
     const p = Number(price);
     if (!(p > 0)) {
       get().openOrderTicket();
       return;
     }
+    get().openTrade();
     set((state) => ({
-      aiOpen: false,
-      seoOpen: false,
-      mobilePlanOpen: false,
-      tradeDockView: "ticket",
-      dock: "trade",
-      dockReady: true,
       ticketLimitPrefill: {
         price: p,
         nonce: (state.ticketLimitPrefill?.nonce ?? 0) + 1,
@@ -403,15 +441,21 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     }));
   },
   clearTicketLimitPrefill: () => set({ ticketLimitPrefill: null }),
-  openTradeDesk: () =>
+  /** Desk only — stack tab or side desk strip; no ticket drawer. */
+  openTradeDesk: () => {
+    const state = get();
+    const stack = state.layoutMode === "stack";
+    if (!stack) useCustomIndicatorEditorStore.getState().closeEditor();
     set({
+      ...(stack
+        ? { stackTab: "trade" as const, sideTradeDeskOpen: false }
+        : { sideTradeDeskOpen: true }),
       aiOpen: false,
       seoOpen: false,
       mobilePlanOpen: false,
-      tradeDockView: "desk",
-      dock: "trade",
-      dockReady: true,
-    }),
+      dock: null,
+    });
+  },
   openReview: (orderId, isDesktop, setRailOpen) => {
     set((state) => ({
       aiOpen: false,
@@ -427,9 +471,12 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     if (isDesktop) setRailOpen(true);
   },
   closeDock: () => {
-    const tab = get().tab;
+    const state = get();
+    const tab = state.tab;
     set({
       dock: null,
+      // Side layout: ticket + desk strip open together → close together.
+      ...(state.dock === "trade" ? { sideTradeDeskOpen: false } : {}),
       ...(tab === "news" || tab === "press" || tab === "comments"
         ? { tab: "chart" as SymbolTab, newsFeedTab: "news" as const }
         : {}),
@@ -467,9 +514,6 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
         };
       }
       if (state.dock === id) {
-        if (id === "trade" && state.tradeDockView === "ticket") {
-          return { tradeDockView: "desk" as TradeDockView };
-        }
         return {
           dock: null,
           ...(state.tab === "news" ||
@@ -485,9 +529,10 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
         mobilePlanOpen: false,
         dock: id,
         dockReady: true,
+        // Side-rail「交易」→ ticket drawer; desk tab is opened via openTrade() wrapper.
         ...(id === "trade"
           ? {
-              tradeDockView: "desk" as TradeDockView,
+              tradeDockView: "ticket" as TradeDockView,
               tab: "chart" as SymbolTab,
               newsFeedTab: "news" as const,
             }

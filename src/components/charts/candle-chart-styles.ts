@@ -67,11 +67,18 @@ export function toKlineCandleType(
   type: ChartCandleType,
 ): "area" | "candle_solid" | "candle_up_stroke" | "ohlc" {
   if (type === "ohlc") return "ohlc";
-  // Line uses area engine with transparent fill.
-  if (type === "area" || type === "line") return "area";
+  // Line / markers / baseline / area share the area engine.
+  if (
+    type === "area" ||
+    type === "line" ||
+    type === "line_markers" ||
+    type === "baseline"
+  ) {
+    return "area";
+  }
   // 空心阳线：阳线描边、阴线实心（klinecharts candle_up_stroke）.
   if (type === "candle_stroke") return "candle_up_stroke";
-  // 柱状图 / 实心阳线 / Heikin：实心实体（柱状图再藏影线）.
+  // high_low / column / solid / Heikin：实心实体（再靠颜色藏影线或藏实体）.
   return "candle_solid";
 }
 
@@ -80,6 +87,56 @@ export function candleTypeFromResolution(
   resolution: string,
 ): ReturnType<typeof toKlineCandleType> {
   return toKlineCandleType(resolveCandleType({}, resolution));
+}
+
+const AREA_LINE_BLUE = "#1677FF";
+const BASELINE_STROKE = "#e3a008";
+
+/**
+ * Full `candle.area` slice. Must set every field — klinecharts merges styles,
+ * so omitting lineColor after baseline leaves amber on line/area.
+ */
+export function buildAreaCandleStyle(
+  type: ChartCandleType,
+  opts: { live?: boolean; fg?: string } = {},
+) {
+  const live = Boolean(opts.live);
+  const fg = opts.fg || "#edf2ff";
+  const lineOnly = type === "line" || type === "line_markers";
+  const markersOnly = type === "line_markers";
+  const baselineOnly = type === "baseline";
+  const lineColor = baselineOnly ? BASELINE_STROKE : AREA_LINE_BLUE;
+  const backgroundColor = lineOnly
+    ? "rgba(0,0,0,0)"
+    : baselineOnly
+      ? [
+          { offset: 0, color: "rgba(227,160,8,0.28)" },
+          { offset: 1, color: "rgba(227,160,8,0.02)" },
+        ]
+      : [
+          { offset: 0, color: "rgba(22,119,255,0.01)" },
+          { offset: 1, color: "rgba(22,119,255,0.2)" },
+        ];
+  // Native area.point = last-bar pulse only; per-bar dots = syncChartLineMarkers.
+  const showPoint = markersOnly || (live && !lineOnly && !baselineOnly);
+  return {
+    lineSize: baselineOnly ? 1.5 : 1,
+    lineColor,
+    smooth: false,
+    value: "close" as const,
+    backgroundColor,
+    point: {
+      show: showPoint,
+      color: markersOnly ? fg : lineColor,
+      radius: markersOnly ? 2.5 : 4,
+      rippleColor: baselineOnly
+        ? "rgba(227,160,8,0.3)"
+        : "rgba(22,119,255,0.3)",
+      rippleRadius: markersOnly ? 0 : 8,
+      animation: live && !lineOnly && !markersOnly && !baselineOnly,
+      animationDuration: 1000,
+    },
+  };
 }
 
 export function buildChartStyles(
@@ -147,11 +204,12 @@ export function buildChartStyles(
   const live = Boolean(opts?.liveSession);
   const resolvedType =
     opts?.chartType ?? resolveCandleType({}, resolution);
-  const lineOnly = resolvedType === "line";
   // No native column type — solid body with invisible wicks.
   const columnOnly = resolvedType === "column";
+  // High-low: wick only (transparent body / border).
+  const highLowOnly = resolvedType === "high_low";
   const wickColor = columnOnly ? "rgba(0,0,0,0)" : undefined;
-
+  const bodyColor = highLowOnly ? "rgba(0,0,0,0)" : undefined;
   /** Pad CJK labels to a fixed column so value never crowds short keys. */
   const tipTitle = (label: string) => {
     const chars = Array.from(label);
@@ -179,27 +237,17 @@ export function buildChartStyles(
     candle: {
       type: toKlineCandleType(resolvedType),
       bar: {
-        upColor: c.up,
-        downColor: c.down,
-        noChangeColor: c.muted,
-        upBorderColor: c.up,
-        downBorderColor: c.down,
-        noChangeBorderColor: c.muted,
+        upColor: bodyColor ?? c.up,
+        downColor: bodyColor ?? c.down,
+        noChangeColor: bodyColor ?? c.muted,
+        upBorderColor: bodyColor ?? c.up,
+        downBorderColor: bodyColor ?? c.down,
+        noChangeBorderColor: bodyColor ?? c.muted,
         upWickColor: wickColor ?? c.up,
         downWickColor: wickColor ?? c.down,
         noChangeWickColor: wickColor ?? c.muted,
       },
-      area: {
-        // Default lineSize is 2 — thin it so intraday/area traces read clean.
-        lineSize: 1,
-        // Pure line: keep close path, drop mountain fill.
-        ...(lineOnly ? { backgroundColor: "rgba(0,0,0,0)" } : {}),
-        point: {
-          show: live && !lineOnly,
-          animation: live && !lineOnly,
-          animationDuration: 1000,
-        },
-      },
+      area: buildAreaCandleStyle(resolvedType, { live, fg: c.fg }),
       priceMark: {
         high: {
           show: !narrow,
@@ -379,6 +427,15 @@ export function buildChartStyles(
         text: { backgroundColor: c.border, color: c.fg },
       },
     },
+    // Selected drawing axis chips (price/time). Keep ink on plate high-contrast;
+    // per-overlay patches set plate = stroke color via buildOverlayStylePatch.
+    overlay: {
+      text: {
+        color: "#FFFFFF",
+        backgroundColor: "#1D4ED8",
+        borderColor: "#1D4ED8",
+      },
+    },
     separator: {
       color: c.border,
     },
@@ -402,10 +459,12 @@ export const FILL_PARENT_CHART_LAYOUT = {
   yAxis: { gap: { top: 0.02, bottom: 0.08 } },
 } as const;
 
-/** Workbench charts: no empty strip after the last bar; reinforce y-axis gap. */
+/**
+ * Workbench charts: reinforce y-axis gap. Right inset for series/MA vs the
+ * inside tick strip is applied in `applyChartYAxisOverride` (not zeroed here).
+ */
 export function applyFillParentChartLayout(
   chart: {
-    setOffsetRightDistance: (distance: number) => void;
     overrideYAxis?: (yAxis: {
       gap?: { top: number; bottom: number };
       reverse?: boolean;
@@ -413,7 +472,6 @@ export function applyFillParentChartLayout(
   },
   reverse = false,
 ) {
-  chart.setOffsetRightDistance(0);
   chart.overrideYAxis?.({
     ...FILL_PARENT_CHART_LAYOUT.yAxis,
     reverse,

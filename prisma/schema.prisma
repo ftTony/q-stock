@@ -141,7 +141,12 @@ model User {
   serviceCredentials  UserServiceCredential[]
   passwordResetTokens PasswordResetToken[]
   inviteCodesOwned    InviteCode[]         @relation("InviteOwned")
+  /** Legacy single-use redemption pointer (unused for new multi-use invites). */
   inviteCodeUsed      InviteCode?          @relation("InviteUsed")
+  /** User who invited this account (multi-use personal invite). */
+  invitedByUserId     String?
+  invitedBy           User?                @relation("UserInvites", fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  invitedUsers        User[]               @relation("UserInvites")
   aiChatSessions      AiChatSession[]
   researchCards       ResearchCard[]
   redeemRedemptions   RedeemRedemption[]
@@ -149,11 +154,33 @@ model User {
   entitlementGrants   EntitlementGrant[]
   featureSuggestions  FeatureSuggestion[]
   chartIndicators     UserChartIndicator[]
+  mcpTokens           UserMcpToken[]
   /**
    * Chart UI prefs blob, e.g.
    * { indicatorFavorites: string[], updatedAt: string }
    */
   chartPrefs          Json?
+
+  @@index([invitedByUserId])
+}
+
+/** MCP Bearer access token (store SHA-256 hash only; plaintext shown once). */
+model UserMcpToken {
+  id         String    @id @default(cuid())
+  userId     String
+  /** Optional user label, e.g. "Cursor laptop". */
+  label      String    @default("")
+  tokenHash  String    @unique
+  /** Non-secret prefix for list UI, e.g. "qsk_mcp_ab12". */
+  prefix     String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, revokedAt])
 }
 
 /** User-authored chart indicator scripts (source only; executed client-side). */
@@ -205,7 +232,10 @@ model AiChatMessage {
   @@index([sessionId, createdAt])
 }
 
-/** One-time invite code owned by a user; optionally redeemed at registration. */
+/**
+ * Personal invite code (multi-use). Share one code/link; each successful
+ * registration still grants the owner +AI. usedById/usedAt are legacy.
+ */
 model InviteCode {
   id        String    @id @default(cuid())
   code      String    @unique

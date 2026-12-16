@@ -9,6 +9,7 @@ import {
   saveChartReadHistory,
   type StoredChartRead,
 } from "@/lib/ai/chart-read-history";
+import { useChartRegionAskStore } from "@/stores/chart-region-ask-store";
 import type { AssetType } from "@/lib/types";
 
 export type ChartReadPayload = StoredChartRead & { error?: string };
@@ -18,6 +19,7 @@ export function useAiChartRead(symbol: string, assetType: AssetType) {
   const t = useTranslations("aiChart");
   const locale = useLocale();
   const access = useAiAccess();
+  const region = useChartRegionAskStore((s) => s.region);
   const [data, setData] = useState<ChartReadPayload | null>(null);
   const [fromHistory, setFromHistory] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,14 @@ export function useAiChartRead(symbol: string, assetType: AssetType) {
       const res = await fetch("/api/ai/chart-read", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, assetType, locale }),
+        body: JSON.stringify({
+          symbol,
+          assetType,
+          locale,
+          ...(region
+            ? { fromMs: region.fromMs, toMs: region.toMs }
+            : {}),
+        }),
       });
       const json = (await res.json()) as ChartReadPayload;
       if (!res.ok) {

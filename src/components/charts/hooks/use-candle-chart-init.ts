@@ -27,6 +27,7 @@ import {
 } from "@/components/charts/candle-chart-styles";
 import { applyChartYAxisOverride } from "@/components/charts/candle-chart-y-axis";
 import { ensureCorporateEventOverlay } from "@/components/charts/candle-chart-corporate-events";
+import { ensureLineMarkersIndicator } from "@/components/charts/candle-chart-line-markers";
 import { ensurePaperFillOverlay } from "@/components/charts/candle-chart-trade-markers";
 import type { AssetType, OhlcvBar } from "@/lib/types";
 import { isAssetSessionOpen } from "@/lib/market/session";
@@ -108,6 +109,7 @@ export function useCandleChartInit(opts: Opts): void {
       ensureCorporateEventOverlay(KC.registerOverlay);
       customInd.ensureCustomIndicators(KC.registerIndicator);
       userInd.ensureUserIndicators(KC.registerIndicator);
+      ensureLineMarkersIndicator(KC.registerIndicator);
       // Shape overlays (rect/arrow) register on first drawing use — see startDrawing.
       const axisChrome = axisChromeFromSettings(chartSettingsRef.current);
       const chart = KC.init(containerRef.current, {

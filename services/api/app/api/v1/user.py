@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import asc, desc, func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import enforce_rate_limit, get_optional_user, require_user
@@ -14,10 +14,11 @@ from app.core.db import get_db
 from app.core.errors import AppError
 from app.core.ids import new_id
 from app.models.suggestions import FeatureSuggestion
-from app.models.user import InviteCode, User
+from app.models.user import User
 from app.services.invites import (
     app_base_url,
     ensure_user_invite_codes,
+    get_primary_invite_code,
     invite_locale_label,
     invite_register_url,
 )
@@ -108,31 +109,40 @@ async def get_invites(
     user: User = Depends(require_user),
 ) -> dict:
     await ensure_user_invite_codes(db, user.id)
-    res = await db.execute(
-        select(InviteCode)
-        .where(InviteCode.ownerId == user.id)
-        .order_by(asc(InviteCode.usedAt), asc(InviteCode.createdAt))
+    primary = await get_primary_invite_code(db, user.id)
+    invited_count = int(
+        await db.scalar(
+            select(func.count()).select_from(User).where(User.invitedByUserId == user.id)
+        )
+        or 0
     )
-    rows = list(res.scalars())
     locale = invite_locale_label(user.locale)
     base = app_base_url()
+    invite_payload = None
+    if primary:
+        link = invite_register_url(base_url=base, locale=locale, code=primary.code)
+        invite_payload = {"code": primary.code, "inviteLink": link}
     return {
         "aiQuota": {
             "used": user.aiUsageCount,
             "limit": user.aiUsageLimit,
             "remaining": max(0, user.aiUsageLimit - user.aiUsageCount),
         },
-        "invites": [
-            {
-                "code": r.code,
-                "used": bool(r.usedById and r.usedAt),
-                "usedAt": r.usedAt.isoformat() if r.usedAt else None,
-                "inviteLink": invite_register_url(
-                    base_url=base, locale=locale, code=r.code
-                ),
-            }
-            for r in rows
-        ],
+        "invitedCount": invited_count,
+        "invite": invite_payload,
+        # Backward-compatible list shape for older clients: one active row.
+        "invites": (
+            [
+                {
+                    "code": primary.code,
+                    "used": False,
+                    "usedAt": None,
+                    "inviteLink": invite_payload["inviteLink"],
+                }
+            ]
+            if primary and invite_payload
+            else []
+        ),
     }
 
 

@@ -10,6 +10,7 @@ from app.api.v1 import (
     market,
     market_advanced,
     market_content,
+    mcp_tokens,
     research_cards,
     review,
     screener,
@@ -36,6 +37,7 @@ api_router.include_router(trading.router, prefix="/trading", tags=["trading"])
 api_router.include_router(trade_password.router, prefix="/trading", tags=["trading"])
 api_router.include_router(strategies.router, tags=["strategies"])
 api_router.include_router(user.router, tags=["user"])
+api_router.include_router(mcp_tokens.router, tags=["user"])
 api_router.include_router(user_chart.router, tags=["user"])
 api_router.include_router(user_credentials.router, tags=["user"])
 api_router.include_router(alerts.router, tags=["alerts"])

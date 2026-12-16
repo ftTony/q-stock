@@ -19,6 +19,8 @@ type SeoAboutDrawerMod =
   typeof import("@/components/symbol/quote/symbol-seo-about-drawer");
 type ScreenerDockPanelMod =
   typeof import("@/components/symbol/dock/symbol-dock-screener-panel");
+type CustomIndicatorEditorDockMod =
+  typeof import("@/components/charts/indicators/chart-custom-indicator-editor-dock");
 
 let libraryPanel: Promise<LibraryPanelMod> | null = null;
 let layoutSettingsModal: Promise<LayoutSettingsMod> | null = null;
@@ -28,6 +30,8 @@ let annotateEditor: Promise<AnnotateEditorMod> | null = null;
 let shortcutsHelp: Promise<ShortcutsHelpMod> | null = null;
 let seoAboutDrawer: Promise<SeoAboutDrawerMod> | null = null;
 let screenerDockPanel: Promise<ScreenerDockPanelMod> | null = null;
+let customIndicatorEditorDock: Promise<CustomIndicatorEditorDockMod> | null =
+  null;
 
 export function prefetchIndicatorLibraryPanel() {
   if (!libraryPanel) {
@@ -113,4 +117,14 @@ export function prefetchDrawingToolsAndChrome() {
     prefetchCandleChartDrawingTools(),
     prefetchChartDrawingChrome(),
   ]);
+}
+
+/** Custom indicator editor dock — hover/open prefetch for stack bottom tab. */
+export function prefetchCustomIndicatorEditorDock() {
+  if (!customIndicatorEditorDock) {
+    customIndicatorEditorDock = import(
+      "@/components/charts/indicators/chart-custom-indicator-editor-dock"
+    );
+  }
+  return customIndicatorEditorDock;
 }

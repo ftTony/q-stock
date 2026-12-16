@@ -120,6 +120,27 @@ export const SymbolStackBottomPanel = dynamic(
   { ssr: false, loading: () => <PanelLoading rows={6} /> },
 );
 
+/** Side-layout script strip (stack uses the bottom「脚本」tab pane). */
+export const SymbolSideScriptDockStrip = dynamic(
+  () =>
+    import("@/components/symbol/page/symbol-side-script-dock-strip").then(
+      (m) => ({
+        default: m.SymbolSideScriptDockStrip,
+      }),
+    ),
+  { ssr: false, loading: () => null },
+);
+
+export const SymbolSideTradeDeskStrip = dynamic(
+  () =>
+    import("@/components/symbol/page/symbol-side-trade-desk-strip").then(
+      (m) => ({
+        default: m.SymbolSideTradeDeskStrip,
+      }),
+    ),
+  { ssr: false, loading: () => <PanelLoading rows={4} /> },
+);
+
 export const SymbolMobilePlanDrawer = dynamic(
   () =>
     import("@/components/symbol/mobile/symbol-mobile-plan-drawer").then((m) => ({

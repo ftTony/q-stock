@@ -35,6 +35,9 @@ export type UserIndicatorErr = {
   kind: "calc" | "validate";
   ok: false;
   error: string;
+  /** 1-based line in user source when known. */
+  line?: number;
+  column?: number;
 };
 
 export type UserIndicatorResponse =

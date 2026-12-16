@@ -142,7 +142,7 @@ export function BillingPanel() {
         : t("billingPlanFree");
 
   return (
-    <section className="space-y-5 border-t border-[var(--aw-hairline,var(--border))] pb-5 pt-5">
+    <section className="space-y-3 border-t border-[var(--aw-hairline,var(--border))] py-5">
       <div className="space-y-2">
         <h2 className="text-[15px] font-semibold tracking-[-0.2px]">
           {t("billingTitle")}

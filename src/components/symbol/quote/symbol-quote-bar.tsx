@@ -36,7 +36,7 @@ type Props = {
   quote?: Quote | null;
   boundRuleName?: string | null;
   onOpenPlan?: () => void;
-  /** Open paper-trade dock (side: desk; stack: ticket). */
+  /** Open paper-trade order-ticket drawer. */
   onOpenTrade?: () => void;
   /** Override button label (stack uses「下单」). */
   tradeButtonLabel?: string;

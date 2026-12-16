@@ -103,10 +103,19 @@ export function useCandleChartActions(opts: Opts) {
         .then(({ ensureOverlaysForDrawingTool }) =>
           ensureOverlaysForDrawingTool(tool, KC.registerOverlay),
         )
+        .then(async () => {
+          const chart = chartRef.current;
+          if (chart) {
+            const { refreshAnnotateOverlayFigures } = await import(
+              "@/components/charts/drawing/chart-annotate-overlays"
+            );
+            refreshAnnotateOverlayFigures(chart as never);
+          }
+        })
         .then(() => run())
         .catch(() => run());
     },
-    [kcRef, setDrawingTool, startUserDrawing],
+    [chartRef, kcRef, setDrawingTool, startUserDrawing],
   );
 
   const clearDrawings = useCallback(() => {

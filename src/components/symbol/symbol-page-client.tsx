@@ -276,18 +276,45 @@ export function SymbolPageClient({
 
   const onSideSelect = useCallback(
     (id: SideIconId) => {
+      // Trade: stack → drawer+tab; side → bottom desk + rail ticket.
+      if (id === "trade") {
+        if (isStack ? dock === "trade" : p.sideTradeDeskOpen) {
+          closeDock();
+          p.setSideTradeDeskOpen(false);
+          return;
+        }
+        openOrderTicket();
+        return;
+      }
       if (!isStack) {
+        // News / comments / AI / screener: replace right rail (or screener drawer).
+        p.setSideTradeDeskOpen(false);
+        setRailOpen(true);
         selectSide(id);
+        return;
+      }
+      if (id === "screener") {
+        selectSide("screener");
         return;
       }
       setAiOpen(false);
       closeDock();
-      if (id === "trade") setStackTab("trade");
-      else if (id === "news") setStackTab("news");
+      if (id === "news") setStackTab("news");
       else if (id === "comments") setStackTab("comments");
       else if (id === "ai") setStackTab("ai");
     },
-    [isStack, selectSide, setAiOpen, closeDock, setStackTab],
+    [
+      isStack,
+      dock,
+      p.sideTradeDeskOpen,
+      p.setSideTradeDeskOpen,
+      selectSide,
+      openOrderTicket,
+      setAiOpen,
+      closeDock,
+      setStackTab,
+      setRailOpen,
+    ],
   );
 
   /** Tutorial「动手试试」: close the drawer, then jump into the real feature. */
@@ -535,15 +562,18 @@ export function SymbolPageClient({
           dockReady={p.dockReady}
           dock={
             isStack
-              ? p.dock === "trade"
-                ? "trade"
+              ? p.dock === "trade" || p.dock === "screener"
+                ? p.dock
                 : null
-              : p.dock
+              : // Side: news/comments/trade live in the rail — only screener stays a drawer.
+                p.dock === "screener"
+                ? "screener"
+                : null
           }
           onCloseDock={p.closeDock}
-          tradeDockView={isStack ? "ticket" : p.tradeDockView}
+          tradeDockView="ticket"
           onTradeDockViewChange={p.setTradeDockView}
-          tradeTicketOnly={isStack}
+          tradeTicketOnly
           symbol={symbol}
           assetType={assetType}
           isIndex={isIndex}
@@ -594,7 +624,7 @@ export function SymbolPageClient({
           watchBusy={s.watchBusy}
           onToggleWatchlist={onToggleWatchlist}
           aiReady={p.aiReady}
-          aiOpen={isStack ? false : p.aiOpen}
+          aiOpen={!isDesktop && p.aiOpen}
           onAiOpenChange={(open) => setAiOverlayOpen(open, isStack)}
           seoOpen={p.seoOpen}
           onSeoOpenChange={onSeoOpenChange}

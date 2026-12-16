@@ -36,6 +36,9 @@ isProject: false
 - 行情：[`/api/quotes`](src/app/api/quotes/route.ts)、[`/api/candles`](src/app/api/candles/route.ts)、news/earnings/company
 - 交易：仅 [`Paper*`](prisma/schema.prisma) + [`/api/trading/*`](src/app/api/trading)
 
+语音输入 / 朗读、传图与 vision、K 线回放的选型与分期见  
+[`docs/superpowers/specs/2026-12-14-ask-voice-vision-bar-replay-design.md`](./superpowers/specs/2026-12-14-ask-voice-vision-bar-replay-design.md)（调研定稿，未开实现）。
+
 ```mermaid
 flowchart LR
   UI[Symbol_or_AI_Workbench] --> API[api_ai_*]

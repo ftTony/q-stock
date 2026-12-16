@@ -30,11 +30,11 @@ import { CandleChartTypeMenu } from "@/components/charts/candle-chart-type-menu"
 import { CandleChartToolbarActions } from "@/components/charts/candle-chart-toolbar-actions";
 import { SymbolChartIndicatorStrip } from "@/components/symbol/chart/symbol-chart-indicator-strip";
 
-
 import {
   ordersToTradeMarkers,
   snapTradeMarkersToBars,
 } from "@/components/charts/candle-chart-trade-markers";
+
 import {
   corporateEventsToMarkers,
   type ChartCorporateMarker,
@@ -65,6 +65,7 @@ import {
   subscribeChartSettingsChanged,
 } from "@/components/charts/chart-settings-events";
 import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
+import { useChartRegionAskStore } from "@/stores/chart-region-ask-store";
 import {
   isIntradayResolution,
   type AssetType,
@@ -149,6 +150,9 @@ export const SymbolChartSection = memo(function SymbolChartSection({
   const openOrderTicketAtLimit = useSymbolWorkbenchStore(
     (s) => s.openOrderTicketAtLimit,
   );
+  const regionSelectActive = useChartRegionAskStore((s) => s.selectActive);
+  const confirmChartRegion = useChartRegionAskStore((s) => s.confirmRegion);
+  const cancelChartRegionSelect = useChartRegionAskStore((s) => s.cancelSelect);
   const chartRef = useRef<CandleChartHandle>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<ChartContextMenuState>(null);
@@ -491,6 +495,11 @@ export const SymbolChartSection = memo(function SymbolChartSection({
             chartSettings={chartSettings}
             showViewControls={chartSettings.showViewControls}
             onFullscreenChange={setFullscreen}
+            regionSelectActive={regionSelectActive}
+            onRegionSelectConfirm={confirmChartRegion}
+            onRegionSelectCancel={cancelChartRegionSelect}
+            regionSelectHint={t("chartRegionSelectHint")}
+            regionSelectCancelLabel={t("chartRegionCancel")}
           />
           {loadingChart ? (
             <ChartLoadingOverlay

@@ -2,7 +2,7 @@
  * Shared legal doc types + contact constants.
  */
 export const LEGAL_CONTACT_EMAIL = "172993974@qq.com";
-export const LEGAL_UPDATED = "2026-10-26";
+export const LEGAL_UPDATED = "2026-12-14";
 
 export type LegalBlock =
   | { kind: "p"; text: string }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   annotateTextStyle,
+  colorWithAlpha,
   contrastInk,
   resolveAnnotatePalette,
+  resolveAnnotateTextSize,
 } from "@/components/charts/drawing/chart-annotate-overlay-style";
 
 describe("chart-annotate-overlay-style", () => {
@@ -23,4 +25,11 @@ describe("chart-annotate-overlay-style", () => {
         borderSize: 0,
       });
   });
+
+  it("clamps style-bar text size", () => {
+    expect(resolveAnnotateTextSize({ text: { size: 16 } })).toBe(16);
+    expect(resolveAnnotateTextSize({ text: { size: 3 } })).toBe(8);
+    expect(resolveAnnotateTextSize(null)).toBe(12);
+  });
 });
+

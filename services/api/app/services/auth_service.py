@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -18,6 +18,7 @@ from app.core.security import (
 from app.core.settings import get_settings
 from app.models.user import InviteCode, User
 from app.schemas.auth import UserPublic
+from app.services.invites import grant_invite_ai_bonus
 from app.services.locale import from_db_locale, to_db_locale
 
 
@@ -67,12 +68,16 @@ async def register_user(
     if existing.scalar_one_or_none():
         raise AppError("Email already registered", code="EMAIL_EXISTS", status_code=409)
 
-    invite: InviteCode | None = None
+    # Multi-use personal invite: validate code exists; do not burn usedById.
+    invite_owner_id: str | None = None
     if invite_code:
-        res = await db.execute(select(InviteCode).where(InviteCode.code == invite_code.strip()))
+        res = await db.execute(
+            select(InviteCode).where(InviteCode.code == invite_code.strip())
+        )
         invite = res.scalar_one_or_none()
-        if not invite or invite.usedById:
-            raise AppError("Invalid or used invite code", code="INVALID_INVITE", status_code=400)
+        if not invite:
+            raise AppError("Invalid invite code", code="INVALID_INVITE", status_code=400)
+        invite_owner_id = invite.ownerId
 
     now = datetime.now(timezone.utc)
     user = User(
@@ -81,30 +86,15 @@ async def register_user(
         passwordHash=hash_password(password),
         name=name,
         locale=to_db_locale(locale),
+        invitedByUserId=invite_owner_id,
         createdAt=now,
         updatedAt=now,
     )
     db.add(user)
     await db.flush()
 
-    if invite:
-        result = await db.execute(
-            update(InviteCode)
-            .where(InviteCode.id == invite.id, InviteCode.usedById.is_(None))
-            .values(usedById=user.id, usedAt=datetime.now(timezone.utc))
-        )
-        if result.rowcount != 1:
-            raise AppError("Invalid or used invite code", code="INVALID_INVITE", status_code=400)
-        owner = await db.get(User, invite.ownerId)
-        if owner:
-            owner.aiUsageLimit = int(owner.aiUsageLimit or 5) + 5
-            db.add(
-                InviteCode(
-                    id=new_id(),
-                    code=new_id()[:10].upper(),
-                    ownerId=owner.id,
-                )
-            )
+    if invite_owner_id:
+        await grant_invite_ai_bonus(db, invite_owner_id)
 
     await db.commit()
     await db.refresh(user)

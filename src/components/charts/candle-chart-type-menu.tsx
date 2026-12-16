@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import type { ChartCandleType } from "@/components/charts/candle-chart-settings";
 import { ChartTypeIcon } from "@/components/charts/candle-chart-type-icons";
 import {
+  CHART_TYPE_GROUPS,
   CHART_TYPE_LABEL_KEY,
-  CHART_TYPE_OPTIONS,
 } from "@/components/charts/candle-chart-type-options";
 
 type Props = {
@@ -39,7 +39,7 @@ export function CandleChartTypeMenu({ value, onChange }: Props) {
   const [mounted, setMounted] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLUListElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const labelKeys = CHART_TYPE_LABEL_KEY[value];
 
   useEffect(() => {
@@ -87,40 +87,52 @@ export function CandleChartTypeMenu({ value, onChange }: Props) {
   const menu =
     mounted && open && pos
       ? createPortal(
-          <ul
+          <div
             ref={menuRef}
             role="listbox"
             aria-label={t("chartTypeLabel")}
             style={{ top: pos.top, left: pos.left }}
-            className="fixed z-[90] min-w-[9rem] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
+            className="fixed z-[90] min-w-[10.5rem] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--panel)] py-1 shadow-lg"
           >
-            {CHART_TYPE_OPTIONS.map((type) => {
-              const keys = CHART_TYPE_LABEL_KEY[type];
-              const selected = type === value;
-              return (
-                <li key={type} role="option" aria-selected={selected}>
-                  <button
-                    type="button"
-                    className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] transition hover:bg-[var(--surface-2)] ${
-                      selected
-                        ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-text)]"
-                        : "text-[var(--foreground)]"
-                    }`}
-                    onClick={() => {
-                      onChange(type);
-                      setOpen(false);
-                    }}
-                  >
-                    <ChartTypeIcon
-                      type={type}
-                      className="h-3.5 w-3.5 shrink-0 opacity-90"
-                    />
-                    {t(keys.full)}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>,
+            {CHART_TYPE_GROUPS.map((group, gi) => (
+              <div
+                key={group.id}
+                className={gi > 0 ? "mt-1 border-t border-[var(--border)] pt-1" : undefined}
+              >
+                <div className="px-3 py-1 text-[10px] font-medium tracking-wide text-[var(--muted)]">
+                  {t(group.labelKey)}
+                </div>
+                <ul className="m-0 list-none p-0">
+                  {group.types.map((type) => {
+                    const keys = CHART_TYPE_LABEL_KEY[type];
+                    const selected = type === value;
+                    return (
+                      <li key={type} role="option" aria-selected={selected}>
+                        <button
+                          type="button"
+                          className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12px] transition hover:bg-[var(--surface-2)] ${
+                            selected
+                              ? "bg-[var(--brand-soft)] font-medium text-[var(--brand-text)]"
+                              : "text-[var(--foreground)]"
+                          }`}
+                          onClick={() => {
+                            onChange(type);
+                            setOpen(false);
+                          }}
+                        >
+                          <ChartTypeIcon
+                            type={type}
+                            className="h-3.5 w-3.5 shrink-0 opacity-90"
+                          />
+                          {t(keys.full)}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>,
           document.body,
         )
       : null;

@@ -5,6 +5,7 @@ import type { QuoteHeaderLabels } from "@/components/charts/candle-chart-screens
 import type { ChartTradeMarker } from "@/components/charts/candle-chart-trade-markers";
 import type { ChartCorporateMarker } from "@/components/charts/candle-chart-corporate-events";
 import type { ChartUiSettings } from "@/components/charts/candle-chart-settings";
+import type { ChartRegion } from "@/components/charts/chart-region-select";
 import type { AssetType, OhlcvBar, Quote } from "@/lib/types";
 
 export type { DrawingTool, IndicatorFlags, ChartTradeMarker, QuoteHeaderLabels, ChartCorporateMarker };
@@ -75,4 +76,10 @@ export type CandleChartProps = {
   /** Floating zoom / pan / reset controls in the middle of the plot. */
   showViewControls?: boolean;
   onFullscreenChange?: (fullscreen: boolean) => void;
+  /** Ask: drag a time region on the plot. */
+  regionSelectActive?: boolean;
+  onRegionSelectConfirm?: (region: ChartRegion) => void;
+  onRegionSelectCancel?: () => void;
+  regionSelectHint?: string;
+  regionSelectCancelLabel?: string;
 };

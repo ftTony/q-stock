@@ -58,6 +58,9 @@ export function MarketingCtaBand({
             >
               {advancedQuotesLabel}
             </Link>
+            <Link href="/mcp" className="hover:text-[var(--foreground)]">
+              {t.has("footerMcp") ? t("footerMcp") : "MCP"}
+            </Link>
             <Link href="/disclaimer" className="hover:text-[var(--foreground)]">
               {t("footerDisclaimer")}
             </Link>

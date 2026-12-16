@@ -3,17 +3,25 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
+import {
+  SETTINGS_BTN_GHOST,
+  SETTINGS_BTN_PRIMARY,
+} from "@/components/settings/settings-btn";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { useInvites } from "@/hooks/query/use-invites";
 import { trackBillingClick } from "@/lib/billing/client-events";
 
-type InviteRow = {
-  code: string;
-  used: boolean;
-  usedAt: string | null;
-  inviteLink: string;
+type InvitePayload = {
+  invites?: Array<{
+    code: string;
+    used: boolean;
+    usedAt: string | null;
+    inviteLink: string;
+  }>;
+  invite?: { code: string; inviteLink: string } | null;
+  invitedCount?: number;
+  aiQuota?: { used: number; limit: number; remaining: number };
 };
-
-type AiQuota = { used: number; limit: number; remaining: number };
 
 export function InvitePanel() {
   const t = useTranslations("settings");
@@ -21,12 +29,16 @@ export function InvitePanel() {
   const invitesQuery = useInvites();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const payload = invitesQuery.data as
-    | { invites: InviteRow[]; aiQuota?: AiQuota }
-    | undefined;
-  const invites = invitesQuery.isSuccess ? (payload?.invites ?? []) : null;
+  const payload = invitesQuery.data as InvitePayload | undefined;
+  const invite =
+    payload?.invite ??
+    payload?.invites?.find((r) => !r.used) ??
+    payload?.invites?.[0] ??
+    null;
+  const invitedCount = payload?.invitedCount ?? 0;
   const aiQuota = payload?.aiQuota ?? null;
   const error = invitesQuery.isError ? t("inviteLoadError") : null;
+  const loaded = invitesQuery.isSuccess;
 
   useEffect(() => {
     if (!copiedKey) return;
@@ -44,116 +56,74 @@ export function InvitePanel() {
     }
   }
 
-  function linkFor(row: InviteRow): string {
-    return row.inviteLink;
-  }
-
-  function shareCodeText(code: string): string {
-    return t("inviteShareCode", { code });
-  }
-
-  function shareLinkText(link: string): string {
-    return t("inviteShareLink", { link });
-  }
-
   return (
-    <section className="invite-panel border-t border-[var(--aw-hairline,var(--border))] pt-4">
-      <h2 className="text-[15px] font-semibold tracking-[-0.2px]">
-        {t("inviteTitle")}
-      </h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--muted)]">
+    <SettingsSection title={t("inviteTitle")}>
+      <p className="text-[13px] leading-relaxed text-[var(--muted)]">
         {t("inviteHint")}
       </p>
 
-      {aiQuota ? (
-        <p className="mt-2 text-[13px] leading-snug text-[var(--foreground)]">
-          {t("inviteAiBonus", {
-            remaining: aiQuota.remaining,
-            limit: aiQuota.limit,
-          })}
+      {aiQuota || loaded ? (
+        <p className="text-[13px] leading-snug text-[var(--muted)]">
+          {aiQuota
+            ? t("inviteAiBonus", {
+                remaining: aiQuota.remaining,
+                limit: aiQuota.limit,
+              })
+            : null}
+          {aiQuota && loaded ? " · " : null}
+          {loaded ? t("inviteSuccessCount", { count: invitedCount }) : null}
         </p>
       ) : null}
 
       {error ? (
-        <p className="mt-2 text-[13px] text-[var(--down)]">{error}</p>
+        <p className="text-[13px] text-[var(--down)]">{error}</p>
       ) : null}
 
-      {!invites && !error ? (
-        <div className="mt-2">
-          <InlineLoading label={tCommon("loading")} className="text-[13px]" />
+      {!loaded && !error ? (
+        <InlineLoading label={tCommon("loading")} className="text-[13px]" />
+      ) : null}
+
+      {loaded && !invite ? (
+        <p className="text-[13px] text-[var(--muted)]">{t("inviteEmpty")}</p>
+      ) : null}
+
+      {invite ? (
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center">
+          <input
+            readOnly
+            value={invite.code}
+            className="qt-input h-9 min-w-0 flex-1 px-3 font-mono text-[14px] leading-none tabular-nums"
+            aria-label={t("inviteTitle")}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button
+              type="button"
+              className={SETTINGS_BTN_GHOST}
+              onClick={() =>
+                void copyText(
+                  "code",
+                  t("inviteShareCode", { code: invite.code }),
+                )
+              }
+            >
+              {copiedKey === "code" ? t("inviteCopied") : t("inviteCopyCode")}
+            </button>
+            <button
+              type="button"
+              className={SETTINGS_BTN_PRIMARY}
+              onClick={() =>
+                void copyText(
+                  "link",
+                  t("inviteShareLink", { link: invite.inviteLink }),
+                )
+              }
+            >
+              {copiedKey === "link" ? t("inviteCopied") : t("inviteCopyLink")}
+            </button>
+          </div>
         </div>
       ) : null}
-
-      {invites && invites.length === 0 ? (
-        <p className="mt-3 py-4 text-center text-[13px] text-[var(--muted)]">
-          {t("inviteEmpty")}
-        </p>
-      ) : null}
-
-      {invites && invites.length > 0 ? (
-        <ul className="invite-list mt-2 divide-y divide-[var(--aw-hairline,var(--border))]">
-          {invites.map((row) => {
-            const used = row.used;
-            return (
-              <li
-                key={row.code}
-                className={`flex items-center gap-2.5 py-2 ${
-                  used ? "opacity-50" : ""
-                }`}
-              >
-                <code
-                  className={`min-w-0 shrink font-mono text-[14px] font-medium tracking-[-0.02em] ${
-                    used
-                      ? "text-[var(--muted)] line-through"
-                      : "text-[var(--foreground)]"
-                  }`}
-                  title={row.code}
-                >
-                  {row.code}
-                </code>
-                <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                  {used ? (
-                    <span className="text-[13px] text-[var(--muted)]">
-                      {t("inviteUsed")}
-                    </span>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="qt-btn qt-btn-ghost invite-action-btn"
-                        onClick={() =>
-                          void copyText(
-                            `${row.code}-code`,
-                            shareCodeText(row.code),
-                          )
-                        }
-                      >
-                        {copiedKey === `${row.code}-code`
-                          ? t("inviteCopied")
-                          : t("inviteCopyCode")}
-                      </button>
-                      <button
-                        type="button"
-                        className="qt-btn qt-btn-primary invite-action-btn"
-                        onClick={() =>
-                          void copyText(
-                            `${row.code}-link`,
-                            shareLinkText(linkFor(row)),
-                          )
-                        }
-                      >
-                        {copiedKey === `${row.code}-link`
-                          ? t("inviteCopied")
-                          : t("inviteCopyLink")}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-    </section>
+    </SettingsSection>
   );
 }

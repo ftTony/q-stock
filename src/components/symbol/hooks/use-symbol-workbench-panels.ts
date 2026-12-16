@@ -52,6 +52,12 @@ export function useSymbolWorkbenchPanels({
   const tradeDockView = useSymbolWorkbenchStore(
     (state) => state.tradeDockView,
   );
+  const sideTradeDeskOpen = useSymbolWorkbenchStore(
+    (state) => state.sideTradeDeskOpen,
+  );
+  const setSideTradeDeskOpen = useSymbolWorkbenchStore(
+    (state) => state.setSideTradeDeskOpen,
+  );
   const setAiOpen = useSymbolWorkbenchStore((state) => state.setAiOpen);
   const setSeoOpen = useSymbolWorkbenchStore((state) => state.setSeoOpen);
   const setDock = useSymbolWorkbenchStore((state) => state.setDock);
@@ -158,17 +164,22 @@ export function useSymbolWorkbenchPanels({
     storeOpenPlan(isDesktop, (open) => setRailOpen(open));
   }, [isDesktop, setRailOpen, storeOpenPlan]);
 
+  const layoutMode = useSymbolWorkbenchStore((state) => state.layoutMode);
+
   const openTrade = useCallback(() => {
     storeOpenTrade();
-  }, [storeOpenTrade]);
+    if (layoutMode === "side") setRailOpen(true);
+  }, [storeOpenTrade, layoutMode, setRailOpen]);
 
   const openOrderTicket = useCallback(() => {
     storeOpenOrderTicket();
-  }, [storeOpenOrderTicket]);
+    if (layoutMode === "side") setRailOpen(true);
+  }, [storeOpenOrderTicket, layoutMode, setRailOpen]);
 
   const openTradeDesk = useCallback(() => {
     storeOpenTradeDesk();
-  }, [storeOpenTradeDesk]);
+    if (layoutMode === "side") setRailOpen(true);
+  }, [storeOpenTradeDesk, layoutMode, setRailOpen]);
 
   const openReview = useCallback(
     (orderId?: string | null) => {
@@ -200,10 +211,12 @@ export function useSymbolWorkbenchPanels({
     () =>
       aiOpen
         ? "ai"
-        : dock === "trade" && tradeDockView === "ticket"
-          ? null
-          : dock,
-    [aiOpen, dock, tradeDockView],
+        : sideTradeDeskOpen
+          ? "trade"
+          : dock === "trade"
+            ? null
+            : dock,
+    [aiOpen, sideTradeDeskOpen, dock],
   );
 
   return {
@@ -224,6 +237,8 @@ export function useSymbolWorkbenchPanels({
     mobilePlanOpen,
     setMobilePlanOpen,
     mobilePlanReady,
+    sideTradeDeskOpen,
+    setSideTradeDeskOpen,
     sideIcon,
     openPlan,
     openTrade,

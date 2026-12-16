@@ -71,19 +71,32 @@ describe("symbol workbench store", () => {
     store.setAiOpen(true);
     store.setSeoOpen(true);
 
+    // Side: desk+ticket strip only — no overlay drawer.
     useSymbolWorkbenchStore.getState().openTrade();
     expect(useSymbolWorkbenchStore.getState()).toMatchObject({
-      dock: "trade",
-      tradeDockView: "ticket",
+      layoutMode: "side",
+      sideTradeDeskOpen: true,
+      dock: null,
       aiOpen: false,
       seoOpen: false,
       mobilePlanOpen: false,
     });
 
+    useSymbolWorkbenchStore.getState().setLayoutMode("stack");
+    useSymbolWorkbenchStore.getState().openTrade();
+    expect(useSymbolWorkbenchStore.getState()).toMatchObject({
+      layoutMode: "stack",
+      stackTab: "trade",
+      sideTradeDeskOpen: false,
+      dock: "trade",
+      tradeDockView: "ticket",
+    });
+
     useSymbolWorkbenchStore.getState().openTradeDesk();
     expect(useSymbolWorkbenchStore.getState()).toMatchObject({
-      dock: "trade",
-      tradeDockView: "desk",
+      layoutMode: "stack",
+      stackTab: "trade",
+      dock: null,
       aiOpen: false,
       seoOpen: false,
       mobilePlanOpen: false,
@@ -141,13 +154,18 @@ describe("symbol workbench store", () => {
     expect(useSymbolWorkbenchStore.getState().aiOpen).toBe(true);
     expect(useSymbolWorkbenchStore.getState().dock).toBeNull();
 
-    useSymbolWorkbenchStore.getState().onSideSelect("trade");
+    useSymbolWorkbenchStore.getState().setLayoutMode("side");
+    useSymbolWorkbenchStore.getState().openTrade();
     expect(useSymbolWorkbenchStore.getState()).toMatchObject({
       aiOpen: false,
-      dock: "trade",
-      tradeDockView: "desk",
+      layoutMode: "side",
+      sideTradeDeskOpen: true,
+      dock: null,
       tab: "chart",
     });
+
+    useSymbolWorkbenchStore.getState().setSideTradeDeskOpen(false);
+    expect(useSymbolWorkbenchStore.getState().sideTradeDeskOpen).toBe(false);
   });
 
   test("AI overlay changes open one mutually exclusive surface", () => {

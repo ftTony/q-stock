@@ -18,6 +18,7 @@ export type DrawingIconId =
   | "fibGroup"
   | "brushGroup"
   | "annotateGroup"
+  | "measureGroup"
   | "text"
   | "priceTag";
 
@@ -32,7 +33,8 @@ export type DrawingStripGroupId =
   | "trend"
   | "fib"
   | "brush"
-  | "annotate";
+  | "annotate"
+  | "measure";
 
 export type DrawingStripGroup = {
   id: DrawingStripGroupId;
@@ -116,6 +118,12 @@ export const ANNOTATE_TOOLS: readonly DrawingCatalogTool[] = [
   live("tradeLog", "drawTradeLog", "tradeLog"),
 ];
 
+/** Measure: date+price range box + anchored VWAP. */
+export const MEASURE_TOOLS: readonly DrawingCatalogTool[] = [
+  live("datePriceRange", "drawDatePriceRange", "datePriceRange"),
+  live("anchoredVwap", "drawAnchoredVwap", "anchoredVwap"),
+];
+
 /** Strip groups (excludes pointer / clear). */
 export const DRAWING_STRIP_GROUPS: readonly DrawingStripGroup[] = [
   {
@@ -141,6 +149,12 @@ export const DRAWING_STRIP_GROUPS: readonly DrawingStripGroup[] = [
     labelKey: "drawAnnotateGroup",
     icon: "annotateGroup",
     tools: ANNOTATE_TOOLS,
+  },
+  {
+    id: "measure",
+    labelKey: "drawMeasureGroup",
+    icon: "measureGroup",
+    tools: MEASURE_TOOLS,
   },
 ];
 

@@ -11,6 +11,7 @@ import { MarketVendorPrefs } from "@/components/settings/market-vendor-prefs";
 import { AiCredentialsForm } from "@/components/settings/ai-credentials-form";
 import { BillingPanel } from "@/components/settings/billing-panel";
 import { InvitePanel } from "@/components/settings/invite-panel";
+import { McpTokensPanel } from "@/components/settings/mcp-tokens-panel";
 import { PaperRiskSettingsForm } from "@/components/settings/paper-risk-settings-form";
 import { TradePasswordSettingsForm } from "@/components/settings/trade-password-settings-form";
 import { SettingsAboutPanel } from "@/components/settings/settings-about-panel";
@@ -143,7 +144,7 @@ export function SettingsPanel({
     return (
       <div className="settings-ui space-y-0">
         <SettingsAccountNameForm />
-        <section className="space-y-2.5 border-t border-[var(--aw-hairline,var(--border))] pb-5 pt-5">
+        <section className="space-y-3 border-t border-[var(--aw-hairline,var(--border))] py-5">
           <h2 className="text-[15px] font-semibold tracking-[-0.2px]">
             {t("freemiumTitle")}
           </h2>
@@ -176,6 +177,7 @@ export function SettingsPanel({
         </section>
         <BillingPanel />
         <InvitePanel />
+        <McpTokensPanel />
         <AiCredentialsForm />
       </div>
     );

@@ -1,11 +1,11 @@
-"""Invite code helpers (mint + register URL)."""
+"""Invite code helpers (mint + register URL) — multi-use personal code."""
 
 from __future__ import annotations
 
 import secrets
 from urllib.parse import quote
 
-from sqlalchemy import func, select
+from sqlalchemy import asc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ids import new_id
@@ -13,7 +13,9 @@ from app.core.settings import get_settings
 from app.models.user import InviteCode
 from app.services.locale import from_db_locale
 
-INITIAL_INVITE_COUNT = 3
+# One personal multi-use invite code per user (not a stack of 3).
+INITIAL_INVITE_COUNT = 1
+AI_USAGE_INVITE_BONUS = 5
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
 
 
@@ -60,6 +62,31 @@ async def ensure_user_invite_codes(db: AsyncSession, user_id: str) -> None:
     for _ in range(INITIAL_INVITE_COUNT):
         await _create_unique_invite_code(db, user_id)
     await db.commit()
+
+
+async def get_primary_invite_code(db: AsyncSession, user_id: str) -> InviteCode | None:
+    """Prefer oldest code as the stable shareable identity."""
+    res = await db.execute(
+        select(InviteCode)
+        .where(InviteCode.ownerId == user_id)
+        .order_by(asc(InviteCode.createdAt))
+        .limit(1)
+    )
+    return res.scalar_one_or_none()
+
+
+async def grant_invite_ai_bonus(
+    db: AsyncSession, owner_id: str, bonus: int = AI_USAGE_INVITE_BONUS
+) -> None:
+    """Grant inviter +N lifetime AI uses after a successful invite redeem."""
+    if bonus < 1:
+        return
+    from app.models.user import User
+
+    owner = await db.get(User, owner_id)
+    if not owner:
+        return
+    owner.aiUsageLimit = int(owner.aiUsageLimit or 5) + bonus
 
 
 def invite_locale_label(db_locale: str | None) -> str:
