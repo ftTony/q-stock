@@ -272,30 +272,32 @@ export function ChartIndicatorLibraryPanel({
               {t("indicatorLibraryTitle")}
             </h2>
           </div>
-          <div className="relative min-w-0 px-3">
-            <svg
-              className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              ref={searchRef}
-              type="text"
-              enterKeyHint="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("indicatorLibrarySearchPlaceholder")}
-              aria-label={t("indicatorLibrarySearch")}
-              className="qt-input h-8 w-full max-w-md rounded-none py-0 pl-8 pr-2.5 text-[12px] leading-none"
-            />
+          <div className="min-w-0 px-3">
+            <div className="relative w-full max-w-md">
+              <svg
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                ref={searchRef}
+                type="text"
+                enterKeyHint="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("indicatorLibrarySearchPlaceholder")}
+                aria-label={t("indicatorLibrarySearch")}
+                className="qt-input h-8 w-full rounded-none py-0 !pl-9 pr-2.5 text-[12px] leading-none"
+              />
+            </div>
           </div>
           <div className="flex items-center justify-end pr-2.5">
             <button

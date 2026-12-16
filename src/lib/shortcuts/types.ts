@@ -20,6 +20,7 @@ export type ShortcutActionId =
   | "tabStack8"
   | "tabStack9"
   | "toggleStackBottom"
+  | "toggleScriptEditor"
   | "toggleLayoutMode"
   | "recentPrev"
   | "recentNext"

@@ -23,8 +23,23 @@ import { notifyUserIndicatorsChanged } from "@/components/charts/indicators/char
 import { ChartCustomIndicatorApiManual } from "@/components/charts/indicators/chart-custom-indicator-api-manual";
 import { ChartCustomIndicatorEditorConsole } from "@/components/charts/indicators/chart-custom-indicator-editor-console";
 import { ChartCustomIndicatorEditorMoreMenu } from "@/components/charts/indicators/chart-custom-indicator-editor-more-menu";
+import { ChartCustomIndicatorScriptSwitcher } from "@/components/charts/indicators/chart-custom-indicator-script-switcher";
 import { useCustomIndicatorDockResize } from "@/components/charts/indicators/use-custom-indicator-dock-resize";
+import { InlineLoading } from "@/components/ui/panel-skeleton";
 import { useCustomIndicatorEditorStore } from "@/stores/custom-indicator-editor-store";
+
+function ChartCustomIndicatorCodeEditorLoading() {
+  const t = useTranslations("common");
+  return (
+    <div
+      className="flex min-h-[8rem] flex-1 items-center justify-center"
+      role="status"
+      aria-busy="true"
+    >
+      <InlineLoading label={t("loading")} />
+    </div>
+  );
+}
 
 const ChartCustomIndicatorCodeEditor = dynamic(
   () =>
@@ -33,11 +48,7 @@ const ChartCustomIndicatorCodeEditor = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex min-h-[8rem] flex-1 items-center justify-center text-[12px] text-[var(--muted)]">
-        …
-      </div>
-    ),
+    loading: () => <ChartCustomIndicatorCodeEditorLoading />,
   },
 );
 
@@ -255,6 +266,19 @@ export function ChartCustomIndicatorEditorDock({
     closeEditor();
   }
 
+  function flushPersist() {
+    if (!draft || !scriptId || !persistTimer.current) return;
+    clearTimeout(persistTimer.current);
+    persistTimer.current = null;
+    persistDraft(draft);
+  }
+
+  function onSwitchScript(nextId: string) {
+    if (!nextId || nextId === scriptId) return;
+    flushPersist();
+    openEditor({ scriptId: nextId });
+  }
+
   if (!isPane && (!open || !scriptId || !draft)) return null;
 
   if (isPane && (!scriptId || !draft)) {
@@ -318,15 +342,24 @@ export function ChartCustomIndicatorEditorDock({
         />
       ) : null}
       <div className="flex h-9 shrink-0 items-center gap-1 border-b border-[var(--aw-hairline,var(--border))] px-2">
-        <div className="flex min-w-0 items-baseline gap-1.5 px-1">
+        <div className="flex min-w-0 items-center gap-1 px-1">
           <span className="shrink-0 text-[12px] font-medium text-[var(--foreground)]">
             {t.has("indicatorCustomEditorTitle")
               ? t("indicatorCustomEditorTitle")
               : t("indicatorCustomTitle")}
           </span>
-          <span className="min-w-0 truncate text-[11px] text-[var(--muted)]">
-            {draft.shortLabel || draft.name}
-          </span>
+          {scriptId ? (
+            <ChartCustomIndicatorScriptSwitcher
+              scriptId={scriptId}
+              label={draft.name || draft.shortLabel}
+              switchLabel={
+                t.has("indicatorCustomSwitchScript")
+                  ? t("indicatorCustomSwitchScript")
+                  : t("indicatorCustomTitle")
+              }
+              onSelect={onSwitchScript}
+            />
+          ) : null}
         </div>
         <div className="min-w-0 flex-1" aria-hidden />
         <button

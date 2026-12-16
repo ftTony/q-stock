@@ -133,70 +133,89 @@ export function ChartIndicatorLibraryCustomPane({
           </button>
         </div>
       ) : (
-        <ul
-          className="min-h-0 flex-1 overflow-y-auto qt-scroll"
-          role="listbox"
-          aria-label={t("indicatorCustomTitle")}
-        >
-          {items.map((row) => {
-            const fid = userIndicatorFlagId(row.id);
-            const onChart = flagOn(flags, fid);
-            return (
-              <li
-                key={row.id}
-                role="option"
-                aria-selected={false}
-                className="group flex h-9 items-center gap-0.5 border-b border-transparent hover:bg-[var(--surface-2)]"
-              >
-                <button
-                  type="button"
-                  onClick={() => openDock(row.id)}
-                  className="flex min-w-0 flex-1 items-center gap-2 px-3 text-left text-[12px] text-[var(--foreground)]"
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div
+            className="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--aw-hairline,var(--border))] px-3 text-[11px] text-[var(--muted)]"
+            aria-hidden
+          >
+            <span className="min-w-0 flex-1 truncate">
+              {t("indicatorCustomName")}
+            </span>
+            <span className="w-14 shrink-0 truncate">
+              {t("indicatorCustomShort")}
+            </span>
+            {/* Match open-editor + delete hit areas so columns line up */}
+            <span className="w-[7.25rem] shrink-0" />
+          </div>
+          <ul
+            className="min-h-0 flex-1 overflow-y-auto qt-scroll"
+            role="listbox"
+            aria-label={t("indicatorCustomTitle")}
+          >
+            {items.map((row) => {
+              const fid = userIndicatorFlagId(row.id);
+              const onChart = flagOn(flags, fid);
+              return (
+                <li
+                  key={row.id}
+                  role="option"
+                  aria-selected={false}
+                  className="group flex h-9 items-center gap-2 border-b border-transparent hover:bg-[var(--surface-2)]"
                 >
-                  <span className="w-10 shrink-0 truncate font-medium tabular-nums">
-                    {row.shortLabel}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[var(--muted)]">
-                    {row.name}
-                  </span>
-                  {onChart ? (
-                    <span className="shrink-0 text-[10px] text-[var(--brand-text)]">
-                      {t("indicatorLibraryOn")}
+                  <button
+                    type="button"
+                    onClick={() => openDock(row.id)}
+                    aria-label={`${row.name} · ${t("indicatorCustomShort")} ${row.shortLabel}`}
+                    className="flex min-w-0 flex-1 items-center gap-2 px-3 text-left text-[12px] text-[var(--foreground)]"
+                  >
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {row.name}
                     </span>
-                  ) : (
                     <span
-                      className="shrink-0 text-[10px] text-[var(--muted)] opacity-0 group-hover:opacity-70"
+                      className="w-14 shrink-0 truncate border border-[var(--aw-hairline,var(--border))] px-1 py-0.5 text-center text-[11px] font-medium tabular-nums tracking-wide text-[var(--muted)]"
+                      title={t("indicatorCustomShort")}
+                    >
+                      {row.shortLabel}
+                    </span>
+                    {onChart ? (
+                      <span className="w-[5.25rem] shrink-0 text-right text-[12px] text-[var(--brand-text)]">
+                        {t("indicatorLibraryOn")}
+                      </span>
+                    ) : (
+                      <span
+                        className="w-[5.25rem] shrink-0 text-right text-[12px] text-[var(--muted)] opacity-0 group-hover:opacity-80"
+                        aria-hidden
+                      >
+                        {t("indicatorCustomOpenEditor")}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void onDeleteRow(row.id);
+                    }}
+                    className="mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center text-[var(--muted)] opacity-0 hover:bg-[var(--panel)] hover:text-[var(--danger)] group-hover:opacity-100"
+                    aria-label={t("indicatorCustomDelete")}
+                    title={t("indicatorCustomDelete")}
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
                       aria-hidden
                     >
-                      {t("indicatorCustomOpenEditor")}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void onDeleteRow(row.id);
-                  }}
-                  className="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--muted)] opacity-0 hover:bg-[var(--panel)] hover:text-[var(--danger)] group-hover:opacity-100"
-                  aria-label={t("indicatorCustomDelete")}
-                  title={t("indicatorCustomDelete")}
-                >
-                  <svg
-                    className="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden
-                  >
-                    <path d="M4 7h16M9 7V5h6v2M8 7l1 12h6l1-12" />
-                  </svg>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                      <path d="M4 7h16M9 7V5h6v2M8 7l1 12h6l1-12" />
+                    </svg>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

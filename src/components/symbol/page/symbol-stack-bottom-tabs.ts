@@ -57,7 +57,8 @@ export function stackBottomTabsForAsset(
           (isIndex && x.id === "constituents") ||
           (!isIndex && x.id === "trade") ||
           x.id === "ai" ||
-          x.id === "comments",
+          x.id === "comments" ||
+          x.id === "script",
       ),
     );
   }

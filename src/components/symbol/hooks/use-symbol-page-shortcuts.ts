@@ -9,13 +9,19 @@ import {
 } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import { readChartUiSettings } from "@/components/charts/candle-chart-settings";
-
+import { prefetchCustomIndicatorEditorDock } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import {
+  createLocalUserChartIndicator,
+  listUserChartIndicators,
+  schedulePushDirtyUserChartIndicators,
+} from "@/components/charts/indicators/chart-user-indicator-store";
+import { notifyUserIndicatorsChanged } from "@/components/charts/indicators/chart-user-indicator-register";
 import { stackBottomTabsForAsset } from "@/components/symbol/page/symbol-stack-bottom-tabs";
-
 import {
   adjacentRecentSymbol,
   listRecentSymbols,
 } from "@/lib/symbol/recent-symbols";
+import { useCustomIndicatorEditorStore } from "@/stores/custom-indicator-editor-store";
 import type { AssetType, CandleResolution } from "@/lib/types";
 import type { StackBottomTab } from "@/components/symbol/page/symbol-stack-bottom-tabs";
 import type { SymbolTab } from "@/components/symbol/tabs/symbol-tabs-types";
@@ -125,6 +131,28 @@ export function useSymbolPageShortcuts(args: Args) {
       : undefined,
     toggleStackBottom: isStack
       ? () => emitSymbolShortcut("toggleStackBottom")
+      : undefined,
+    toggleScriptEditor: isDesktop
+      ? () => {
+          const editor = useCustomIndicatorEditorStore.getState();
+          if (editor.open) {
+            editor.closeEditor();
+            return;
+          }
+          void prefetchCustomIndicatorEditorDock();
+          let id = listUserChartIndicators()[0]?.id;
+          if (!id) {
+            try {
+              id = createLocalUserChartIndicator().id;
+              schedulePushDirtyUserChartIndicators();
+              notifyUserIndicatorsChanged();
+            } catch {
+              return;
+            }
+          }
+          editor.openEditor({ scriptId: id });
+          if (isStack) setStackTab("script");
+        }
       : undefined,
     toggleLayoutMode: isDesktop
       ? () => setLayoutMode(isStack ? "side" : "stack")

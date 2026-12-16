@@ -27,6 +27,11 @@ export const SHORTCUT_ACTIONS: ShortcutActionMeta[] = [
   { id: "tabStack9", group: "nav", labelKey: "actionTabStack9" },
   { id: "toggleStackBottom", group: "nav", labelKey: "actionToggleStackBottom" },
   {
+    id: "toggleScriptEditor",
+    group: "nav",
+    labelKey: "actionToggleScriptEditor",
+  },
+  {
     id: "toggleLayoutMode",
     group: "nav",
     labelKey: "actionToggleLayoutMode",
@@ -73,6 +78,8 @@ export const DEFAULT_SHORTCUT_KEYMAP: ShortcutKeymap = {
   tabStack8: "shift+8",
   tabStack9: "shift+9",
   toggleStackBottom: "shift+b",
+  /** Open/close custom indicator script panel (side strip or stack「脚本」). */
+  toggleScriptEditor: "shift+e",
   /** Toggle side ↔ stack workbench chrome. */
   toggleLayoutMode: "shift+l",
   /** Cycle recent symbol tabs (desktop strip). */

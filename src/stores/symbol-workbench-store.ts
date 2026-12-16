@@ -399,6 +399,8 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   openTrade: () => {
     const state = get();
     const stack = state.layoutMode === "stack";
+    // Side trade strip and script strip share the chart-bottom slot — one at a time.
+    if (!stack) useCustomIndicatorEditorStore.getState().closeEditor();
     if (stack) {
       set({
         stackTab: "trade",
@@ -443,6 +445,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   openTradeDesk: () => {
     const state = get();
     const stack = state.layoutMode === "stack";
+    if (!stack) useCustomIndicatorEditorStore.getState().closeEditor();
     set({
       ...(stack
         ? { stackTab: "trade" as const, sideTradeDeskOpen: false }

@@ -37,6 +37,8 @@ export type SymbolShortcutHandlers = {
   setStackBottomTabAt?: (index: number) => boolean | void;
   /** Stack layout: toggle bottom panel collapsed. */
   toggleStackBottom?: () => void;
+  /** Open/close custom indicator script editor (side strip or stack tab). */
+  toggleScriptEditor?: () => void;
   /** Desktop: toggle side ↔ stack layout. */
   toggleLayoutMode?: () => void;
   /** Desktop: previous / next recent symbol tab. Return false when unavailable. */
@@ -132,6 +134,9 @@ function dispatch(
     case "toggleStackBottom":
       h.toggleStackBottom?.();
       return Boolean(h.toggleStackBottom);
+    case "toggleScriptEditor":
+      h.toggleScriptEditor?.();
+      return Boolean(h.toggleScriptEditor);
     case "toggleLayoutMode":
       h.toggleLayoutMode?.();
       return Boolean(h.toggleLayoutMode);
