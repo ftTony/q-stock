@@ -8,18 +8,28 @@ import type { LiveDrawingToolId } from "@/components/charts/drawing/chart-drawin
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- chart lib
 type RegisterOverlay = (template: any) => unknown;
 
-const SHAPE_TOOLS = new Set<string>([
-  "rect",
-  "arrow",
+/** Custom overlays registered by ensureShapeOverlays (not KC built-in brush). */
+const SHAPE_PACK_TOOLS = new Set<string>([
   "highlighter",
+  "arrowMarker",
+  "arrow",
   "arrowUp",
   "arrowDown",
+  "rect",
+  "rotatedRect",
+  "path",
+  "circle",
   "ellipse",
   "triangle",
   "polyline",
+  "arc",
+  "curve",
+  "doubleCurve",
 ]);
 
-const FIB_CUSTOM_TOOLS = new Set<string>([
+/** Retracement replaces stock KC template; others are custom-only. */
+const FIB_TOOLS = new Set<string>([
+  "fibonacciLine",
   "fibExtension",
   "fibFan",
   "fibTimezone",
@@ -36,23 +46,29 @@ const ANNOTATE_CUSTOM_TOOLS = new Set<string>([
 const MEASURE_CUSTOM_TOOLS = new Set<string>([
   "datePriceRange",
   "anchoredVwap",
+  "measureRuler",
 ]);
 
-/** Register custom overlays required by `tool` (no-op for built-in KC tools). */
+const POSITION_CUSTOM_TOOLS = new Set<string>([
+  "longPosition",
+  "shortPosition",
+]);
+
+/** Register custom / replaced overlays required by `tool`. */
 export async function ensureOverlaysForDrawingTool(
   tool: LiveDrawingToolId,
   registerOverlay: RegisterOverlay,
 ): Promise<void> {
   const jobs: Promise<void>[] = [];
 
-  if (SHAPE_TOOLS.has(tool)) {
+  if (SHAPE_PACK_TOOLS.has(tool)) {
     jobs.push(
       import("@/components/charts/drawing/chart-shape-overlays").then((m) => {
         m.ensureShapeOverlays(registerOverlay);
       }),
     );
   }
-  if (FIB_CUSTOM_TOOLS.has(tool)) {
+  if (FIB_TOOLS.has(tool)) {
     jobs.push(
       import("@/components/charts/drawing/chart-fib-overlays").then((m) => {
         m.ensureFibOverlays(registerOverlay);
@@ -70,6 +86,13 @@ export async function ensureOverlaysForDrawingTool(
     jobs.push(
       import("@/components/charts/drawing/chart-measure-overlays").then((m) => {
         m.ensureMeasureOverlays(registerOverlay);
+      }),
+    );
+  }
+  if (POSITION_CUSTOM_TOOLS.has(tool)) {
+    jobs.push(
+      import("@/components/charts/drawing/chart-position-overlays").then((m) => {
+        m.ensurePositionOverlays(registerOverlay);
       }),
     );
   }

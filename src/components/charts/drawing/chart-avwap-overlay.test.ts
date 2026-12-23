@@ -62,11 +62,11 @@ describe("buildAnchoredVwapFigures", () => {
 });
 
 describe("ensureAvwapOverlay", () => {
-  it("registers once", () => {
+  it("re-registers so figure fixes apply", () => {
     const registerOverlay = vi.fn();
     ensureAvwapOverlay(registerOverlay);
     ensureAvwapOverlay(registerOverlay);
-    expect(registerOverlay).toHaveBeenCalledTimes(1);
+    expect(registerOverlay).toHaveBeenCalledTimes(2);
     expect(registerOverlay.mock.calls[0]![0].name).toBe("anchoredVwap");
   });
 });

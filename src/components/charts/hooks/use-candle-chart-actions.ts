@@ -92,7 +92,19 @@ export function useCandleChartActions(opts: Opts) {
   const startDrawing = useCallback(
     (tool: DrawingTool) => {
       setDrawingTool(tool);
-      if (tool === "none" || !isLiveDrawingTool(tool)) return;
+      if (tool === "none" || !isLiveDrawingTool(tool)) {
+        // Pointer / pan: drop progress + unstick MAX zLevels so older drawings hit.
+        const chart = chartRef.current;
+        if (chart) {
+          void import("@/components/charts/drawing/chart-user-drawing").then(
+            ({ normalizeUserDrawings }) => {
+              if (chartRef.current !== chart) return;
+              normalizeUserDrawings(chart as never);
+            },
+          );
+        }
+        return;
+      }
       const KC = kcRef.current;
       const run = () => startUserDrawing(tool);
       if (!KC) {

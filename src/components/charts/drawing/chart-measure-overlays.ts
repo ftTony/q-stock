@@ -1,10 +1,20 @@
 /**
- * Date+price range measure overlay (两点框 + Δ价 / Δ% / 跨度).
+ * Date+price range + TradingView-style measure ruler overlays.
  */
 
 import { ensureAvwapOverlay } from "@/components/charts/drawing/chart-avwap-overlay";
 import { contrastInk } from "@/components/charts/drawing/chart-annotate-overlay-style";
-import { buildRectFigures, type Coord } from "@/components/charts/drawing/chart-shape-overlays";
+import {
+  computeInclusiveBarCount,
+  formatCompactVolume,
+  sumVolumeInRange,
+  type MeasureCandle,
+} from "@/components/charts/drawing/chart-measure-math";
+import { appendBoxHitPads } from "@/components/charts/drawing/chart-drawing-hit-targets";
+import {
+  buildRectFigures,
+  type Coord,
+} from "@/components/charts/drawing/chart-shape-overlays";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- chart lib template variance
 type RegisterOverlay = (template: any) => unknown;
@@ -19,6 +29,19 @@ export type MeasureLabel = {
   priceDelta: number;
   pct: number;
   spanDays: number;
+  barCount: number | null;
+};
+
+export type MeasureRulerLabel = MeasureLabel & {
+  lines: string[];
+  volumeSum: number | null;
+};
+
+type FigureItem = {
+  type: string;
+  attrs: unknown;
+  styles?: Record<string, unknown>;
+  ignoreEvent?: boolean;
 };
 
 function readUpDown(): { up: string; down: string } {
@@ -32,10 +55,15 @@ function readUpDown(): { up: string; down: string } {
   };
 }
 
-/** High-contrast pill: theme up/down as fill, ink that reads on it. */
-export function measureLabelTextStyles(up: boolean) {
-  const colors = readUpDown();
-  const backgroundColor = up ? colors.up : colors.down;
+function hexToRgba(hex: string, alpha: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return `rgba(41,98,255,${alpha})`;
+  const n = parseInt(m[1]!, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+/** High-contrast pill from an explicit background color. */
+export function measureLabelTextStylesFor(backgroundColor: string) {
   return {
     color: contrastInk(backgroundColor),
     size: 12,
@@ -50,12 +78,38 @@ export function measureLabelTextStyles(up: boolean) {
   };
 }
 
-/** Pure label math for the measure box. */
+/** High-contrast pill: theme up/down as fill, ink that reads on it. */
+export function measureLabelTextStyles(up: boolean) {
+  const colors = readUpDown();
+  return measureLabelTextStylesFor(up ? colors.up : colors.down);
+}
+
+export type MeasureOverlayStyles = {
+  line?: { color?: string };
+  rect?: { borderColor?: string; color?: string };
+};
+
+/** Style-bar color wins; otherwise theme up/down. */
+export function resolveMeasureTone(
+  up: boolean,
+  styles?: MeasureOverlayStyles | null,
+): string {
+  const custom =
+    (typeof styles?.line?.color === "string" && styles.line.color.trim()) ||
+    (typeof styles?.rect?.borderColor === "string" &&
+      styles.rect.borderColor.trim());
+  if (custom) return custom;
+  const colors = readUpDown();
+  return up ? colors.up : colors.down;
+}
+
+/** Pure label math for the measure box / ruler. */
 export function computeMeasureLabel(
   priceA: number,
   priceB: number,
   timeAMs?: number,
   timeBMs?: number,
+  barCount?: number | null,
 ): MeasureLabel | null {
   if (!Number.isFinite(priceA) || !Number.isFinite(priceB)) return null;
   const priceDelta = priceB - priceA;
@@ -76,12 +130,58 @@ export function computeMeasureLabel(
       Math.round(Math.abs(timeBMs - timeAMs) / 86_400_000),
     );
   }
+  const bars =
+    typeof barCount === "number" && Number.isFinite(barCount) && barCount > 0
+      ? Math.floor(barCount)
+      : null;
   const up = priceDelta >= 0;
   const sign = up ? "+" : "";
-  const span =
-    spanDays > 0 ? ` · ${spanDays}d` : "";
-  const text = `${sign}${priceDelta.toFixed(2)} (${sign}${pct.toFixed(2)}%)${span}`;
-  return { text, up, priceDelta, pct, spanDays };
+  const span = spanDays > 0 ? ` · ${spanDays}d` : "";
+  const barPart = bars != null ? ` · ${bars}b` : "";
+  const text = `${sign}${priceDelta.toFixed(2)} (${sign}${pct.toFixed(2)}%)${span}${barPart}`;
+  return { text, up, priceDelta, pct, spanDays, barCount: bars };
+}
+
+/**
+ * TradingView-like measure badge:
+ * line1 price / % ; line2 bars, days ; line3 Vol …
+ */
+export function computeMeasureRulerLabel(opts: {
+  priceA: number;
+  priceB: number;
+  timeAMs?: number;
+  timeBMs?: number;
+  barCount?: number | null;
+  volumeSum?: number | null;
+}): MeasureRulerLabel | null {
+  const base = computeMeasureLabel(
+    opts.priceA,
+    opts.priceB,
+    opts.timeAMs,
+    opts.timeBMs,
+    opts.barCount,
+  );
+  if (!base) return null;
+  const sign = base.up ? "+" : "";
+  const line1 = `${sign}${base.priceDelta.toFixed(2)} (${sign}${base.pct.toFixed(2)}%)`;
+  const parts: string[] = [];
+  if (base.barCount != null) parts.push(`${base.barCount} bars`);
+  if (base.spanDays > 0) parts.push(`${base.spanDays}d`);
+  const line2 = parts.join(", ");
+  const vol =
+    typeof opts.volumeSum === "number" &&
+    Number.isFinite(opts.volumeSum) &&
+    opts.volumeSum >= 0
+      ? opts.volumeSum
+      : null;
+  const line3 = vol != null ? `Vol ${formatCompactVolume(vol)}` : "";
+  const lines = [line1, line2, line3].filter((l) => l.length > 0);
+  return {
+    ...base,
+    volumeSum: vol,
+    lines,
+    text: lines.join("\n"),
+  };
 }
 
 /** First-click anchor so the chart reacts before the second corner. */
@@ -101,24 +201,61 @@ function buildMeasureAnchorFigures(coord: Coord) {
   ];
 }
 
+function resolveBarCount(
+  candles: MeasureCandle[] | undefined,
+  a?: MeasurePoint,
+  b?: MeasurePoint,
+): number | null {
+  if (!candles?.length) return null;
+  return computeInclusiveBarCount(candles, a?.timestamp, b?.timestamp);
+}
+
+/** Direction arrow (TV measure): shaft + head along price axis at mid-x. */
+function buildMeasureDirectionArrow(
+  c0: Coord,
+  c1: Coord,
+  color: string,
+): FigureItem[] {
+  const midX = (c0.x + c1.x) / 2;
+  const from = { x: midX, y: c0.y };
+  const to = { x: midX, y: c1.y };
+  const dy = to.y - from.y;
+  if (Math.abs(dy) < 4) return [];
+  const dir = dy > 0 ? 1 : -1;
+  const head = 8;
+  // Keep events enabled so the ruler body is selectable (ignoreEvent blocks onSelected).
+  return [
+    {
+      type: "line",
+      attrs: { coordinates: [from, to] },
+      styles: { color, size: 1.5 },
+    },
+    {
+      type: "polygon",
+      attrs: {
+        coordinates: [
+          to,
+          { x: midX - 5, y: to.y - dir * head },
+          { x: midX + 5, y: to.y - dir * head },
+        ],
+      },
+      styles: { style: "fill", color },
+    },
+  ];
+}
+
 /** Rect + center label figures. */
 export function buildDatePriceRangeFigures(opts: {
   coordinates: Coord[];
   points: MeasurePoint[];
-}): Array<{ type: string; attrs: unknown; styles?: Record<string, unknown>; ignoreEvent?: boolean }> {
-  const { coordinates, points } = opts;
+  candles?: MeasureCandle[];
+}): FigureItem[] {
+  const { coordinates, points, candles } = opts;
   if (coordinates.length < 1) return [];
   if (coordinates.length < 2) {
     return buildMeasureAnchorFigures(coordinates[0]!);
   }
-  const figs = [
-    ...buildRectFigures(coordinates),
-  ] as Array<{
-    type: string;
-    attrs: unknown;
-    styles?: Record<string, unknown>;
-    ignoreEvent?: boolean;
-  }>;
+  const figs = [...buildRectFigures(coordinates)] as FigureItem[];
   const a = points[0];
   const b = points[1];
   const label = computeMeasureLabel(
@@ -126,54 +263,145 @@ export function buildDatePriceRangeFigures(opts: {
     Number(b?.value),
     a?.timestamp,
     b?.timestamp,
+    resolveBarCount(candles, a, b),
   );
-  if (!label) return figs;
-  const c0 = coordinates[0]!;
-  const c1 = coordinates[1]!;
-  const cx = (c0.x + c1.x) / 2;
-  const cy = (c0.y + c1.y) / 2;
-  figs.push({
-    type: "text",
-    ignoreEvent: true,
-    attrs: {
-      x: cx,
-      y: cy,
-      text: label.text,
-      align: "center",
-      baseline: "middle",
-    },
-    styles: measureLabelTextStyles(label.up),
-  });
-  return figs;
+  if (label) {
+    const c0 = coordinates[0]!;
+    const c1 = coordinates[1]!;
+    const cx = (c0.x + c1.x) / 2;
+    const cy = (c0.y + c1.y) / 2;
+    figs.push({
+      type: "text",
+      ignoreEvent: true,
+      attrs: {
+        x: cx,
+        y: cy,
+        text: label.text,
+        align: "center",
+        baseline: "middle",
+      },
+      styles: measureLabelTextStyles(label.up),
+    });
+  }
+  return appendBoxHitPads(figs, coordinates);
 }
 
-function registerOnce(
+/**
+ * TradingView-style measure ruler: tinted box + direction arrow + multiline badge.
+ * Color: style-bar `line.color` when set; else theme up/down.
+ */
+export function buildMeasureRulerFigures(opts: {
+  coordinates: Coord[];
+  points: MeasurePoint[];
+  candles?: MeasureCandle[];
+  styles?: MeasureOverlayStyles | null;
+}): FigureItem[] {
+  const { coordinates, points, candles, styles } = opts;
+  if (coordinates.length < 1) return [];
+  if (coordinates.length < 2) {
+    return buildMeasureAnchorFigures(coordinates[0]!);
+  }
+  const c0 = coordinates[0]!;
+  const c1 = coordinates[1]!;
+  const a = points[0];
+  const b = points[1];
+  const barCount = resolveBarCount(candles, a, b);
+  const volumeSum = candles?.length
+    ? sumVolumeInRange(candles, a?.timestamp, b?.timestamp)
+    : null;
+  const label = computeMeasureRulerLabel({
+    priceA: Number(a?.value),
+    priceB: Number(b?.value),
+    timeAMs: a?.timestamp,
+    timeBMs: b?.timestamp,
+    barCount,
+    volumeSum,
+  });
+  const tone = resolveMeasureTone(label?.up ?? true, styles);
+  const figs: FigureItem[] = [
+    {
+      type: "rect",
+      attrs: {
+        x: Math.min(c0.x, c1.x),
+        y: Math.min(c0.y, c1.y),
+        width: Math.abs(c1.x - c0.x),
+        height: Math.abs(c1.y - c0.y),
+      },
+      styles: {
+        style: "stroke_fill",
+        color: hexToRgba(tone, 0.14),
+        borderColor: tone,
+        borderSize: 1,
+      },
+    },
+    ...buildMeasureDirectionArrow(c0, c1, tone),
+  ];
+  if (label) {
+    // Stack lines — klinecharts text often ignores `\n`.
+    const cx = (c0.x + c1.x) / 2;
+    let y = Math.min(c0.y, c1.y) + 10;
+    const lineH = 16;
+    const pill = { ...measureLabelTextStylesFor(tone), size: 11 };
+    for (const line of label.lines) {
+      figs.push({
+        type: "text",
+        ignoreEvent: true,
+        attrs: {
+          x: cx,
+          y,
+          text: line,
+          align: "center",
+          baseline: "top",
+        },
+        styles: pill,
+      });
+      y += lineH;
+    }
+  }
+  return appendBoxHitPads(figs, coordinates);
+}
+
+/** Always re-register so figure fixes replace the template (KC overwrites by name). */
+function registerReplace(
   name: string,
   registerOverlay: RegisterOverlay,
   template: Record<string, unknown>,
 ) {
-  if (registered.has(name)) return;
   registered.add(name);
   registerOverlay({ name, ...template });
 }
 
-/** Register measure overlays (idempotent). */
+type MeasureFigureCtx = {
+  coordinates: Coord[];
+  overlay: { points: MeasurePoint[]; styles?: MeasureOverlayStyles | null };
+  chart?: { getDataList?: () => MeasureCandle[] };
+};
+
+/** Register measure overlays (always refresh templates so hit-pad fixes apply). */
 export function ensureMeasureOverlays(registerOverlay: RegisterOverlay) {
-  registerOnce("datePriceRange", registerOverlay, {
+  registerReplace("datePriceRange", registerOverlay, {
     needDefaultPointFigure: true,
     needDefaultXAxisFigure: true,
     needDefaultYAxisFigure: true,
     totalStep: 3,
-    createPointFigures: ({
-      coordinates,
-      overlay,
-    }: {
-      coordinates: Coord[];
-      overlay: { points: MeasurePoint[] };
-    }) =>
+    createPointFigures: (ctx: MeasureFigureCtx) =>
       buildDatePriceRangeFigures({
-        coordinates,
-        points: overlay.points ?? [],
+        coordinates: ctx.coordinates,
+        points: ctx.overlay.points ?? [],
+        candles: ctx.chart?.getDataList?.() ?? [],
+      }),
+  });
+  registerReplace("measureRuler", registerOverlay, {
+    needDefaultPointFigure: true,
+    needDefaultXAxisFigure: true,
+    needDefaultYAxisFigure: true,
+    totalStep: 3,
+    createPointFigures: (ctx: MeasureFigureCtx) =>
+      buildMeasureRulerFigures({
+        coordinates: ctx.coordinates,
+        points: ctx.overlay.points ?? [],
+        candles: ctx.chart?.getDataList?.() ?? [],
+        styles: ctx.overlay.styles ?? null,
       }),
   });
   ensureAvwapOverlay(registerOverlay);

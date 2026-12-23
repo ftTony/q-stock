@@ -342,6 +342,9 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
         getActiveTool: () => drawingToolRef.current,
         getDrawingToolsOpen: () => showDrawingToolsRef.current,
         onContinueTool: (tool) => startDrawingRef.current(tool),
+        // Must go through startDrawing("none") so progress overlays are cancelled
+        // — setState alone leaves isOverlayDrawing true and blocks selecting A.
+        onExitDrawing: () => startDrawingRef.current("none"),
       },
     );
 

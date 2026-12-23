@@ -190,15 +190,12 @@ export function buildChartStyles(
     typeof window !== "undefined" &&
     window.matchMedia("(max-width: 767px)").matches;
   // HTML overlays sit above the canvas tooltip — keep rect clear of them.
-  // Left: drawing strip (~44px) + padding. Right: fullscreen btn (~right-12 + 32).
+  // Left: drawing strip (~44px) + padding.
+  // Right: KC already subtracts inside y-axis width when positioning the fixed
+  // rect; keep only a small gutter so the tip sits near the price rail (not
+  // mid-pane). Large offsetRight + inside axis made the gap look huge.
   const tipOffsetLeft = opts?.noDrawingStrip ? (narrow ? 8 : 12) : narrow ? 48 : 52;
-  const tipOffsetRight = opts?.noDrawingStrip
-    ? narrow
-      ? 12
-      : 16
-    : narrow
-      ? 52
-      : 56;
+  const tipOffsetRight = narrow ? 4 : 8;
   const tipOffsetTop = 8;
   // Area tip pulse only while the venue is in regular session (crypto = always).
   const live = Boolean(opts?.liveSession);
@@ -304,7 +301,7 @@ export function buildChartStyles(
           color: tipLabel,
           marginLeft: 0,
           marginTop: 1,
-          marginRight: 20,
+          marginRight: 8,
           marginBottom: 1,
         },
         legend: {

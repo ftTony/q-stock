@@ -183,11 +183,20 @@ export function DrawingToolIcon({
           <path d="M14 7l3 3" />
         </Svg>
       );
+    case "arrowGroup":
     case "arrow":
       return (
         <Svg className={className}>
           <path d="M6 18 18 6" />
           <path d="M10 6h8v8" />
+        </Svg>
+      );
+    case "arrowMarker":
+      return (
+        <Svg className={className}>
+          <path d="M5 17 15 7" />
+          <path d="M9 7h6v6" />
+          <path d="M5 17l3-1 1 3z" fill="currentColor" stroke="none" />
         </Svg>
       );
     case "arrowUp":
@@ -204,10 +213,31 @@ export function DrawingToolIcon({
           <path d="M7 14l5 5 5-5" />
         </Svg>
       );
+    case "shapeGroup":
     case "rect":
       return (
         <Svg className={className}>
           <rect x="5" y="6" width="14" height="12" />
+        </Svg>
+      );
+    case "rotatedRect":
+      return (
+        <Svg className={className}>
+          <path d="M7 16 14 5l5 3-7 11z" />
+        </Svg>
+      );
+    case "path":
+      return (
+        <Svg className={className}>
+          <path d="M4 16 9 10l4 4 6-8" />
+          <path d="M16 6h4v4" />
+        </Svg>
+      );
+    case "circle":
+      return (
+        <Svg className={className}>
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
         </Svg>
       );
     case "ellipse":
@@ -226,6 +256,26 @@ export function DrawingToolIcon({
       return (
         <Svg className={className}>
           <path d="M4 16 8 8l4 6 4-8 4 6" />
+        </Svg>
+      );
+    case "arc":
+      return (
+        <Svg className={className}>
+          <path d="M5 17a9 9 0 0 1 14-1" />
+          <circle cx="5" cy="17" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="19" cy="16" r="1.2" fill="currentColor" stroke="none" />
+        </Svg>
+      );
+    case "curve":
+      return (
+        <Svg className={className}>
+          <path d="M4 16c4-10 8 2 16-8" />
+        </Svg>
+      );
+    case "doubleCurve":
+      return (
+        <Svg className={className}>
+          <path d="M4 14c3-8 5 6 8 0s5 6 8-2" />
         </Svg>
       );
     case "simpleAnnotation":
@@ -280,6 +330,31 @@ export function DrawingToolIcon({
           <rect x="5" y="7" width="14" height="10" />
           <path d="M5 12h14" />
           <path d="M12 7v10" />
+        </Svg>
+      );
+    case "measureRuler":
+      return (
+        <Svg className={className}>
+          <path d="M5 19 19 5" />
+          <path d="M7 17h3M10 14h3M13 11h3" />
+        </Svg>
+      );
+    case "longPosition":
+      return (
+        <Svg className={className}>
+          <path d="M5 16h14" />
+          <path d="M5 10h14" />
+          <path d="M5 6h14" />
+          <path d="M8 16v-6M16 10V6" />
+        </Svg>
+      );
+    case "shortPosition":
+      return (
+        <Svg className={className}>
+          <path d="M5 8h14" />
+          <path d="M5 14h14" />
+          <path d="M5 18h14" />
+          <path d="M8 8v6M16 14v4" />
         </Svg>
       );
     case "anchoredVwap":

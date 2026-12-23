@@ -5,9 +5,11 @@
 import { USER_DRAWINGS_GROUP } from "@/components/charts/candle-chart-trade-markers";
 import type { LiveDrawingToolId } from "@/components/charts/drawing/chart-drawing-live";
 import {
+  cancelInProgressUserDrawings,
+  normalizeUserDrawingHitState,
   overlayMagnetFields,
-  shouldContinueAfterDrawEnd,
 } from "@/components/charts/drawing/chart-drawing-interaction";
+import { wrapCreatePointFiguresWithHitPads } from "@/components/charts/drawing/chart-drawing-hit-targets";
 import {
   ANNOTATE_PALETTE,
   type AnnotateFillKind,
@@ -70,8 +72,64 @@ export type AnnotationEditSession = {
 
 export type DrawingChromeHandlers = {
   onSelect: (sel: DrawingSelection | null) => void;
+  /**
+   * KC onDeselected — only clear chrome when this id is still selected.
+   * Avoids nulling React selection when onSelected is skipped (ignoreEvent figure).
+   */
+  onDeselectOverlay: (id: string) => void;
   onAnnotateEdit: (edit: AnnotationEditSession) => void;
 };
+
+type HitFigureCtx = {
+  coordinates?: Array<{ x?: number; y?: number }>;
+};
+
+type HitFigureFn = (ctx: HitFigureCtx) => unknown;
+
+/** Original createPointFigures before our pad wrap (so we can rebind safely). */
+const hitPadOriginals = new Map<string, HitFigureFn | undefined>();
+
+/**
+ * KC line hit-test is ~2px — without pads, hover never switches to pointer and
+ * earlier drawings feel unselectable. Wrap createPointFigures with fat pads
+ * along the polyline only (never an AABB box that steals hits from older lines).
+ */
+export function ensureEndpointHitTargets(
+  chart: UserDrawingChart,
+  overlayId: string,
+): void {
+  if (!overlayId) return;
+  const existing = chart.getOverlays?.({ id: overlayId })?.[0] as
+    | (OverlayLike & {
+        createPointFigures?: HitFigureFn;
+        styles?: Record<string, unknown> | null;
+      })
+    | undefined;
+  if (!existing) return;
+  if (!hitPadOriginals.has(overlayId)) {
+    hitPadOriginals.set(overlayId, existing.createPointFigures);
+  }
+  const prev = hitPadOriginals.get(overlayId);
+  // Touch styles so KC shouldUpdate().draw is true and figure children rebuild.
+  chart.overrideOverlay({
+    id: overlayId,
+    createPointFigures: wrapCreatePointFiguresWithHitPads(prev, existing),
+    styles: { ...(existing.styles ?? {}) },
+  });
+}
+
+export function forgetEndpointHitTargets(overlayId: string): void {
+  hitPadOriginals.delete(overlayId);
+}
+
+/** Re-apply hit pads to every completed user drawing (pointer / pan mode). */
+export function ensureAllUserDrawingHitTargets(chart: UserDrawingChart): void {
+  const list = chart.getOverlays?.({ groupId: USER_DRAWINGS_GROUP }) ?? [];
+  for (const o of list) {
+    if (!o?.id || o.name === "highlighter") continue;
+    ensureEndpointHitTargets(chart, o.id);
+  }
+}
 
 type PointLike = { timestamp?: number; dataIndex?: number; value?: number };
 
@@ -96,7 +154,11 @@ export type UserDrawingChart = {
     | Array<{ x?: number; y?: number }>
     | null
     | undefined;
-  getOverlays?: (filter?: { id?: string }) => OverlayLike[];
+  getOverlays?: (filter?: {
+    id?: string;
+    groupId?: string;
+    name?: string;
+  }) => OverlayLike[];
 };
 
 /** Midpoint of overlay points in viewport (fixed) coords; falls back to pageXY. */
@@ -192,17 +254,34 @@ export function applyDrawingStyles(
     ...selection,
     ...patch,
   };
+  const existing = chart.getOverlays?.({ id: selection.id })?.[0];
+  const hadLineColor =
+    typeof existing?.styles?.line?.color === "string" &&
+    existing.styles.line.color.length > 0;
+  const styles = buildOverlayStylePatch({
+    color: next.color,
+    size: next.size,
+    textSize: next.textSize,
+    lineStyle: next.lineStyle,
+    fillColor: next.hasFill ? next.fillColor : null,
+    plainText: next.plainText,
+  }) as Record<string, unknown>;
+  // Keep measure ruler on theme up/down until the user explicitly picks a color.
+  if (
+    selection.name === "measureRuler" &&
+    !hadLineColor &&
+    patch.color === undefined &&
+    styles.line &&
+    typeof styles.line === "object"
+  ) {
+    const line = { ...(styles.line as Record<string, unknown>) };
+    delete line.color;
+    styles.line = line;
+  }
   chart.overrideOverlay({
     id: next.id,
     lock: next.lock,
-    styles: buildOverlayStylePatch({
-      color: next.color,
-      size: next.size,
-      textSize: next.textSize,
-      lineStyle: next.lineStyle,
-      fillColor: next.hasFill ? next.fillColor : null,
-      plainText: next.plainText,
-    }),
+    styles,
   });
   return next;
 }
@@ -238,11 +317,25 @@ export function removeUserDrawing(chart: UserDrawingChart, id: string): void {
 export type CreateUserDrawingOptions = {
   magnet?: boolean;
   /**
-   * Invoked after draw end when continuous restart is allowed
-   * (non-annotate). Caller decides whether continuous is on.
+   * Invoked after draw end for non-annotate tools.
+   * Caller decides whether to restart (continuous) or exit to pointer.
    */
   onReadyForContinue?: (tool: LiveDrawingToolId) => void;
 };
+
+/** Cancel any in-progress user drawing so completed overlays can receive hits. */
+export function cancelInProgressDrawings(chart: UserDrawingChart): string[] {
+  return cancelInProgressUserDrawings(chart, USER_DRAWINGS_GROUP);
+}
+
+/**
+ * Cancel progress + reset stuck MAX zLevels + ensure hover pads on all drawings.
+ */
+export function normalizeUserDrawings(chart: UserDrawingChart): string[] {
+  const removed = normalizeUserDrawingHitState(chart, USER_DRAWINGS_GROUP);
+  ensureAllUserDrawingHitTargets(chart);
+  return removed;
+}
 
 /**
  * Create a user drawing overlay with selection chrome; text opens inline editor.
@@ -254,6 +347,9 @@ export function createUserDrawingOverlay(
   handlers: DrawingChromeHandlers,
   options: CreateUserDrawingOptions = {},
 ): void {
+  // Drop leftover progress + unstick hover-elevated zLevels before a new draw.
+  normalizeUserDrawings(chart);
+
   const isAnnotate = isTextAnnotationTool(tool);
   const isPriceTag = tool === "simpleTag";
   const isHighlighter = tool === "highlighter";
@@ -261,7 +357,8 @@ export function createUserDrawingOverlay(
   const plainText = isPlainTextAnnotation(tool);
   const defaultColor = DRAWING_STYLE_COLORS[0];
   const magnet = overlayMagnetFields(Boolean(options.magnet));
-  const initialStyles = isHighlighter
+  const isMeasureRuler = tool === "measureRuler";
+  let initialStyles: Record<string, unknown> = isHighlighter
     ? {
         line: { size: 14, color: "rgba(255, 214, 10, 0.45)" },
       }
@@ -277,8 +374,14 @@ export function createUserDrawingOverlay(
           : null,
         plainText,
       });
+  // Measure ruler defaults to theme up/down until the user picks a color.
+  if (isMeasureRuler && initialStyles.line && typeof initialStyles.line === "object") {
+    const line = { ...(initialStyles.line as Record<string, unknown>) };
+    delete line.color;
+    initialStyles = { ...initialStyles, line };
+  }
 
-  chart.createOverlay({
+  const created = chart.createOverlay({
     name: tool,
     groupId: USER_DRAWINGS_GROUP,
     ...magnet,
@@ -286,6 +389,8 @@ export function createUserDrawingOverlay(
     ...(isAnnotate && !isPriceTag ? { extendData: "" } : {}),
     styles: initialStyles,
     onDrawEnd: (event: OverlayEventLike) => {
+      // Progress just completed — unstick MAX zLevel; pads make hover → pointer.
+      normalizeUserDrawings(chart);
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
       if (isAnnotate) {
         handlers.onAnnotateEdit(
@@ -293,17 +398,19 @@ export function createUserDrawingOverlay(
         );
         return;
       }
-      // Continuous gate is caller's responsibility via shouldContinueAfterDrawEnd.
-      if (
-        options.onReadyForContinue &&
-        shouldContinueAfterDrawEnd(tool, true)
-      ) {
-        options.onReadyForContinue(tool);
-      }
+      // Always exit drawing mode so older drawings (A) receive hits immediately.
+      options.onReadyForContinue?.(tool);
     },
     onSelected: (event: OverlayEventLike) => {
       // Migrate pre-fix line chips (stroke-colored ink on blue plate).
-      if (!isAnnotate && !isHighlighter) {
+      // Skip measure ruler with no explicit color — keep theme up/down auto tone.
+      const measureAuto =
+        isMeasureRuler &&
+        !(
+          typeof event.overlay.styles?.line?.color === "string" &&
+          event.overlay.styles.line.color.length > 0
+        );
+      if (!isAnnotate && !isHighlighter && !measureAuto) {
         const read = readDrawingSelectionStyles(event.overlay);
         chart.overrideOverlay({
           id: event.overlay.id,
@@ -314,6 +421,9 @@ export function createUserDrawingOverlay(
             lineStyle: read.lineStyle,
           }),
         });
+      }
+      if (!isHighlighter && event.overlay.id) {
+        ensureEndpointHitTargets(chart, event.overlay.id);
       }
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
       // Re-open text field on select so users can edit after first commit.
@@ -331,22 +441,31 @@ export function createUserDrawingOverlay(
       handlers.onSelect(toSelection(chart, event.overlay, container, event));
     },
 
-    onDeselected: () => {
-      handlers.onSelect(null);
+    onDeselected: (event: OverlayEventLike) => {
+      if (event.overlay.id) handlers.onDeselectOverlay(event.overlay.id);
+      else handlers.onSelect(null);
     },
-    onRemoved: () => {
-      handlers.onSelect(null);
+    onRemoved: (event: OverlayEventLike) => {
+      if (event.overlay.id) {
+        forgetEndpointHitTargets(event.overlay.id);
+        handlers.onDeselectOverlay(event.overlay.id);
+      } else {
+        handlers.onSelect(null);
+      }
+    },
+    onClick: (event: OverlayEventLike) => {
+      if (!isHighlighter && event.overlay.id) {
+        ensureEndpointHitTargets(chart, event.overlay.id);
+      }
+      handlers.onSelect(toSelection(chart, event.overlay, container, event));
+      if (isAnnotate) {
+        handlers.onAnnotateEdit(
+          toAnnotateEdit(chart, event.overlay, container, event),
+        );
+      }
     },
     ...(isAnnotate
       ? {
-          onClick: (event: OverlayEventLike) => {
-            handlers.onSelect(
-              toSelection(chart, event.overlay, container, event),
-            );
-            handlers.onAnnotateEdit(
-              toAnnotateEdit(chart, event.overlay, container, event),
-            );
-          },
           onDoubleClick: (event: OverlayEventLike) => {
             handlers.onSelect(
               toSelection(chart, event.overlay, container, event),
@@ -358,4 +477,10 @@ export function createUserDrawingOverlay(
         }
       : {}),
   });
+
+  // Wrap as soon as the overlay exists so the first completed frame has pads.
+  const createdId = Array.isArray(created) ? created[0] : created;
+  if (!isHighlighter && typeof createdId === "string") {
+    ensureEndpointHitTargets(chart, createdId);
+  }
 }
