@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "@/lib/auth/react";
 import { useSearchParams } from "next/navigation";
@@ -52,6 +52,19 @@ function isoDate(d: Date) {
   return d.toISOString().slice(0, 10);
 }
 
+function parseAssetType(raw: string | null): AssetType | null {
+  if (raw === "stock" || raw === "hk" || raw === "cn" || raw === "crypto") {
+    return raw;
+  }
+  return null;
+}
+
+function dateParam(raw: string | null): string | null {
+  if (!raw) return null;
+  const d = raw.slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+}
+
 export function StrategyDetail({ strategyId }: { strategyId: string }) {
   const t = useTranslations("strategies");
   const locale = useLocale();
@@ -72,16 +85,27 @@ export function StrategyDetail({ strategyId }: { strategyId: string }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [rulesJson, setRulesJson] = useState("");
-  const [symbol, setSymbol] = useState("AAPL");
-  const [assetType, setAssetType] = useState<AssetType>("stock");
+  const [symbol, setSymbol] = useState(
+    () => searchParams.get("symbol")?.trim().toUpperCase() || "AAPL",
+  );
+  const [assetType, setAssetType] = useState<AssetType>(
+    () => parseAssetType(searchParams.get("assetType")) ?? "stock",
+  );
   const [rangeFrom, setRangeFrom] = useState(() => {
+    const fromQ = dateParam(searchParams.get("rangeFrom"));
+    if (fromQ) return fromQ;
     const d = new Date();
     d.setFullYear(d.getFullYear() - 2);
     return isoDate(d);
   });
-  const [rangeTo, setRangeTo] = useState(() => isoDate(new Date()));
+  const [rangeTo, setRangeTo] = useState(
+    () => dateParam(searchParams.get("rangeTo")) ?? isoDate(new Date()),
+  );
   const [activeId, setActiveId] = useState<string | null>(replayIdParam);
   const [replayDrawerOpenKey, setReplayDrawerOpenKey] = useState(0);
+  /** Replay started on this page — reopen drawer when it reaches a terminal status. */
+  const inPageReplayIdRef = useRef<string | null>(null);
+  const miningLandHandled = useRef(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<ToastTone>("neutral");
   const [toastKey, setToastKey] = useState(0);
@@ -120,11 +144,43 @@ export function StrategyDetail({ strategyId }: { strategyId: string }) {
   }, [replayIdParam]);
 
   useEffect(() => {
+    if (miningLandHandled.current) return;
+    if (searchParams.get("fromMining") !== "1") return;
+    miningLandHandled.current = true;
+    showToast(t("miningLandHint"), "neutral");
+    const next = new URLSearchParams(searchParams.toString());
+    next.delete("fromMining");
+    next.delete("symbol");
+    next.delete("assetType");
+    next.delete("rangeFrom");
+    next.delete("rangeTo");
+    const q = next.toString();
+    router.replace(
+      q ? `/strategies/${strategyId}?${q}` : `/strategies/${strategyId}`,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot adopt land
+  }, [searchParams, strategyId]);
+
+  useEffect(() => {
     if (active?.status === "done" || active?.status === "failed") {
       void replaysQuery.refetch();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch on terminal status only
   }, [active?.status]);
+
+  const activeTerminalKey =
+    active && (active.status === "done" || active.status === "failed")
+      ? `${active.id}:${active.status}`
+      : "";
+
+  useEffect(() => {
+    if (!activeTerminalKey) return;
+    const [id] = activeTerminalKey.split(":");
+    const tracked = inPageReplayIdRef.current;
+    if (!tracked || tracked !== id) return;
+    setReplayDrawerOpenKey((k) => k + 1);
+    inPageReplayIdRef.current = null;
+  }, [activeTerminalKey]);
 
   useEffect(() => {
     const s = detailQuery.data?.strategy;
@@ -266,6 +322,7 @@ export function StrategyDetail({ strategyId }: { strategyId: string }) {
       });
       const replay = data.replay as Replay | undefined;
       if (replay?.id) {
+        inPageReplayIdRef.current = replay.id;
         setActiveId(replay.id);
         setReplayDrawerOpenKey((k) => k + 1);
         router.replace(`/strategies/${strategyId}?replayId=${replay.id}`);

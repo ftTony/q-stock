@@ -3640,7 +3640,7 @@
     "shadowNoRange": "回放缺少区间信息，暂无法对照。",
     "shadowLoadFailed": "模拟成交加载失败",
     "shadowRetry": "重试",
-    "shadowEmpty": "区间内暂无带该策略标签的已成交模拟单。",
+    "shadowEmpty": "區間內暫無帶本策略標籤的已成交模擬單。可預填草稿，在個股下單時掛上本策略標籤後再對照。",
     "shadowAligned": "粗匹配一致 {n} 笔；未检出漏做/多做/方向不一致。",
     "shadowMatchedNote": "另有 {n} 笔日+方向一致（未逐条列出）",
     "shadowCountMissed": "漏做",

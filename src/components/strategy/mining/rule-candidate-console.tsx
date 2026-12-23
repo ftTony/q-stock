@@ -136,7 +136,16 @@ export function RuleCandidateConsole() {
       });
       setAdoptFactorId(null);
       toast(t("miningAdopted"));
-      if (res.strategy?.id) router.push(`/strategies/${res.strategy.id}`);
+      if (res.strategy?.id) {
+        const qs = new URLSearchParams({
+          fromMining: "1",
+          symbol: (symbols[0] ?? "AAPL").toUpperCase(),
+          assetType,
+          rangeFrom,
+          rangeTo,
+        });
+        router.push(`/strategies/${res.strategy.id}?${qs.toString()}`);
+      }
     } catch (err) {
       toast(
         err instanceof Error ? err.message : t("miningAdoptFailed"),
