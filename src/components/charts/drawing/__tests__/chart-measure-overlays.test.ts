@@ -55,7 +55,7 @@ describe("buildDatePriceRangeFigures", () => {
     expect(figs[0]!.type).toBe("circle");
   });
 
-  it("emits rect plus high-contrast center label with bars", () => {
+  it("emits soft-fill rect, H/V crosshair arrows, and center label", () => {
     const candles = [
       { timestamp: 1 },
       { timestamp: 2 },
@@ -72,7 +72,14 @@ describe("buildDatePriceRangeFigures", () => {
       ],
       candles,
     });
-    expect(figs.some((f) => f.type === "rect")).toBe(true);
+    const rect = figs.find((f) => f.type === "rect");
+    expect(rect).toBeTruthy();
+    expect((rect?.styles as { style: string }).style).toBe("stroke_fill");
+    const lines = figs.filter((f) => f.type === "line");
+    const heads = figs.filter((f) => f.type === "polygon");
+    // H + V shafts and arrowheads
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    expect(heads.length).toBeGreaterThanOrEqual(2);
     const text = figs.find((f) => f.type === "text");
     expect(text).toBeTruthy();
     expect((text?.attrs as { text: string }).text).toContain("+2.00");
@@ -165,9 +172,10 @@ describe("buildMeasureRulerFigures", () => {
       "#F23645",
     );
     const text = figs.find((f) => f.type === "text");
-    expect((text?.styles as { backgroundColor: string }).backgroundColor).toBe(
-      "#F23645",
-    );
+    const styles = text?.styles as { backgroundColor: string; color: string };
+    expect(styles.color).toBe("#F23645");
+    expect(styles.backgroundColor).not.toBe("#F23645");
+    expect(styles.backgroundColor.startsWith("rgb(")).toBe(true);
   });
 });
 

@@ -20,6 +20,7 @@ export type LiveDrawingToolId =
   | "fibExtension"
   | "fibFan"
   | "fibTimezone"
+  | "fibChannel"
   | "brush"
   | "highlighter"
   | "arrowMarker"
@@ -43,6 +44,7 @@ export type LiveDrawingToolId =
   | "signpost"
   | "tradeLog"
   | "datePriceRange"
+  | "fairValueGap"
   | "anchoredVwap"
   | "measureRuler"
   | "longPosition"
@@ -65,6 +67,7 @@ const LIVE_IDS = new Set<string>([
   "fibExtension",
   "fibFan",
   "fibTimezone",
+  "fibChannel",
   "brush",
   "highlighter",
   "arrowMarker",
@@ -88,6 +91,7 @@ const LIVE_IDS = new Set<string>([
   "signpost",
   "tradeLog",
   "datePriceRange",
+  "fairValueGap",
   "anchoredVwap",
   "measureRuler",
   "longPosition",

@@ -33,7 +33,10 @@ const FIB_TOOLS = new Set<string>([
   "fibExtension",
   "fibFan",
   "fibTimezone",
+  "fibChannel",
 ]);
+
+const PRICE_ACTION_TOOLS = new Set<string>(["fairValueGap"]);
 
 const ANNOTATE_CUSTOM_TOOLS = new Set<string>([
   "simpleAnnotation",
@@ -73,6 +76,21 @@ export async function ensureOverlaysForDrawingTool(
       import("@/components/charts/drawing/chart-fib-overlays").then((m) => {
         m.ensureFibOverlays(registerOverlay);
       }),
+    );
+    // Sibling module (avoids cycle with fib-overlays constants).
+    jobs.push(
+      import("@/components/charts/drawing/chart-fib-channel").then((m) => {
+        m.ensureFibChannelOverlay(registerOverlay);
+      }),
+    );
+  }
+  if (PRICE_ACTION_TOOLS.has(tool)) {
+    jobs.push(
+      import("@/components/charts/drawing/chart-price-action-overlays").then(
+        (m) => {
+          m.ensurePriceActionOverlays(registerOverlay);
+        },
+      ),
     );
   }
   if (ANNOTATE_CUSTOM_TOOLS.has(tool)) {
