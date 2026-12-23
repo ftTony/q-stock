@@ -59,12 +59,48 @@ function flagOn(flags: IndicatorFlags, id: string): boolean {
   return Boolean((flags as Record<string, boolean | undefined>)[id]);
 }
 
+export type SyncCandleIndicatorsPhase = "alwaysOn" | "full";
+
+/**
+ * Schedule alwaysOn sync now, then full sync on the next frame (or microtask).
+ * Returns a cancel fn for dispose races.
+ */
+export function scheduleDeferredUserIndicatorSync(
+  syncAlwaysOn: () => void,
+  syncFull: () => void,
+  schedule: (cb: () => void) => () => void = defaultIndicatorDeferSchedule,
+): () => void {
+  syncAlwaysOn();
+  return schedule(syncFull);
+}
+
+function defaultIndicatorDeferSchedule(cb: () => void): () => void {
+  if (typeof requestAnimationFrame !== "undefined") {
+    const id = requestAnimationFrame(() => cb());
+    return () => cancelAnimationFrame(id);
+  }
+  let cancelled = false;
+  const run = () => {
+    if (!cancelled) cb();
+  };
+  if (typeof queueMicrotask === "function") {
+    queueMicrotask(run);
+  } else {
+    Promise.resolve().then(run);
+  }
+  return () => {
+    cancelled = true;
+  };
+}
+
 /** Create / remove overlay indicators to match toolbar flags + catalog. */
 export function syncCandleIndicators(
   chart: ChartLike,
   flags: IndicatorFlags,
   ids: Record<string, string | null>,
+  opts?: { phase?: SyncCandleIndicatorsPhase },
 ) {
+  const phase: SyncCandleIndicatorsPhase = opts?.phase ?? "full";
   const ensure = (key: string, create: () => string | null) => {
     if (ids[key]) return;
     ids[key] = create();
@@ -81,12 +117,15 @@ export function syncCandleIndicators(
       ensure(entry.id, () => createFromCatalog(chart, entry));
       continue;
     }
+    if (phase === "alwaysOn") continue;
     if (flagOn(flags, entry.id)) {
       ensure(entry.id, () => createFromCatalog(chart, entry));
     } else {
       remove(entry.id);
     }
   }
+
+  if (phase === "alwaysOn") return;
 
   const scripts = listUserChartIndicators();
   const liveFlagIds = new Set(

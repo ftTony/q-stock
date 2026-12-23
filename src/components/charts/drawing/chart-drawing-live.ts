@@ -21,14 +21,21 @@ export type LiveDrawingToolId =
   | "fibFan"
   | "fibTimezone"
   | "brush"
-  | "rect"
-  | "arrow"
   | "highlighter"
+  | "arrowMarker"
+  | "arrow"
   | "arrowUp"
   | "arrowDown"
+  | "rect"
+  | "rotatedRect"
+  | "path"
+  | "circle"
   | "ellipse"
   | "triangle"
   | "polyline"
+  | "arc"
+  | "curve"
+  | "doubleCurve"
   | "simpleAnnotation"
   | "simpleTag"
   | "callout"
@@ -36,7 +43,10 @@ export type LiveDrawingToolId =
   | "signpost"
   | "tradeLog"
   | "datePriceRange"
-  | "anchoredVwap";
+  | "anchoredVwap"
+  | "measureRuler"
+  | "longPosition"
+  | "shortPosition";
 
 const LIVE_IDS = new Set<string>([
   "segment",
@@ -56,14 +66,21 @@ const LIVE_IDS = new Set<string>([
   "fibFan",
   "fibTimezone",
   "brush",
-  "rect",
-  "arrow",
   "highlighter",
+  "arrowMarker",
+  "arrow",
   "arrowUp",
   "arrowDown",
+  "rect",
+  "rotatedRect",
+  "path",
+  "circle",
   "ellipse",
   "triangle",
   "polyline",
+  "arc",
+  "curve",
+  "doubleCurve",
   "simpleAnnotation",
   "simpleTag",
   "callout",
@@ -72,6 +89,9 @@ const LIVE_IDS = new Set<string>([
   "tradeLog",
   "datePriceRange",
   "anchoredVwap",
+  "measureRuler",
+  "longPosition",
+  "shortPosition",
 ]);
 
 export function isLiveDrawingTool(id: string): id is LiveDrawingToolId {

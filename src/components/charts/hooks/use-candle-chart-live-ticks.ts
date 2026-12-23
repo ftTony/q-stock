@@ -15,6 +15,7 @@ import {
 } from "@/components/charts/candle-chart-live-tick";
 import {
   createLiveBarPaintCoalesce,
+  LIVE_BAR_PAINT_MIN_INTERVAL_MS,
   type LiveBarPaintCoalesce,
 } from "@/components/charts/live-bar-paint-coalesce";
 import { useQuoteChannels } from "@/hooks/use-quote-socket";
@@ -65,6 +66,7 @@ export function useCandleChartLiveTicks(opts: Opts): void {
 
   useEffect(() => {
     const coalesce = createLiveBarPaintCoalesce({
+      minIntervalMs: LIVE_BAR_PAINT_MIN_INTERVAL_MS,
       apply: (bar) => {
         liveBarCallbackRef.current?.(bar as KLineData);
       },

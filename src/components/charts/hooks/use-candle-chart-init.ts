@@ -25,10 +25,18 @@ import {
   periodFromResolution,
   type TipLabels,
 } from "@/components/charts/candle-chart-styles";
+import {
+  DEFAULT_BAR_SPACE,
+  chartLayoutWithBarSpaceLimit,
+} from "@/components/charts/candle-chart-view-density";
 import { applyChartYAxisOverride } from "@/components/charts/candle-chart-y-axis";
 import { ensureCorporateEventOverlay } from "@/components/charts/candle-chart-corporate-events";
 import { ensureLineMarkersIndicator } from "@/components/charts/candle-chart-line-markers";
 import { ensurePaperFillOverlay } from "@/components/charts/candle-chart-trade-markers";
+import {
+  scheduleDeferredUserIndicatorSync,
+  type SyncCandleIndicatorsPhase,
+} from "@/components/charts/candle-chart-indicators";
 import type { AssetType, OhlcvBar } from "@/lib/types";
 import { isAssetSessionOpen } from "@/lib/market/session";
 import {
@@ -53,7 +61,10 @@ type Opts = {
   corporateDetailForRef: MutableRefObject<(timestampMs: number) => string | null>;
   indicatorIdsRef: MutableRefObject<Record<string, string | null>>;
   liveBarCallbackRef: MutableRefObject<((data: KLineData) => void) | null>;
-  syncIndicators: (chart: ChartInstance) => void;
+  syncIndicators: (
+    chart: ChartInstance,
+    phase?: SyncCandleIndicatorsPhase,
+  ) => void;
   setReady: (ready: boolean) => void;
   resetKey: string | undefined;
   resolution: string;
@@ -95,6 +106,7 @@ export function useCandleChartInit(opts: Opts): void {
 
   useEffect(() => {
     let disposed = false;
+    let cancelDeferredIndicators: (() => void) | null = null;
     const el = containerRef.current;
     if (!el) return;
 
@@ -112,6 +124,9 @@ export function useCandleChartInit(opts: Opts): void {
       ensureLineMarkersIndicator(KC.registerIndicator);
       // Shape overlays (rect/arrow) register on first drawing use — see startDrawing.
       const axisChrome = axisChromeFromSettings(chartSettingsRef.current);
+      const layout = chartLayoutWithBarSpaceLimit(
+        fillParent ? FILL_PARENT_CHART_LAYOUT : undefined,
+      );
       const chart = KC.init(containerRef.current, {
         styles: buildChartStyles(tipLabelsRef.current, resolution, {
           liveSession: isAssetSessionOpen(assetType),
@@ -130,7 +145,7 @@ export function useCandleChartInit(opts: Opts): void {
           sign: chartGroupSign(locale),
           format: createChartThousandsFormat(locale),
         },
-        ...(fillParent ? { layout: FILL_PARENT_CHART_LAYOUT } : {}),
+        layout: layout as never,
       });
       if (!chart) return;
       chartRef.current = chart;
@@ -162,12 +177,25 @@ export function useCandleChartInit(opts: Opts): void {
         volumePrecision: 2,
       });
       chart.setPeriod(periodFromResolution(resolution));
-      syncIndicators(chart);
+      chart.setBarSpace(DEFAULT_BAR_SPACE);
+      // First paint: alwaysOn only; user indicators next frame.
+      cancelDeferredIndicators = scheduleDeferredUserIndicatorSync(
+        () => {
+          if (disposed || chartRef.current !== chart) return;
+          syncIndicators(chart, "alwaysOn");
+        },
+        () => {
+          if (disposed || chartRef.current !== chart) return;
+          syncIndicators(chart, "full");
+        },
+      );
       setReady(true);
     });
 
     return () => {
       disposed = true;
+      cancelDeferredIndicators?.();
+      cancelDeferredIndicators = null;
       setReady(false);
       if (chartRef.current && kcRef.current) {
         kcRef.current.dispose(chartRef.current);

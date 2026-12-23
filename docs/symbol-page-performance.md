@@ -263,6 +263,7 @@ SSR 无行情 I/O（爬虫友好）
 | React Compiler | 仓库未开；当前依赖显式 memo，开 Compiler 后可再收一波手写 memo |
 | ~~Market 深度本地节流~~ | **已做（审计）**：`use-rail-depth` 已有 100ms + rAF + `startTransition`；本轮另加 **hidden Tab ≥60s** REST 降频 |
 | ~~K 线 live 末根 paint 合并~~ | **已做**：`live-bar-paint-coalesce`（latest-wins rAF；hidden 囤 pending，可见补一次）；底层仍是 `subscribeBar` 增量，非全量 setData |
+| ~~图表绘制预算（密度 / 帧率 / 指标首帧）~~ | **已做（chart-paint-trim）**：默认 `barSpace=10` + `min=6`；live 末根 `minIntervalMs≈33`（约 30fps）；init 先 sync alwaysOn，下一帧再挂用户指标 |
 | H5 主路径 / Drawer focus trap | 明确后续批次，不在本轮 Web 缓存+性能 |
 | 服务端 candles 短 TTL / BYOK 短路 | 后续可选项：减轻 1vCPU 上 auth+Prisma+broker 串行 |
 | ~~浏览器 Worker：筹码 VP~~ | **已做**：`volume-profile.worker` + `buildVolumeProfileAsync`（失败回落主线程） |

@@ -5,18 +5,21 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type RefObject,
 } from "react";
-import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import {
   DRAWING_STRIP_GROUPS,
+  SHAPE_FAMILY_SECTIONS,
   findStripGroupForTool,
   isLiveDrawingTool,
-  type DrawingStripGroup,
+  shapeFamilySectionForTool,
   type DrawingStripGroupId,
 } from "@/components/charts/drawing/chart-drawing-groups";
 import { ChartDrawingModeToggles } from "@/components/charts/drawing/chart-drawing-mode-toggles";
+import {
+  GroupFlyout,
+  ShapeFamilyFlyout,
+} from "@/components/charts/drawing/chart-drawing-strip-flyout";
 import {
   DrawingToolIcon,
   type DrawingTool,
@@ -54,7 +57,11 @@ function useFlyoutPosition(
       setPos(null);
       return;
     }
-    function place() {
+    function place(e?: Event) {
+      // Ignore flyout's own scroll — capture listener was re-placing the menu
+      // and fighting wheel scroll (scrollIntoView / setPos thrash).
+      const t = e?.target;
+      if (t instanceof Element && t.closest(".qt-portal-shell")) return;
       const r = getAnchorRef.current()?.getBoundingClientRect();
       if (!r) return;
       const next = { top: r.top, left: r.right + 6 };
@@ -74,83 +81,6 @@ function useFlyoutPosition(
   return pos;
 }
 
-function GroupFlyout({
-  group,
-  drawingTool,
-  pos,
-  menuRef,
-  onPick,
-  onClose,
-}: {
-  group: DrawingStripGroup;
-  drawingTool: DrawingTool;
-  pos: { top: number; left: number };
-  menuRef: RefObject<HTMLDivElement | null>;
-  onPick: (toolId: string) => void;
-  onClose: () => void;
-}) {
-  const t = useTranslations("symbol");
-  const liveCount = group.tools.filter((x) => !x.comingSoon).length;
-
-  return createPortal(
-    <div
-      ref={menuRef}
-      role="menu"
-      aria-label={t(group.labelKey)}
-      className="qt-portal-shell fixed z-[90] flex max-h-[min(70vh,26rem)] w-52 flex-col overflow-hidden rounded-none border border-[var(--aw-hairline,var(--border))] bg-[var(--panel)] shadow-lg"
-      style={{ top: pos.top, left: pos.left }}
-    >
-      <div className="flex shrink-0 items-center justify-between border-b border-[var(--aw-hairline,var(--border))] px-2.5 py-1.5">
-        <span className="text-[11px] font-medium text-[var(--foreground)]">
-          {t(group.labelKey)}
-        </span>
-        <span className="text-[10px] text-[var(--muted)]">
-          {t("drawToolCount", { count: group.tools.length })}
-        </span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto py-1 qt-scroll">
-        {group.tools.map((tool) => {
-          const active = !tool.comingSoon && drawingTool === tool.id;
-          return (
-            <button
-              key={tool.id}
-              type="button"
-              role="menuitem"
-              disabled={Boolean(tool.comingSoon)}
-              aria-label={t(tool.labelKey)}
-              onClick={() => {
-                if (tool.comingSoon) return;
-                onPick(tool.id);
-                onClose();
-              }}
-              className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[12px] disabled:cursor-default disabled:opacity-55 ${
-                active
-                  ? "bg-[var(--brand-soft)] text-[var(--brand-text)]"
-                  : "text-[var(--foreground)] hover:bg-[var(--surface-2)]"
-              }`}
-            >
-              <DrawingToolIcon
-                tool={tool.icon}
-                className="h-3.5 w-3.5 shrink-0"
-              />
-              <span className="min-w-0 flex-1 truncate">{t(tool.labelKey)}</span>
-              {tool.comingSoon ? (
-                <span className="shrink-0 text-[10px] text-[var(--muted)]">
-                  {t("drawToolComingSoon")}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-      <div className="shrink-0 border-t border-[var(--aw-hairline,var(--border))] px-2.5 py-1 text-[10px] text-[var(--muted)]">
-        {t("drawToolLiveHint", { live: liveCount, total: group.tools.length })}
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
 /** Left drawing strip: pointer, taxonomy groups, clear. */
 export function ChartDrawingStrip({
   drawingTool,
@@ -165,17 +95,21 @@ export function ChartDrawingStrip({
   const t = useTranslations("symbol");
   const [openGroup, setOpenGroup] = useState<DrawingStripGroupId | null>(null);
   const [mounted, setMounted] = useState(false);
-  const btnRefs = useRef<Partial<Record<DrawingStripGroupId, HTMLButtonElement | null>>>(
-    {},
-  );
+  const btnRefs = useRef<
+    Partial<Record<DrawingStripGroupId, HTMLButtonElement | null>>
+  >({});
   const menuRef = useRef<HTMLDivElement>(null);
-  const activeGroup = openGroup
-    ? DRAWING_STRIP_GROUPS.find((g) => g.id === openGroup)
-    : undefined;
-  const pos = useFlyoutPosition(Boolean(activeGroup), () =>
+  const shapesOpen = openGroup === "shapes";
+  const soloGroup =
+    openGroup && openGroup !== "shapes"
+      ? DRAWING_STRIP_GROUPS.find((g) => g.id === openGroup)
+      : undefined;
+  const pos = useFlyoutPosition(Boolean(openGroup), () =>
     openGroup ? (btnRefs.current[openGroup] ?? null) : null,
   );
   const toolGroup = findStripGroupForTool(drawingTool);
+  const focusSectionId =
+    shapeFamilySectionForTool(drawingTool)?.id ?? "brush";
 
   useEffect(() => {
     setMounted(true);
@@ -185,20 +119,52 @@ export function ChartDrawingStrip({
     if (!openGroup) return;
     function onDoc(e: MouseEvent) {
       const node = e.target as Node;
-      const btn = openGroup ? btnRefs.current[openGroup] : null;
+      const btn = btnRefs.current[openGroup!];
       if (btn?.contains(node) || menuRef.current?.contains(node)) return;
       setOpenGroup(null);
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setOpenGroup(null);
     }
-    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("pointerdown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
   }, [openGroup]);
+
+  function renderGroupButton(groupId: DrawingStripGroupId) {
+    const group = DRAWING_STRIP_GROUPS.find((g) => g.id === groupId);
+    if (!group) return null;
+    const inGroup = toolGroup?.id === group.id;
+    const open = openGroup === group.id;
+    const icon =
+      inGroup && isLiveDrawingTool(drawingTool) ? drawingTool : group.icon;
+    return (
+      <button
+        key={group.id}
+        ref={(el) => {
+          btnRefs.current[group.id] = el;
+        }}
+        type="button"
+        title={t(group.labelKey)}
+        aria-label={t(group.labelKey)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() =>
+          setOpenGroup((cur) => (cur === group.id ? null : group.id))
+        }
+        className={`relative ${toolBtnClass(inGroup || open)}`}
+      >
+        <DrawingToolIcon tool={icon} />
+        <span
+          className="pointer-events-none absolute bottom-0.5 right-0.5 h-0 border-y-[3px] border-l-[4px] border-y-transparent border-l-[var(--muted)]"
+          aria-hidden
+        />
+      </button>
+    );
+  }
 
   return (
     <div
@@ -227,37 +193,7 @@ export function ChartDrawingStrip({
         onContinuousChange={onContinuousChange}
       />
 
-      {DRAWING_STRIP_GROUPS.map((group) => {
-        const inGroup = toolGroup?.id === group.id;
-        const open = openGroup === group.id;
-        const icon =
-          inGroup && isLiveDrawingTool(drawingTool)
-            ? drawingTool
-            : group.icon;
-        return (
-          <button
-            key={group.id}
-            ref={(el) => {
-              btnRefs.current[group.id] = el;
-            }}
-            type="button"
-            title={t(group.labelKey)}
-            aria-label={t(group.labelKey)}
-            aria-expanded={open}
-            aria-haspopup="menu"
-            onClick={() =>
-              setOpenGroup((cur) => (cur === group.id ? null : group.id))
-            }
-            className={`relative ${toolBtnClass(inGroup || open)}`}
-          >
-            <DrawingToolIcon tool={icon} />
-            <span
-              className="pointer-events-none absolute bottom-0.5 right-0.5 h-0 border-y-[3px] border-l-[4px] border-y-transparent border-l-[var(--muted)]"
-              aria-hidden
-            />
-          </button>
-        );
-      })}
+      {DRAWING_STRIP_GROUPS.map((g) => renderGroupButton(g.id))}
 
       <button
         type="button"
@@ -274,9 +210,23 @@ export function ChartDrawingStrip({
         <DrawingToolIcon tool="clear" />
       </button>
 
-      {mounted && activeGroup && pos ? (
+      {mounted && shapesOpen && pos ? (
+        <ShapeFamilyFlyout
+          sections={SHAPE_FAMILY_SECTIONS}
+          focusSectionId={focusSectionId}
+          drawingTool={drawingTool}
+          pos={pos}
+          menuRef={menuRef}
+          onClose={() => setOpenGroup(null)}
+          onPick={(id) => {
+            if (isLiveDrawingTool(id)) onStartDrawing(id);
+          }}
+        />
+      ) : null}
+
+      {mounted && soloGroup && pos ? (
         <GroupFlyout
-          group={activeGroup}
+          group={soloGroup}
           drawingTool={drawingTool}
           pos={pos}
           menuRef={menuRef}

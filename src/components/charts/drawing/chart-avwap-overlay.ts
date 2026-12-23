@@ -2,6 +2,7 @@
  * Anchored VWAP overlay — one click anchor, curve to latest bar.
  */
 
+import { appendDrawingHitPads } from "@/components/charts/drawing/chart-drawing-hit-targets";
 import type { Coord } from "@/components/charts/drawing/chart-shape-overlays";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- chart lib template variance
@@ -111,22 +112,22 @@ export function buildAnchoredVwapFigures(opts: {
       styles: { size: 1.5 },
     });
   }
-  return figs;
+  // Sparse pads along the curve (full sampling would be thousands of figures).
+  if (lineCoords.length >= 2) {
+    const step = Math.max(1, Math.ceil(lineCoords.length / 48));
+    const sparse = lineCoords.filter((_, i) => i % step === 0);
+    const last = lineCoords[lineCoords.length - 1]!;
+    if (sparse[sparse.length - 1] !== last) sparse.push(last);
+    return appendDrawingHitPads(figs, sparse);
+  }
+  return appendDrawingHitPads(figs, coordinates);
 }
 
-function registerOnce(
-  name: string,
-  registerOverlay: RegisterOverlay,
-  template: Record<string, unknown>,
-) {
-  if (registered.has(name)) return;
-  registered.add(name);
-  registerOverlay({ name, ...template });
-}
-
-/** Register anchored VWAP overlay (idempotent). */
+/** Register anchored VWAP overlay (re-register so hit-pad fixes apply). */
 export function ensureAvwapOverlay(registerOverlay: RegisterOverlay) {
-  registerOnce("anchoredVwap", registerOverlay, {
+  registered.add("anchoredVwap");
+  registerOverlay({
+    name: "anchoredVwap",
     needDefaultPointFigure: true,
     needDefaultXAxisFigure: true,
     needDefaultYAxisFigure: true,

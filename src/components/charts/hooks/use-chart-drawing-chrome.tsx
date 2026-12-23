@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, type RefObject } from "react";
 import type { LiveDrawingToolId } from "@/components/charts/drawing/chart-drawing-live";
-import { shouldContinueAfterDrawEnd } from "@/components/charts/drawing/chart-drawing-interaction";
 import type {
   AnnotationEditSession,
   DrawingChromeHandlers,
@@ -50,6 +49,8 @@ export type DrawingChromeModeOptions = {
   getDrawingToolsOpen: () => boolean;
   /** Re-enter drawing for the same tool (overlay ensure + create). */
   onContinueTool: (tool: LiveDrawingToolId) => void;
+  /** Leave drawing mode (pointer) when continuous will not restart. */
+  onExitDrawing?: () => void;
 };
 
 /** Selection style bar + annotation text editor for user drawings. */
@@ -65,10 +66,14 @@ export function useChartDrawingChrome(
 
   const handlersRef = useRef<DrawingChromeHandlers>({
     onSelect: () => {},
+    onDeselectOverlay: () => {},
     onAnnotateEdit: () => {},
   });
+  /** KC fires onDeselected(prev) then onSelected(next) sync — defer clear. */
+  const pendingDeselectIdRef = useRef<string | null>(null);
   handlersRef.current = {
     onSelect: (sel) => {
+      pendingDeselectIdRef.current = null;
       setSelection(sel);
       if (!sel) {
         // Deselect (e.g. chart click) ends text edit; style-bar clicks must not
@@ -85,6 +90,16 @@ export function useChartDrawingChrome(
           top: sel.top - 40,
           left: sel.left,
         };
+      });
+    },
+    onDeselectOverlay: (id) => {
+      // Same-turn onSelected cancels this; empty-chart click keeps it.
+      pendingDeselectIdRef.current = id;
+      queueMicrotask(() => {
+        if (pendingDeselectIdRef.current !== id) return;
+        pendingDeselectIdRef.current = null;
+        setSelection((cur) => (cur?.id === id ? null : cur));
+        setAnnotate((cur) => (cur?.id === id ? null : cur));
       });
     },
     onAnnotateEdit: (edit) => setAnnotate(edit),
@@ -104,23 +119,19 @@ export function useChartDrawingChrome(
           containerRef.current,
           {
             onSelect: (sel) => handlersRef.current.onSelect(sel),
+            onDeselectOverlay: (id) =>
+              handlersRef.current.onDeselectOverlay(id),
             onAnnotateEdit: (edit) => handlersRef.current.onAnnotateEdit(edit),
           },
           {
             magnet: Boolean(modes?.getMagnet()),
-            onReadyForContinue: (finished) => {
-              const m = modeRef.current;
-              if (!m?.getDrawingToolsOpen()) return;
-              if (!m.getContinuous()) return;
-              if (m.getActiveTool() !== finished) return;
-              if (!shouldContinueAfterDrawEnd(finished, true)) return;
-              queueMicrotask(() => {
-                const latest = modeRef.current;
-                if (!latest?.getDrawingToolsOpen()) return;
-                if (!latest.getContinuous()) return;
-                if (latest.getActiveTool() !== finished) return;
-                latest.onContinueTool(finished);
-              });
+            onReadyForContinue: () => {
+              // Always leave drawing mode after a completed stroke. While a
+              // progress overlay exists, KC skips hit-testing on older drawings
+              // (segment A cannot be selected after finishing ray B).
+              // Continuous no longer auto-createOverlay here — that blocks
+              // selection; user clicks the tool again to draw the next stroke.
+              modeRef.current?.onExitDrawing?.();
             },
           },
         );
