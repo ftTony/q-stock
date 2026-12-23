@@ -8,10 +8,6 @@ import {
 } from "@/lib/strategy/mutate-param";
 import { parseStrategyRules } from "@/lib/strategy/rules";
 import {
-  runLabReportJob,
-  runParamGridSync,
-} from "@/lib/strategy/run-lab-report";
-import {
   assertReplayQuota,
   hasActiveReplayWork,
   parseRangeDates,
@@ -119,59 +115,21 @@ export async function POST(req: Request, ctx: Ctx) {
     initialCash: parsed.data.initialCash,
   };
 
-  try {
-    const result = await runParamGridSync({
+  const report = await prisma.strategyLabReport.create({
+    data: {
       userId,
-      strategyId,
-      paramId: parsed.data.paramId,
-      values,
-      symbol: parsed.data.symbol.toUpperCase(),
-      assetType: parsed.data.assetType,
-      rangeFrom: range.rangeFrom,
-      rangeTo: range.rangeTo,
-      slipBps: parsed.data.slipBps,
-      initialCash: parsed.data.initialCash,
-    });
+      kind: "param_grid",
+      cost,
+      request,
+      status: "pending",
+    },
+  });
 
-    const report = await prisma.strategyLabReport.create({
-      data: {
-        userId,
-        kind: "param_grid",
-        cost,
-        request,
-        status: "done",
-        result,
-      },
-    });
-
-    return NextResponse.json(
-      {
-        report: serializeLabReport(report),
-        quota: { used: quota.used + cost, limit: REPLAY_DAILY_LIMIT },
-      },
-      { status: 201 },
-    );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Param grid failed";
-    const report = await prisma.strategyLabReport.create({
-      data: {
-        userId,
-        kind: "param_grid",
-        cost,
-        request,
-        status: "pending",
-      },
-    });
-    void runLabReportJob(report.id).catch((e) =>
-      console.error("[strategy-lab] param-grid kickoff", e),
-    );
-    return NextResponse.json(
-      {
-        report: serializeLabReport(report),
-        warning: message,
-        quota: { used: quota.used + cost, limit: REPLAY_DAILY_LIMIT },
-      },
-      { status: 201 },
-    );
-  }
+  return NextResponse.json(
+    {
+      report: serializeLabReport(report),
+      quota: { used: quota.used + cost, limit: REPLAY_DAILY_LIMIT },
+    },
+    { status: 201 },
+  );
 }

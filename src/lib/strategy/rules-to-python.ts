@@ -19,6 +19,20 @@ function clauseToPy(c: RuleClause, indent = "    "): string {
       return `${indent}price_level(op="${c.op}", price=${c.price})`;
     case "break_high":
       return `${indent}break_high(lookback=${c.lookback})`;
+    case "rsi_threshold":
+      return (
+        `${indent}rsi_threshold(period=${c.period}, level=${c.level}, ` +
+        `op="${c.op}")`
+      );
+    case "momentum_pct":
+      return (
+        `${indent}momentum_pct(lookback=${c.lookback}, pct=${c.pct}, ` +
+        `op="${c.op}")`
+      );
+    case "drawdown_from_high":
+      return (
+        `${indent}drawdown_from_high(lookback=${c.lookback}, pct=${c.pct})`
+      );
     default:
       return `${indent}# unknown clause`;
   }

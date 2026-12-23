@@ -33,6 +33,23 @@ export const ruleClauseSchema = z.discriminatedUnion("type", [
     type: z.literal("break_high"),
     lookback: z.number().int().min(2).max(120),
   }),
+  z.object({
+    type: z.literal("rsi_threshold"),
+    period: z.number().int().min(2).max(100),
+    level: z.number().min(1).max(99),
+    op: z.enum(["gt", "lt", "cross_up", "cross_down"]),
+  }),
+  z.object({
+    type: z.literal("momentum_pct"),
+    lookback: z.number().int().min(1).max(250),
+    pct: z.number().positive().max(200),
+    op: z.enum(["gt", "lt"]),
+  }),
+  z.object({
+    type: z.literal("drawdown_from_high"),
+    lookback: z.number().int().min(1).max(250),
+    pct: z.number().positive().max(100),
+  }),
 ]);
 
 export const strategyRulesSchema = z.object({

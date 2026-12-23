@@ -1,5 +1,3 @@
-import { tickStrategyLabReports } from "@/lib/strategy/run-lab-report";
-import { tickStrategyReplays } from "@/lib/strategy/run-replay-job";
 import type { JobKind } from "@/lib/jobs/types";
 
 export type TickJobsOptions = {
@@ -9,6 +7,11 @@ export type TickJobsOptions = {
   strategyLabLimit?: number;
   /** Restrict to a subset of kinds (default: all registered). */
   kinds?: JobKind[];
+  /**
+   * @deprecated Strategy replay/lab drain moved to Python Worker
+   * (`services/api` `app.strategy.jobs`). Set true only for emergency fallback.
+   */
+  forceTsStrategyDrain?: boolean;
 };
 
 export type TickJobsResult = {
@@ -18,7 +21,7 @@ export type TickJobsResult = {
 
 /**
  * Worker entry: drain a small batch of background jobs.
- * Add new kinds here as the product grows (digest, SEO, etc.).
+ * Strategy replay / lab / mining compute runs on the Python Worker by default.
  */
 export async function tickJobs(
   options: TickJobsOptions = {},
@@ -28,6 +31,17 @@ export async function tickJobs(
   );
   let strategyReplay = 0;
   let strategyLab = 0;
+
+  if (!options.forceTsStrategyDrain) {
+    // Python Worker owns strategy_replay / strategy_lab / mining.
+    return { strategyReplay: 0, strategyLab: 0 };
+  }
+
+  const { tickStrategyReplays } = await import("@/lib/strategy/run-replay-job");
+  const { tickStrategyLabReports } = await import(
+    "@/lib/strategy/run-lab-report"
+  );
+
   if (kinds.has("strategy_replay")) {
     strategyReplay = await tickStrategyReplays(
       options.strategyReplayLimit ?? 2,

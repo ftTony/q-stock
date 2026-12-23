@@ -1,0 +1,8 @@
+Educational factor formulas in this package.
+
+Portions of the qlib_* series are factual reimplementations of Microsoft Qlib
+Alpha158 feature definitions (Apache-2.0). Copyright (c) Microsoft Corporation.
+See: https://github.com/microsoft/qlib
+
+No pandas / Qlib runtime dependency is vendored; calculations use stdlib only
+for the learning-oriented mining catalog.

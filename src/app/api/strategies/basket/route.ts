@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { runLabReportJob } from "@/lib/strategy/run-lab-report";
 import {
   assertReplayQuota,
   hasActiveReplayWork,
@@ -20,12 +19,6 @@ const bodySchema = z.object({
   slipBps: z.number().min(0).max(50).optional(),
   initialCash: z.number().min(1000).max(1_000_000).optional(),
 });
-
-function shouldRunInline(): boolean {
-  if (process.env.STRATEGY_REPLAY_INLINE === "0") return false;
-  if (process.env.STRATEGY_REPLAY_INLINE === "1") return true;
-  return process.env.NODE_ENV === "development";
-}
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -107,12 +100,6 @@ export async function POST(req: Request) {
       status: "pending",
     },
   });
-
-  if (shouldRunInline()) {
-    void runLabReportJob(report.id).catch((err) => {
-      console.error("[strategy-lab] basket kickoff", err);
-    });
-  }
 
   return NextResponse.json(
     {

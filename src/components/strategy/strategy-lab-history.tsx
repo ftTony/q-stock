@@ -5,9 +5,12 @@ import { Link } from "@/i18n/routing";
 import type { ReplayRow } from "@/hooks/query/use-strategies";
 import { formatDate } from "@/lib/format-number";
 
-/** Fixed min width so columns stay readable; parent scrolls horizontally on narrow screens. */
-const COL =
-  "grid grid-cols-[minmax(7rem,1.4fr)_4.25rem_minmax(9rem,1.2fr)_3.75rem_4.75rem_4.25rem_3.5rem_5.25rem] items-center gap-x-3 px-3";
+/**
+ * Fixed min width so columns stay readable; parent scrolls horizontally on
+ * narrow screens. Keep in sync with strategy-lab-skeletons HISTORY_COL.
+ */
+export const HISTORY_COL =
+  "grid grid-cols-[minmax(6.5rem,1.2fr)_4rem_minmax(8.5rem,1.1fr)_3.5rem_4.25rem_4.25rem_4rem_3.75rem_3.5rem_3.25rem_5rem] items-center gap-x-2.5 px-3";
 
 function formatLabDate(
   iso: string | Date | null | undefined,
@@ -35,6 +38,16 @@ function fmtPct(n?: number | null) {
   return n > 0 ? `+${s}` : s;
 }
 
+function fmtWinPct(n?: number | null) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  return `${n.toFixed(1)}%`;
+}
+
+function fmtRatio(n?: number | null) {
+  if (n == null || !Number.isFinite(n)) return "—";
+  return n.toFixed(2);
+}
+
 function statusTone(status: string): string {
   if (status === "done") {
     return "bg-[var(--brand-soft)] text-[var(--brand-text)]";
@@ -45,11 +58,18 @@ function statusTone(status: string): string {
   return "bg-[var(--surface-2)] text-[var(--muted)]";
 }
 
+function tonePct(n?: number | null): string {
+  if (typeof n !== "number" || !Number.isFinite(n)) {
+    return "text-[var(--muted)]";
+  }
+  return n >= 0 ? "text-[var(--up)]" : "text-[var(--down)]";
+}
+
 export function StrategyLabHistoryHeader() {
   const t = useTranslations("strategies");
   return (
     <div
-      className={`${COL} shrink-0 border-b border-[var(--border)] bg-[var(--surface-2)] py-2 text-[11px] font-medium text-[var(--muted)]`}
+      className={`${HISTORY_COL} shrink-0 border-b border-[var(--border)] bg-[var(--surface-2)] py-2 text-[11px] font-medium text-[var(--muted)]`}
       role="row"
     >
       <span>{t("historyColStrategy")}</span>
@@ -57,7 +77,10 @@ export function StrategyLabHistoryHeader() {
       <span>{t("historyColRange")}</span>
       <span>{t("status")}</span>
       <span className="text-right">{t("historyColReturn")}</span>
+      <span className="text-right">{t("historyColBuyHold")}</span>
       <span className="text-right">{t("historyColMaxDd")}</span>
+      <span className="text-right">{t("historyColWinRate")}</span>
+      <span className="text-right">{t("historyColSharpe")}</span>
       <span className="text-right">{t("historyColTrades")}</span>
       <span className="text-right">{t("historyColDate")}</span>
     </div>
@@ -68,7 +91,10 @@ export function StrategyLabHistoryRow({ row }: { row: ReplayRow }) {
   const t = useTranslations("strategies");
   const locale = useLocale();
   const ret = row.result?.totalReturnPct;
+  const bh = row.result?.buyHoldReturnPct;
   const dd = row.result?.maxDrawdownPct;
+  const win = row.result?.winRate;
+  const sharpe = row.result?.sharpeRatio;
   const trades = row.result?.tradeCount;
   const statusKey =
     row.status === "done"
@@ -86,10 +112,10 @@ export function StrategyLabHistoryRow({ row }: { row: ReplayRow }) {
     <li className="border-b border-[var(--border)] last:border-0">
       <Link
         href={`/strategies/${row.strategyId}?replayId=${row.id}`}
-        className={`${COL} py-2.5 transition hover:bg-[var(--surface-2)]/70`}
+        className={`${HISTORY_COL} py-2.5 transition hover:bg-[var(--surface-2)]/70`}
       >
         <span className="min-w-0 truncate text-[13px] font-medium text-[var(--foreground)]">
-          {row.strategyName}
+          {row.strategyName?.trim() || "—"}
         </span>
         <span className="truncate font-medium tabular-nums text-[var(--foreground)]">
           {row.symbol}
@@ -105,18 +131,23 @@ export function StrategyLabHistoryRow({ row }: { row: ReplayRow }) {
           </span>
         </span>
         <span
-          className={`text-right text-[12px] font-medium tabular-nums ${
-            typeof ret === "number"
-              ? ret >= 0
-                ? "text-[var(--up)]"
-                : "text-[var(--down)]"
-              : "text-[var(--muted)]"
-          }`}
+          className={`text-right text-[12px] font-medium tabular-nums ${tonePct(ret)}`}
         >
           {fmtPct(ret)}
         </span>
+        <span
+          className={`text-right text-[12px] tabular-nums ${tonePct(bh)}`}
+        >
+          {fmtPct(bh)}
+        </span>
         <span className="text-right text-[12px] tabular-nums text-[var(--muted)]">
           {typeof dd === "number" ? fmtPct(dd) : "—"}
+        </span>
+        <span className="text-right text-[12px] tabular-nums text-[var(--muted)]">
+          {fmtWinPct(win)}
+        </span>
+        <span className="text-right text-[12px] tabular-nums text-[var(--muted)]">
+          {fmtRatio(sharpe)}
         </span>
         <span className="text-right text-[12px] tabular-nums text-[var(--muted)]">
           {typeof trades === "number" ? trades : "—"}

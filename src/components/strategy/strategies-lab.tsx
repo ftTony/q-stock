@@ -38,6 +38,7 @@ import {
   LAB_SIDEBAR_PRIMARY_BTN,
   StrategiesLabGuestRail,
 } from "@/components/strategy/strategies-lab-guest-rail";
+import { RuleCandidateConsole } from "@/components/strategy/mining/rule-candidate-console";
 import { formatDate } from "@/lib/format-number";
 import {
   useStrategiesLabStore,
@@ -299,6 +300,7 @@ export function StrategiesLab() {
                 ["templates", t("templates")],
                 ["mine", t("mine")],
                 ["history", t("history")],
+                ["mining", t("miningTab")],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -330,11 +332,19 @@ export function StrategiesLab() {
           ) : null}
         </div>
 
-        <p className="shrink-0 px-3 pt-2.5 text-[11px] leading-relaxed text-[var(--muted)] sm:px-4 sm:text-[12px]">
-          {t("disclaimer")}
-        </p>
+        {tab !== "mining" ? (
+          <p className="shrink-0 px-3 pt-2.5 text-[11px] leading-relaxed text-[var(--muted)] sm:px-4 sm:text-[12px]">
+            {t("disclaimer")}
+          </p>
+        ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4">
+        <div
+          className={
+            tab === "mining"
+              ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+              : "flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4"
+          }
+        >
           {tab === "templates" ? (
             listLoading ? (
               <StrategyLabCardGridSkeleton count={cardPageSize} />
@@ -469,7 +479,7 @@ export function StrategiesLab() {
               />
             ) : (
               <div className="flex min-h-0 flex-1 flex-col overflow-x-auto">
-                <div className="flex min-h-0 min-w-[44rem] flex-1 flex-col border border-[var(--border)]">
+                <div className="flex min-h-0 min-w-[56rem] flex-1 flex-col border border-[var(--border)]">
                   <StrategyLabHistoryHeader />
                   <PaginatedList
                     items={replays}
@@ -483,6 +493,23 @@ export function StrategiesLab() {
                     )}
                   />
                 </div>
+              </div>
+            )
+          ) : null}
+
+          {tab === "mining" ? (
+            !session?.user ? (
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
+                <AuthLoginGate
+                  compact
+                  title={t("loginTitle")}
+                  body={t("loginBody")}
+                  hint=""
+                />
+              </div>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <RuleCandidateConsole />
               </div>
             )
           ) : null}

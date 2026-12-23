@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type StrategiesLabTab = "templates" | "mine" | "history";
+export type StrategiesLabTab = "templates" | "mine" | "history" | "mining";
 
 type StrategiesLabState = {
   tab: StrategiesLabTab;

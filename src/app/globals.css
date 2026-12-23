@@ -730,10 +730,13 @@ th.qt-col-drop-target {
 }
 
 .qt-indeterminate-bar {
+  display: block;
   width: 36%;
   height: 100%;
   background: var(--brand);
   animation: qtIndeterminate 1.15s ease-in-out infinite;
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 @media (prefers-reduced-motion: reduce) {

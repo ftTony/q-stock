@@ -18,7 +18,12 @@ from app.models.social import (
     RedeemRedemption,
     ResearchCard,
 )
-from app.models.strategy import Strategy, StrategyReplay
+from app.models.strategy import (
+    Strategy,
+    StrategyLabReport,
+    StrategyMiningJob,
+    StrategyReplay,
+)
 from app.models.suggestions import FeatureSuggestion
 from app.models.user import (
     InviteCode,
@@ -52,6 +57,8 @@ __all__ = [
     "TradeNotify",
     "Strategy",
     "StrategyReplay",
+    "StrategyLabReport",
+    "StrategyMiningJob",
     "Comment",
     "ResearchCard",
     "RedeemCode",

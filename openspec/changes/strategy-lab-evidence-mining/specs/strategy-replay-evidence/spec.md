@@ -25,12 +25,19 @@
 - **THEN** 首屏主指标基于完整所选区间，而非系统自动挑选的最优子窗
 
 ### Requirement: Bounded walk-forward out-of-sample
-系统 SHALL 支持对单标的日 K 规则回放运行有界滚动样本外（折数与窗口长度有上限），在 Worker 或等价后台串行计算；样本外曲线/指标与样本内结果分开展示，并标注折数与训练/测试划分。
+系统 SHALL 支持对单标的日 K 规则回放运行有界滚动样本外（折数与窗口长度有上限），由 **Python Worker**（或同进程策略 job 排水）串行计算；样本外曲线/指标与样本内结果分开展示，并标注折数与训练/测试划分。
 
 #### Scenario: User runs walk-forward on a strategy
 - **WHEN** 用户在容量允许下对某策略+标的启动 walk-forward
-- **THEN** 任务进入后台队列；完成后可见逐折样本外摘要，且未阻塞其它用户请求路径做全量重算
+- **THEN** 任务进入后台队列并由 Python 执行；完成后可见逐折样本外摘要，且未阻塞 HTTP 请求路径做全量重算
 
 #### Scenario: Quota or fold limit exceeded
 - **WHEN** 请求超过折数上限或用户日配额
 - **THEN** 系统拒绝或降级并给出可理解说明，不启动无界计算
+
+### Requirement: Python executes rule replay
+规则回放与实验室批处理（对比/参数表/篮，若在本变更范围启用）的成交与指标计算 SHALL 在 Python 策略引擎中执行；应用前端 MUST NOT 将 TypeScript `replay-engine` 作为生产热路径。
+
+#### Scenario: Replay job drained by Python worker
+- **WHEN** 存在 `pending` 的策略回放任务且 Worker 运行
+- **THEN** Python 侧认领并写入结果（含证据包字段）；失败时任务标记失败且进程不退出

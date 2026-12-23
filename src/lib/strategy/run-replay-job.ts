@@ -1,3 +1,7 @@
+/**
+ * @deprecated Prefer Python Worker (`app.strategy.jobs.replay_tick`).
+ * Enable only via `tickJobs({ forceTsStrategyDrain: true })`.
+ */
 import { prisma } from "@/lib/db";
 import { claimByIds } from "@/lib/jobs/claim";
 import { loadReplayBars } from "@/lib/strategy/load-replay-bars";

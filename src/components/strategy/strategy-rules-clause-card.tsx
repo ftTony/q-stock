@@ -19,6 +19,12 @@ export function defaultClause(type: RuleClause["type"]): RuleClause {
       return { type, pct: 10 };
     case "price_level":
       return { type, op: "lte", price: 100 };
+    case "rsi_threshold":
+      return { type, period: 14, level: 30, op: "cross_up" };
+    case "momentum_pct":
+      return { type, lookback: 20, pct: 2, op: "gt" };
+    case "drawdown_from_high":
+      return { type, lookback: 60, pct: 8 };
   }
 }
 

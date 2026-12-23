@@ -56,6 +56,36 @@ export function clauseSentenceParts(
         { text: clause.op === "lte" ? "≤" : "≥", accent: true },
         { text: String(clause.price), accent: true },
       ];
+    case "rsi_threshold": {
+      const opLabel =
+        clause.op === "gt"
+          ? ">"
+          : clause.op === "lt"
+            ? "<"
+            : clause.op === "cross_up"
+              ? t("ruleRsiCrossUp")
+              : t("ruleRsiCrossDown");
+      return [
+        { text: t("blockSentRsi1") },
+        { text: String(clause.period), accent: true },
+        { text: opLabel, accent: true },
+        { text: String(clause.level), accent: true },
+      ];
+    }
+    case "momentum_pct":
+      return [
+        { text: t("blockSentMom1") },
+        { text: String(clause.lookback), accent: true },
+        { text: clause.op === "gt" ? ">" : "<", accent: true },
+        { text: `${clause.pct}%`, accent: true },
+      ];
+    case "drawdown_from_high":
+      return [
+        { text: t("blockSentDd1") },
+        { text: String(clause.lookback), accent: true },
+        { text: t("blockSentDd2") },
+        { text: `${clause.pct}%`, accent: true },
+      ];
   }
 }
 

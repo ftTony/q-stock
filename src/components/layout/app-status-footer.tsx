@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth/react";
 import { useTranslations } from "next-intl";
 import { MarketSessionStatus } from "@/components/layout/market-session-status";
 import { StatusFooterClock } from "@/components/layout/status-footer-clock";

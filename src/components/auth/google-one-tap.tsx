@@ -96,25 +96,39 @@ export function GoogleOneTapGate({ clientId }: { clientId: string }) {
       const gsi = await loadGsi();
       if (!gsi || cancelled) return;
       prompted.current = true;
-      gsi.initialize({
-        client_id: clientId,
-        use_fedcm_for_prompt: true,
-        auto_select: false,
-        callback: (response) => {
-          const credential = response?.credential;
-          if (!credential) return;
-          void signIn("onetap", {
-            credential,
-            callbackUrl: localizedPath(locale, "/auth/continue"),
-          });
-        },
-      });
-      gsi.prompt((notification) => {
-        // Google throttles repeats itself; once any terminal moment fires
-        // (dismissed / skipped / suppressed) we stop re-prompting this visit.
+
+      // FedCM often fails on localhost / blocked third-party with NetworkError
+      // (Next 15 surfaces that as a blocking console overlay). Prefer FedCM on
+      // public HTTPS origins only; elsewhere fall back to legacy prompt.
+      const host = window.location.hostname;
+      const useFedCm =
+        window.isSecureContext &&
+        host !== "localhost" &&
+        host !== "127.0.0.1";
+
+      try {
+        gsi.initialize({
+          client_id: clientId,
+          use_fedcm_for_prompt: useFedCm,
+          auto_select: false,
+          callback: (response) => {
+            const credential = response?.credential;
+            if (!credential) return;
+            void signIn("onetap", {
+              credential,
+              callbackUrl: localizedPath(locale, "/auth/continue"),
+            });
+          },
+        });
+        gsi.prompt((notification) => {
+          // Google throttles repeats; any terminal moment ends this visit.
+          prompted.current = true;
+          void notification;
+        });
+      } catch {
+        // Initialize/prompt can throw when FedCM is unavailable.
         prompted.current = true;
-        void notification;
-      });
+      }
     })();
 
     return () => {

@@ -5,6 +5,21 @@ import { PaginatedList } from "@/components/ui/paginated-list";
 
 const TRADE_PAGE_SIZE = 10;
 
+export type ReplayEvidenceView = {
+  symbol?: string;
+  assetType?: string;
+  rangeFrom?: string;
+  rangeTo?: string;
+  adjust?: string;
+  fill?: string;
+  slipBps?: number;
+  initialCash?: number;
+  barCount?: number;
+  maxBars?: number;
+  generatedAt?: string;
+  disclaimer?: string;
+};
+
 export type ReplayResultView = {
   totalReturnPct?: number;
   maxDrawdownPct?: number;
@@ -14,6 +29,16 @@ export type ReplayResultView = {
   sharpeRatio?: number | null;
   calmarRatio?: number | null;
   assumptions?: Record<string, unknown>;
+  evidence?: ReplayEvidenceView;
+  walkForward?: {
+    status?: string;
+    foldCount?: number;
+    folds?: Array<{
+      fold: number;
+      metrics?: { totalReturnPct?: number; maxDrawdownPct?: number };
+    }>;
+    message?: string;
+  };
   equityCurve?: Array<{ t: number; equity: number; buyHold: number }>;
   trades?: Array<{
     side: string;
@@ -108,22 +133,20 @@ export function StrategyReplayPanel({
 
   if (status === "pending" || status === "running") {
     return (
-      <div className="relative overflow-hidden rounded-none border border-[var(--border)] bg-[var(--panel)]">
-        <div
-          className="absolute inset-y-0 left-0 w-0.5 bg-[var(--brand)]"
-          aria-hidden
-        />
-        <div className="px-3 py-3 pl-3.5">
+      <div className="flex flex-col items-center gap-4 px-2 py-2">
+        <div className="max-w-sm text-center">
           <p className="text-[13px] font-medium text-[var(--foreground)]">
             {t("replayRunning")}
           </p>
-          <p className="mt-0.5 text-[12px] leading-snug text-[var(--muted)]">
+          <p className="mt-1 text-[12px] leading-snug text-[var(--muted)]">
             {t("replayRunningHint")}
           </p>
         </div>
         <div
-          className="h-0.5 overflow-hidden bg-[var(--border)]"
-          aria-hidden
+          className="h-[2px] w-full max-w-[16rem] overflow-hidden bg-[var(--border)]"
+          role="progressbar"
+          aria-busy="true"
+          aria-valuetext={t("replayRunning")}
         >
           <div className="qt-indeterminate-bar" />
         </div>
@@ -133,9 +156,9 @@ export function StrategyReplayPanel({
 
   if (status === "failed") {
     return (
-      <div className="rounded-none border border-[var(--down)]/30 bg-[var(--panel)] px-4 py-6 text-sm text-[var(--down)]">
+      <p className="px-2 py-2 text-center text-[13px] text-[var(--down)]">
         {error || t("replayFailed")}
-      </div>
+      </p>
     );
   }
 
@@ -207,13 +230,82 @@ export function StrategyReplayPanel({
         </div>
       </div>
 
-      {result.assumptions ? (
+      {result.evidence ? (
+        <div className="rounded-none border border-[var(--border)] bg-[var(--panel)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--muted)]">
+          <div className="mb-1 font-medium text-[var(--foreground)]">
+            {t("evidenceTitle")}
+          </div>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+            <div>
+              <dt className="inline text-[var(--muted)]">{t("symbol")}: </dt>
+              <dd className="inline tabular-nums">
+                {String(result.evidence.symbol ?? "—")}
+              </dd>
+            </div>
+            <div>
+              <dt className="inline">{t("from")}/{t("to")}: </dt>
+              <dd className="inline tabular-nums">
+                {String(result.evidence.rangeFrom ?? "—").slice(0, 10)} →{" "}
+                {String(result.evidence.rangeTo ?? "—").slice(0, 10)}
+              </dd>
+            </div>
+            <div>
+              <dt className="inline">{t("evidenceAdjust")}: </dt>
+              <dd className="inline">{String(result.evidence.adjust ?? "forward")}</dd>
+            </div>
+            <div>
+              <dt className="inline">{t("assumptions")}: </dt>
+              <dd className="inline">
+                fill={String(result.evidence.fill ?? "signal_close")}, slip=
+                {String(result.evidence.slipBps ?? 5)}bps
+              </dd>
+            </div>
+            <div>
+              <dt className="inline">{t("evidenceBars")}: </dt>
+              <dd className="inline tabular-nums">
+                {String(result.evidence.barCount ?? "—")} / max{" "}
+                {String(result.evidence.maxBars ?? 800)}
+              </dd>
+            </div>
+            <div>
+              <dt className="inline">{t("evidenceGenerated")}: </dt>
+              <dd className="inline tabular-nums">
+                {String(result.evidence.generatedAt ?? "—").slice(0, 19)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      ) : result.assumptions ? (
         <p className="text-[11px] text-[var(--muted)]">
           {t("assumptions")}: fill=
           {String(result.assumptions.fill ?? "signal_close")}, slip=
           {String(result.assumptions.slipBps ?? 5)}bps, bars=
           {String(result.assumptions.barCount ?? "—")}
+          <span className="mt-1 block text-[var(--brand-text)]">
+            {t("evidenceRerunHint")}
+          </span>
         </p>
+      ) : (
+        <p className="text-[11px] text-[var(--muted)]">{t("evidenceRerunHint")}</p>
+      )}
+
+      {result.walkForward?.folds?.length ? (
+        <div className="rounded-none border border-[var(--border)] bg-[var(--panel)] px-3 py-2.5">
+          <div className="mb-1.5 text-[12px] font-medium">
+            {t("miningWalkForward")}
+          </div>
+          <ul className="space-y-1 text-[11px] text-[var(--muted)]">
+            {result.walkForward.folds.map((f) => (
+              <li key={f.fold} className="flex justify-between tabular-nums">
+                <span>{t("miningFold", { n: f.fold })}</span>
+                <span>
+                  {fmtPct(f.metrics?.totalReturnPct)} / DD{" "}
+                  {fmtPct(f.metrics?.maxDrawdownPct)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {result.trades && result.trades.length > 0 ? (

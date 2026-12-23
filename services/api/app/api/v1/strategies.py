@@ -55,8 +55,12 @@ def serialize_strategy(s: Strategy) -> dict:
     }
 
 
-def serialize_replay(r: StrategyReplay) -> dict:
-    return {
+def serialize_replay(
+    r: StrategyReplay,
+    *,
+    strategy_name: str | None = None,
+) -> dict:
+    out: dict = {
         "id": r.id,
         "userId": r.userId,
         "strategyId": r.strategyId,
@@ -73,6 +77,9 @@ def serialize_replay(r: StrategyReplay) -> dict:
         "createdAt": r.createdAt,
         "updatedAt": r.updatedAt,
     }
+    if strategy_name is not None:
+        out["strategyName"] = strategy_name
+    return out
 
 
 @router.get("/strategies")
@@ -170,12 +177,17 @@ async def list_all_replays(
     user: User = Depends(require_user),
 ) -> dict:
     res = await db.execute(
-        select(StrategyReplay)
+        select(StrategyReplay, Strategy.name)
+        .join(Strategy, Strategy.id == StrategyReplay.strategyId)
         .where(StrategyReplay.userId == user.id)
         .order_by(StrategyReplay.createdAt.desc())
         .limit(50)
     )
-    return {"replays": [serialize_replay(r) for r in res.scalars()]}
+    return {
+        "replays": [
+            serialize_replay(r, strategy_name=name) for r, name in res.all()
+        ]
+    }
 
 
 @router.get("/strategies/{strategy_id}")

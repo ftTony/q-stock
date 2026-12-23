@@ -5,6 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from app.strategy.jobs.lab_tick import tick_strategy_lab_reports
+from app.strategy.jobs.mining_tick import tick_strategy_mining
+from app.strategy.jobs.replay_tick import tick_strategy_replays
 from app.worker.alerts_tick import tick_alerts
 from app.worker.config import poll_interval_seconds
 from app.worker.digest_tick import tick_watchlist_digest
@@ -15,8 +18,6 @@ from app.worker.sitemap_tick import tick_seo_sitemap
 
 log = logging.getLogger(__name__)
 
-_strategy_warned = False
-
 
 async def _safe(name: str, coro) -> None:  # type: ignore[no-untyped-def]
     try:
@@ -26,14 +27,11 @@ async def _safe(name: str, coro) -> None:  # type: ignore[no-untyped-def]
 
 
 async def tick_once() -> None:
-    global _strategy_warned
     await _safe("alerts", tick_alerts())
     await _safe("paper", tick_paper_orders())
-    if not _strategy_warned:
-        log.warning(
-            "[jobs] strategy_replay/lab not ported — skipping (use worker:node if needed)"
-        )
-        _strategy_warned = True
+    await _safe("strategy-replay", tick_strategy_replays(2))
+    await _safe("strategy-lab", tick_strategy_lab_reports(1))
+    await _safe("strategy-mining", tick_strategy_mining(1))
     await _safe("digest", tick_watchlist_digest())
     await _safe("close-push", tick_watchlist_close_push())
     await _safe("sitemap", tick_seo_sitemap())

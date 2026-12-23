@@ -1,12 +1,13 @@
 /**
- * Must load before `next-auth/react`. That module captures `console.error` into
- * its logger at import time; patching later (useEffect) never reaches Auth.js.
+ * Patch `console.error` before auth / GSI clients log into Next 15's
+ * blocking "Console Error" overlay.
  *
  * Soft-nav / HMR can make `/api/auth/*` return non-JSON; Auth.js then
- * `console.error(ClientFetchError)` and Next 15 shows a blocking overlay.
+ * `console.error(ClientFetchError)`. Google One Tap (FedCM) often fails on
+ * localhost / blocked third-party with `NetworkError` — not an app crash.
  *
  * Turbopack may also `console.error` a false-positive HMR pattern match on
- * large `messages/*.json` edits; that is not an app failure.
+ * large `messages/*.json` edits.
  */
 function argText(arg: unknown): string {
   if (typeof arg === "string") return arg;
@@ -14,7 +15,11 @@ function argText(arg: unknown): string {
     const err = arg as { message?: string; name?: string };
     return `${err.name ?? ""} ${err.message ?? ""}`;
   }
-  return "";
+  return String(arg ?? "");
+}
+
+function joined(args: unknown[]): string {
+  return args.map(argText).join(" ");
 }
 
 function isAuthClientFetchNoise(args: unknown[]): boolean {
@@ -50,6 +55,11 @@ function isAuthClientFetchNoise(args: unknown[]): boolean {
   return false;
 }
 
+/** Google Identity Services client diagnostics — not app failures. */
+function isGsiLoggerNoise(args: unknown[]): boolean {
+  return joined(args).includes("[GSI_LOGGER]");
+}
+
 function isTurbopackJsonHmrNoise(args: unknown[]): boolean {
   return args.some((arg) => {
     const text = argText(arg);
@@ -65,6 +75,10 @@ if (typeof window !== "undefined") {
   console.error = (...args: unknown[]) => {
     if (isAuthClientFetchNoise(args)) {
       console.warn("[auth] client fetch soft-failed (ignored)");
+      return;
+    }
+    if (isGsiLoggerNoise(args)) {
+      console.warn("[auth] Google Identity Services noise (ignored)");
       return;
     }
     if (isTurbopackJsonHmrNoise(args)) {

@@ -87,7 +87,7 @@ export function StrategyRulesBlockEditModal({
       <div
         role="dialog"
         aria-modal
-        className="relative z-10 w-full max-w-sm rounded-lg border border-[var(--border)] bg-[var(--panel)] p-4 shadow-xl"
+        className="relative z-10 w-full max-w-sm rounded-none border border-[var(--border)] bg-[var(--panel)] p-4 shadow-xl"
       >
         <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
         <p className="mt-1 text-[12px] text-[var(--muted)]">
@@ -116,7 +116,7 @@ export function StrategyRulesBlockEditModal({
           {onRemove && !disabled ? (
             <button
               type="button"
-              className="text-[12px] text-[var(--down)] hover:underline"
+              className="qt-btn qt-btn-ghost h-8 px-3 text-[12px] text-[var(--danger)] hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)]"
               onClick={() => {
                 onRemove();
                 onClose();
@@ -271,6 +271,94 @@ function ClauseFields({
             step={0.01}
             onChange={(price) => onChange({ ...clause, price })}
           />
+        </>
+      ) : null}
+      {clause.type === "rsi_threshold" ? (
+        <>
+          <Num
+            value={clause.period}
+            disabled={disabled}
+            min={2}
+            max={100}
+            onChange={(period) => onChange({ ...clause, period })}
+          />
+          <QtSelect
+            value={clause.op}
+            disabled={disabled}
+            className="w-[6.5rem] shrink-0"
+            triggerClassName={selectTrigger}
+            options={[
+              { value: "gt", label: ">" },
+              { value: "lt", label: "<" },
+              { value: "cross_up", label: t("ruleRsiCrossUp") },
+              { value: "cross_down", label: t("ruleRsiCrossDown") },
+            ]}
+            onChange={(v) =>
+              onChange({
+                ...clause,
+                op: v as "gt" | "lt" | "cross_up" | "cross_down",
+              })
+            }
+          />
+          <Num
+            value={clause.level}
+            disabled={disabled}
+            min={1}
+            max={99}
+            step={1}
+            onChange={(level) => onChange({ ...clause, level })}
+          />
+        </>
+      ) : null}
+      {clause.type === "momentum_pct" ? (
+        <>
+          <Num
+            value={clause.lookback}
+            disabled={disabled}
+            min={1}
+            max={250}
+            onChange={(lookback) => onChange({ ...clause, lookback })}
+          />
+          <QtSelect
+            value={clause.op}
+            disabled={disabled}
+            className="w-[3.75rem] shrink-0"
+            triggerClassName={selectTrigger}
+            options={[
+              { value: "gt", label: ">" },
+              { value: "lt", label: "<" },
+            ]}
+            onChange={(v) => onChange({ ...clause, op: v as "gt" | "lt" })}
+          />
+          <Num
+            value={clause.pct}
+            disabled={disabled}
+            min={0.1}
+            max={200}
+            step={0.1}
+            onChange={(pct) => onChange({ ...clause, pct })}
+          />
+          <span className="text-[11px] text-[var(--muted)]">%</span>
+        </>
+      ) : null}
+      {clause.type === "drawdown_from_high" ? (
+        <>
+          <Num
+            value={clause.lookback}
+            disabled={disabled}
+            min={1}
+            max={250}
+            onChange={(lookback) => onChange({ ...clause, lookback })}
+          />
+          <Num
+            value={clause.pct}
+            disabled={disabled}
+            min={0.1}
+            max={100}
+            step={0.1}
+            onChange={(pct) => onChange({ ...clause, pct })}
+          />
+          <span className="text-[11px] text-[var(--muted)]">%</span>
         </>
       ) : null}
     </div>

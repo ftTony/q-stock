@@ -24,7 +24,28 @@ export async function GET(req: Request) {
   const status = url.searchParams.get("status");
   const symbol = url.searchParams.get("symbol");
   const assetType = url.searchParams.get("assetType");
+  const strategyId = url.searchParams.get("strategyId");
+  const filledFrom = url.searchParams.get("filledFrom");
+  const filledTo = url.searchParams.get("filledTo");
   const accountType = url.searchParams.get("accountType") === "margin" ? "margin" : "cash";
+  const takeRaw = Number(url.searchParams.get("take") ?? "100");
+  const take = Number.isFinite(takeRaw)
+    ? Math.min(100, Math.max(1, Math.floor(takeRaw)))
+    : 100;
+
+  const filledAtFilter =
+    filledFrom || filledTo
+      ? {
+          filledAt: {
+            ...(filledFrom && !Number.isNaN(Date.parse(filledFrom))
+              ? { gte: new Date(filledFrom) }
+              : {}),
+            ...(filledTo && !Number.isNaN(Date.parse(filledTo))
+              ? { lte: new Date(filledTo) }
+              : {}),
+          },
+        }
+      : {};
 
   const orders = await prisma.paperOrder.findMany({
     where: {
@@ -46,9 +67,14 @@ export async function GET(req: Request) {
       assetType === "cn"
         ? { assetType }
         : {}),
+      ...(strategyId ? { strategyId } : {}),
+      ...filledAtFilter,
     },
-    orderBy: { createdAt: "desc" },
-    take: 100,
+    orderBy:
+      strategyId || filledFrom || filledTo
+        ? { filledAt: "desc" }
+        : { createdAt: "desc" },
+    take,
     include: { strategy: { select: { id: true, name: true } } },
   });
 

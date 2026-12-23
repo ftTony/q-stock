@@ -15,6 +15,7 @@ from app.api.v1 import (
     review,
     screener,
     strategies,
+    strategy_mining,
     trade_notifies,
     trade_password,
     trading,
@@ -35,6 +36,7 @@ api_router.include_router(screener.router, tags=["screener"])
 api_router.include_router(watchlist.router, tags=["watchlist"])
 api_router.include_router(trading.router, prefix="/trading", tags=["trading"])
 api_router.include_router(trade_password.router, prefix="/trading", tags=["trading"])
+api_router.include_router(strategy_mining.router, tags=["strategies-mining"])
 api_router.include_router(strategies.router, tags=["strategies"])
 api_router.include_router(user.router, tags=["user"])
 api_router.include_router(mcp_tokens.router, tags=["user"])

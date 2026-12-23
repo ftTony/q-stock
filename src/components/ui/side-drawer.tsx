@@ -65,6 +65,17 @@ export function SideDrawer(props: {
 
   const passThrough = Boolean(props.passThroughBackdrop);
 
+  /** Ignore backdrop close for one frame after open — opening click must not punch through. */
+  const [backdropArmed, setBackdropArmed] = useState(false);
+  useEffect(() => {
+    if (!props.open) {
+      setBackdropArmed(false);
+      return;
+    }
+    const id = window.setTimeout(() => setBackdropArmed(true), 80);
+    return () => window.clearTimeout(id);
+  }, [props.open]);
+
   useEffect(() => {
     if (!props.open) return;
     const prev = document.body.style.overflow;
@@ -130,8 +141,10 @@ export function SideDrawer(props: {
       <button
         type="button"
         aria-label={closeLabel}
-        tabIndex={props.open && !passThrough ? 0 : -1}
-        onClick={passThrough ? undefined : props.onClose}
+        tabIndex={props.open && !passThrough && backdropArmed ? 0 : -1}
+        onClick={
+          passThrough || !backdropArmed ? undefined : () => props.onClose()
+        }
         style={
           {
             ...(top > 0 ? { top } : null),
@@ -141,11 +154,13 @@ export function SideDrawer(props: {
         className={`absolute inset-x-0 bottom-0 bg-black/40 transition-opacity duration-300 ${
           top > 0 ? "" : "top-0"
         } ${
-          props.open
-            ? passThrough
+          !props.open
+            ? "pointer-events-none opacity-0"
+            : passThrough
               ? "pointer-events-none opacity-20"
-              : "opacity-100"
-            : "opacity-0"
+              : backdropArmed
+                ? "opacity-100"
+                : "pointer-events-none opacity-100"
         }`}
       />
       <aside
@@ -154,7 +169,9 @@ export function SideDrawer(props: {
         aria-label={props.title}
         data-tour={props.dataTour}
         style={panelStyle}
-        className={`qt-portal-shell pointer-events-auto absolute ${yClass} ${sidePos} flex ${width} flex-col ${sideBorder} bg-[var(--panel)] pb-[env(safe-area-inset-bottom,0px)] shadow-2xl transition-transform duration-300 ease-out ${
+        className={`qt-portal-shell absolute ${yClass} ${sidePos} flex ${width} flex-col ${sideBorder} bg-[var(--panel)] pb-[env(safe-area-inset-bottom,0px)] shadow-2xl transition-transform duration-300 ease-out ${
+          props.open ? "pointer-events-auto" : "pointer-events-none"
+        } ${
           useEdgeTransform
             ? ""
             : props.open
@@ -206,7 +223,7 @@ export function SideDrawer(props: {
             </button>
           </div>
         </header>
-        <div className="aw-drawer-body min-h-0 flex-1 overflow-y-auto overscroll-contain qt-scroll">
+        <div className="aw-drawer-body flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain qt-scroll">
           {bodyLive ? props.children : null}
         </div>
       </aside>

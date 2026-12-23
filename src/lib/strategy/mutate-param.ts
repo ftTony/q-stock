@@ -21,6 +21,7 @@ const PRESETS: Record<string, number[]> = {
   lookback: [10, 20, 60],
   bars: [5, 10, 20],
   pct: [5, 10, 15],
+  level: [20, 30, 70],
 };
 
 function clauseLabel(c: RuleClause, key: string): string {
@@ -39,6 +40,18 @@ function clauseLabel(c: RuleClause, key: string): string {
       return `Stop % (${c.pct})`;
     case "take_profit_pct":
       return `Take profit % (${c.pct})`;
+    case "rsi_threshold":
+      return key === "period"
+        ? `RSI period (${c.period})`
+        : `RSI level (${c.level})`;
+    case "momentum_pct":
+      return key === "lookback"
+        ? `Momentum lookback (${c.lookback})`
+        : `Momentum % (${c.pct})`;
+    case "drawdown_from_high":
+      return key === "lookback"
+        ? `Drawdown lookback (${c.lookback})`
+        : `Drawdown % (${c.pct})`;
     default:
       return key;
   }
@@ -57,6 +70,12 @@ function keysForClause(c: RuleClause): string[] {
     case "stop_pct":
     case "take_profit_pct":
       return ["pct"];
+    case "rsi_threshold":
+      return ["period", "level"];
+    case "momentum_pct":
+      return ["lookback", "pct"];
+    case "drawdown_from_high":
+      return ["lookback", "pct"];
     default:
       return [];
   }

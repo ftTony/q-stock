@@ -41,6 +41,9 @@ type Replay = {
   error: string | null;
   result: ReplayResultView | null;
   shareToken?: string | null;
+  rangeFrom?: string | null;
+  rangeTo?: string | null;
+  strategyId?: string | null;
 };
 
 type Quota = { used: number; limit: number };

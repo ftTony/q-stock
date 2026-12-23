@@ -16,7 +16,7 @@ export type StrategyRow = {
 export type ReplayRow = {
   id: string;
   strategyId: string;
-  strategyName: string;
+  strategyName?: string | null;
   symbol: string;
   assetType: string;
   status: string;
@@ -29,6 +29,7 @@ export type ReplayRow = {
     tradeCount?: number;
     winRate?: number | null;
     buyHoldReturnPct?: number;
+    sharpeRatio?: number | null;
   } | null;
 };
 

@@ -63,6 +63,12 @@ function isMigratedStrategyPath(pathOnly: string): boolean {
   if (pathOnly === "/api/strategies/replays" || pathOnly.startsWith("/api/strategies/replays?")) {
     return true;
   }
+  if (
+    pathOnly === "/api/strategies/mining" ||
+    pathOnly.startsWith("/api/strategies/mining/")
+  ) {
+    return true;
+  }
   return /^\/api\/strategies\/[^/]+(\/replay)?$/.test(pathOnly);
 }
 

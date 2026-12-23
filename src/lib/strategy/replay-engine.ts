@@ -1,6 +1,9 @@
 /**
  * Single-symbol daily rule replay (educational). Long-only.
  * Uses close prices; signal-day close fill + optional slip bps.
+ *
+ * @deprecated Production hot path is Python `app.strategy.engine.replay`.
+ * Kept for tests / emergency `forceTsStrategyDrain` fallback only.
  */
 
 export type ReplayBar = {
@@ -132,12 +135,130 @@ type RulesLite = {
   constraints?: { cooldownBars?: number };
 };
 
+/** Wilder RSI — parity with Python `factors.series._rsi`. */
+function rsiSeries(closes: number[], period: number): Array<number | null> {
+  const n = closes.length;
+  const out: Array<number | null> = Array(n).fill(null);
+  if (n < period + 1) return out;
+  let gains = 0;
+  let losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i]! - closes[i - 1]!;
+    if (d >= 0) gains += d;
+    else losses -= d;
+  }
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+  out[period] =
+    avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+  for (let i = period + 1; i < n; i++) {
+    const d = closes[i]! - closes[i - 1]!;
+    const gain = d > 0 ? d : 0;
+    const loss = d < 0 ? -d : 0;
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+    out[i] =
+      avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+  }
+  return out;
+}
+
+function rsiThresholdAt(
+  series: Array<number | null>,
+  i: number,
+  level: number,
+  op: string,
+): boolean {
+  const cur = series[i];
+  if (cur == null) return false;
+  if (op === "gt") return cur > level;
+  if (op === "lt") return cur < level;
+  const prev = i >= 1 ? series[i - 1] : null;
+  if (prev == null) return false;
+  if (op === "cross_up") return prev <= level && cur > level;
+  if (op === "cross_down") return prev >= level && cur < level;
+  return false;
+}
+
+function momentumPctAt(
+  closes: number[],
+  i: number,
+  lookback: number,
+  pct: number,
+  op: string,
+): boolean {
+  if (lookback < 1 || i < lookback) return false;
+  const base = closes[i - lookback]!;
+  if (!(base > 0)) return false;
+  const retPct = (closes[i]! / base - 1) * 100;
+  if (op === "gt") return retPct > pct;
+  if (op === "lt") return retPct < pct;
+  return false;
+}
+
+function drawdownFromHighAt(
+  closes: number[],
+  i: number,
+  lookback: number,
+  pct: number,
+): boolean {
+  if (lookback < 1 || i < lookback) return false;
+  let hi = -Infinity;
+  for (let j = i - lookback; j <= i; j++) hi = Math.max(hi, closes[j]!);
+  if (!(hi > 0)) return false;
+  return ((hi - closes[i]!) / hi) * 100 >= pct;
+}
+
+function evalNewClause(
+  clause: Record<string, unknown>,
+  closes: number[],
+  i: number,
+  rsiCache: Map<number, Array<number | null>>,
+): boolean | null {
+  const type = clause.type as string;
+  if (type === "rsi_threshold") {
+    const period = Number(clause.period);
+    let series = rsiCache.get(period);
+    if (!series) {
+      series = rsiSeries(closes, period);
+      rsiCache.set(period, series);
+    }
+    return rsiThresholdAt(
+      series,
+      i,
+      Number(clause.level),
+      String(clause.op ?? "gt"),
+    );
+  }
+  if (type === "momentum_pct") {
+    return momentumPctAt(
+      closes,
+      i,
+      Number(clause.lookback),
+      Number(clause.pct),
+      String(clause.op ?? "gt"),
+    );
+  }
+  if (type === "drawdown_from_high") {
+    return drawdownFromHighAt(
+      closes,
+      i,
+      Number(clause.lookback),
+      Number(clause.pct),
+    );
+  }
+  return null;
+}
+
 function entrySignal(
   rules: RulesLite,
   closes: number[],
   i: number,
+  rsiCache: Map<number, Array<number | null>>,
 ): boolean {
   return rules.entry.every((clause) => {
+    const extra = evalNewClause(clause, closes, i, rsiCache);
+    if (extra != null) return extra;
     const type = clause.type as string;
     if (type === "ma_cross") {
       const fast = Number(clause.fast);
@@ -176,8 +297,11 @@ function exitSignal(
   closes: number[],
   i: number,
   pos: NonNullable<Position>,
+  rsiCache: Map<number, Array<number | null>>,
 ): boolean {
   return rules.exit.some((clause) => {
+    const extra = evalNewClause(clause, closes, i, rsiCache);
+    if (extra != null) return extra;
     const type = clause.type as string;
     if (type === "ma_cross") {
       const fast = Number(clause.fast);
@@ -205,6 +329,12 @@ function exitSignal(
     if (type === "price_level") {
       const price = Number(clause.price);
       return clause.op === "lte" ? closes[i]! <= price : closes[i]! >= price;
+    }
+    if (type === "price_vs_ma") {
+      const period = Number(clause.period);
+      const ma = sma(closes, i, period);
+      if (ma == null) return false;
+      return clause.op === "gt" ? closes[i]! > ma : closes[i]! < ma;
     }
     return false;
   });
@@ -250,6 +380,7 @@ export function runReplay(
   let maxDd = 0;
   let lastEntryBar = -999;
   const cooldown = rules.constraints?.cooldownBars ?? 0;
+  const rsiCache = new Map<number, Array<number | null>>();
 
   const startClose = closes[0] ?? 0;
   const bhShares =
@@ -258,7 +389,7 @@ export function runReplay(
   for (let i = 1; i < bars.length; i++) {
     const px = closes[i]! * slip;
     const mark = closes[i]!;
-    if (pos && exitSignal(rules, closes, i, pos)) {
+    if (pos && exitSignal(rules, closes, i, pos, rsiCache)) {
       cash += pos.qty * (mark / slip);
       trades.push({
         side: "sell",
@@ -271,7 +402,7 @@ export function runReplay(
     } else if (
       !pos &&
       i - lastEntryBar > cooldown &&
-      entrySignal(rules, closes, i)
+      entrySignal(rules, closes, i, rsiCache)
     ) {
       const qty = sizeQty(rules, cash, px, mark);
       if (qty > 0 && cash >= qty * px) {

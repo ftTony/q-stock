@@ -30,7 +30,6 @@ import {
   moveClause,
   parseListNodeId,
   rulesLayoutKey,
-  type BlockNodeData,
 } from "@/components/strategy/strategy-rules-flow-model";
 import {
   clauseSentenceParts,
@@ -50,6 +49,9 @@ const ENTRY_TYPES: RuleClause["type"][] = [
   "break_high",
   "price_vs_ma",
   "hold_bars",
+  "rsi_threshold",
+  "momentum_pct",
+  "drawdown_from_high",
 ];
 const EXIT_TYPES: RuleClause["type"][] = [
   "ma_cross",
@@ -58,6 +60,9 @@ const EXIT_TYPES: RuleClause["type"][] = [
   "hold_bars",
   "price_level",
   "price_vs_ma",
+  "rsi_threshold",
+  "momentum_pct",
+  "drawdown_from_high",
 ];
 
 const nodeTypes = {
@@ -253,13 +258,15 @@ function StrategyRulesFlowCanvas({ value, disabled, onChange }: Props) {
             color="color-mix(in srgb, var(--border) 70%, transparent)"
           />
           <Controls
+            position="top-left"
             showInteractive={false}
-            className="!shadow-sm !border-[var(--border)] !bg-[var(--panel)]"
+            className="!m-2 !overflow-hidden !rounded-none !border !border-[var(--border)] !bg-[var(--panel)] !shadow-none [&>button]:!rounded-none [&>button]:!border-[var(--border)]"
           />
           <MiniMap
             pannable
             zoomable
-            className="!border-[var(--border)] !bg-[var(--panel)]"
+            position="bottom-right"
+            className="!m-2 !overflow-hidden !rounded-none !border !border-[var(--border)] !bg-[var(--panel)]"
             maskColor="color-mix(in srgb, var(--foreground) 8%, transparent)"
           />
         </ReactFlow>

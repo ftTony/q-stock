@@ -1,8 +1,7 @@
+import { HISTORY_COL } from "@/components/strategy/strategy-lab-history";
+
 const CARD_GRID =
   "grid w-full content-start items-start gap-3 sm:grid-cols-2 xl:grid-cols-3";
-
-const HISTORY_COL =
-  "grid grid-cols-[minmax(7rem,1.4fr)_4.25rem_minmax(9rem,1.2fr)_3.75rem_4.75rem_4.25rem_3.5rem_5.25rem] items-center gap-x-3 px-3";
 
 function TemplateCardSkeleton() {
   return (
@@ -37,6 +36,9 @@ function HistoryRowSkeleton() {
         <div className="h-5 w-10 animate-pulse rounded-none bg-[var(--surface-2)]" />
         <div className="ml-auto h-3.5 w-12 animate-pulse rounded-none bg-[var(--surface-2)]" />
         <div className="ml-auto h-3.5 w-12 animate-pulse rounded-none bg-[var(--surface-2)]" />
+        <div className="ml-auto h-3.5 w-10 animate-pulse rounded-none bg-[var(--surface-2)]" />
+        <div className="ml-auto h-3.5 w-10 animate-pulse rounded-none bg-[var(--surface-2)]" />
+        <div className="ml-auto h-3.5 w-8 animate-pulse rounded-none bg-[var(--surface-2)]" />
         <div className="ml-auto h-3.5 w-6 animate-pulse rounded-none bg-[var(--surface-2)]" />
         <div className="ml-auto h-3 w-16 animate-pulse rounded-none bg-[var(--surface-2)]" />
       </div>
@@ -61,11 +63,11 @@ export function StrategyLabHistorySkeleton({ count = 6 }: { count?: number }) {
       className="overflow-hidden border border-[var(--border)] bg-[var(--panel)]"
       aria-hidden
     >
-      <div className="min-w-[44rem]">
+      <div className="min-w-[56rem]">
         <div
           className={`${HISTORY_COL} border-b border-[var(--border)] bg-[var(--surface-2)] py-2`}
         >
-          {Array.from({ length: 8 }, (_, i) => (
+          {Array.from({ length: 11 }, (_, i) => (
             <div
               key={i}
               className={`h-3 animate-pulse rounded-none bg-[var(--border)] ${

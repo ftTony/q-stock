@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth/react";
 import { useLoginModalOptional } from "@/components/auth/login-modal-context";
 import {
   analysisAlertTargetFromRow,

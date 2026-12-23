@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth/react";
 import { useEquityCalendar } from "@/hooks/query/use-equity-calendar";
 import {
   monthRangeContaining,

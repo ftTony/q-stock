@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { SideDrawer } from "@/components/ui/side-drawer";
@@ -9,6 +9,10 @@ import {
   type ReplayResultView,
 } from "@/components/strategy/strategy-replay-panel";
 import { StrategyReplayActions } from "@/components/strategy/strategy-replay-actions";
+import {
+  StrategyReplayShadowPanel,
+  toShadowInput,
+} from "@/components/strategy/strategy-replay-shadow-panel";
 import {
   draftFromReplayTrades,
   writePaperDraft,
@@ -24,6 +28,8 @@ export type ReplayDrawerItem = {
   result: ReplayResultView | null;
   shareToken?: string | null;
   strategyId?: string | null;
+  rangeFrom?: string | Date | null;
+  rangeTo?: string | Date | null;
 };
 
 /**
@@ -49,10 +55,25 @@ export function StrategyReplayResultDrawer({
     setDraftReady(false);
   }, [replay?.id, openKey]);
 
+  const shadow = useMemo(() => {
+    if (!replay || replay.status !== "done") return null;
+    return toShadowInput({
+      replayId: replay.id,
+      strategyId: replay.strategyId,
+      symbol: replay.symbol,
+      assetType: replay.assetType,
+      rangeFrom: replay.rangeFrom,
+      rangeTo: replay.rangeTo,
+      trades: replay.result?.trades,
+    });
+  }, [replay]);
+
   if (!replay) return null;
   const item = replay;
 
   const done = item.status === "done";
+  /** Pending / running / failed: sparse body — center in drawer (empty-state rule). */
+  const sparse = !done;
   const assetType = (item.assetType ?? "stock") as AssetType;
   const canDraft =
     done &&
@@ -80,6 +101,8 @@ export function StrategyReplayResultDrawer({
     setDraftReady(true);
   }
 
+  const symbolHref = `/symbol/${assetType}/${encodeURIComponent(item.symbol)}`;
+
   return (
     <SideDrawer
       open={open}
@@ -88,12 +111,28 @@ export function StrategyReplayResultDrawer({
       titleAside={`${replay.symbol} · ${t(statusKey)}`}
       widthClassName="w-full max-w-[min(100vw,36rem)] sm:max-w-[36rem]"
     >
-      <div className="space-y-3 px-4 py-4 sm:px-5">
+      <div
+        className={
+          sparse
+            ? "flex min-h-0 flex-1 flex-col justify-center px-4 py-8 sm:px-5"
+            : "space-y-3 px-4 py-4 sm:px-5"
+        }
+      >
         <StrategyReplayPanel
           status={replay.status}
           error={replay.error}
           result={replay.result}
         />
+        {done && shadow ? (
+          <StrategyReplayShadowPanel
+            input={shadow.input}
+            degradeReason={shadow.degradeReason}
+            canDraft={canDraft}
+            draftReady={draftReady}
+            onPaperDraft={handlePaperDraft}
+            symbolHref={shadow.symbolHref}
+          />
+        ) : null}
         {canDraft ? (
           <div className="rounded-none border border-[var(--border)] bg-[var(--panel)] px-3 py-3">
             <p className="text-[12px] leading-relaxed text-[var(--muted)]">
@@ -109,7 +148,7 @@ export function StrategyReplayResultDrawer({
               </button>
               {draftReady ? (
                 <Link
-                  href={`/symbol/${assetType}/${encodeURIComponent(replay.symbol)}`}
+                  href={symbolHref}
                   className="qt-btn qt-btn-ghost h-8 px-3 text-[12px] text-[var(--brand-text)]"
                 >
                   {t("paperDraftOpen")}

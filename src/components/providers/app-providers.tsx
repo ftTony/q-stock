@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/providers/silence-auth-console";
 import { ThemeProvider } from "next-themes";
 import { AuthSessionProvider } from "@/components/providers/auth-session-provider";
 import { PreferenceProvider } from "@/components/providers/preference-provider";
