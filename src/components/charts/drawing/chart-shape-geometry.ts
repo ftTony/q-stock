@@ -20,7 +20,7 @@ export {
 
 export type Coord = { x: number; y: number };
 
-type FigureItem = {
+export type FigureItem = {
   type: string;
   attrs: unknown;
   styles?: Record<string, unknown>;
@@ -236,7 +236,7 @@ export function buildCircleFigures(
 export function buildRotatedRectFigures(
   coordinates: Coord[],
   opts?: ShapeFillOpts,
-) {
+): FigureItem[] {
   if (coordinates.length < 2) return [];
   const p0 = coordinates[0]!;
   const p1 = coordinates[1]!;
@@ -309,7 +309,7 @@ export function buildPathFigures(coordinates: Coord[], headSize = 10) {
 export function buildTriangleFigures(
   coordinates: Coord[],
   opts?: ShapeFillOpts,
-) {
+): FigureItem[] {
   if (coordinates.length < 3) {
     if (coordinates.length === 2) {
       return [

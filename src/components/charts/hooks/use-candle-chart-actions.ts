@@ -36,6 +36,7 @@ import {
 } from "@/components/charts/candle-chart-settings";
 import { notifyChartSettingsChanged } from "@/components/charts/chart-settings-events";
 import type { TipLabels } from "@/components/charts/candle-chart-styles";
+import { DEFAULT_BAR_SPACE } from "@/components/charts/candle-chart-view-density";
 import type { AssetType, Quote } from "@/lib/types";
 
 type Opts = {
@@ -244,12 +245,11 @@ export function useCandleChartActions(opts: Opts) {
     chart.scrollByDistance(3 * chart.getBarSpace().bar, 200);
   }, [chartRef]);
 
-  /** Restore the library default bar width and jump back to the newest bar. */
+  /** Restore the default bar width and jump back to the newest bar. */
   const resetView = useCallback(() => {
     const chart = chartRef.current;
     if (!chart) return;
-    const defaultBarSpace = 10;
-    chart.zoomAtCoordinate(defaultBarSpace / chart.getBarSpace().bar);
+    chart.zoomAtCoordinate(DEFAULT_BAR_SPACE / chart.getBarSpace().bar);
     chart.scrollToRealTime(200);
   }, [chartRef]);
 

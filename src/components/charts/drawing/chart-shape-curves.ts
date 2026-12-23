@@ -10,6 +10,12 @@ import {
 
 type Coord = { x: number; y: number };
 
+type FigureItem = {
+  type: string;
+  attrs: unknown;
+  styles?: Record<string, unknown>;
+};
+
 function dist(a: Coord, b: Coord) {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
@@ -90,7 +96,7 @@ function sampleArcRing(
 export function buildArcFigures(
   coordinates: Coord[],
   opts?: ShapeFillOpts,
-) {
+): FigureItem[] {
   if (coordinates.length < 2) return [];
   if (coordinates.length < 3) {
     return [

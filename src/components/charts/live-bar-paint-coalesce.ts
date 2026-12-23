@@ -1,12 +1,14 @@
 /**
- * Latest-wins rAF coalesce for klinecharts subscribeBar applies.
- * Hidden documents keep the pending bar and flush once when visible again.
+ * Latest-wins coalesce for klinecharts subscribeBar applies.
+ * Visible: rAF + optional minInterval (≈30fps). Hidden: keep pending, flush once on show.
  */
 
+export const LIVE_BAR_PAINT_MIN_INTERVAL_MS = 33;
+
 export type LiveBarPaintCoalesce = {
-  /** Queue a bar; schedules at most one rAF while visible. */
+  /** Queue a bar; schedules at most one paint while visible (respects minInterval). */
   push: (bar: unknown) => void;
-  /** Cancel pending rAF and drop pending bar. */
+  /** Cancel pending schedule and drop pending bar. */
   cancel: () => void;
   /** Flush pending immediately if any (tests / forced sync). */
   flush: () => void;
@@ -16,15 +18,29 @@ export type LiveBarPaintCoalesce = {
 
 export type LiveBarPaintCoalesceOptions = {
   apply: (bar: unknown) => void;
+  /**
+   * Minimum ms between applies while visible. `0` = rAF-only (no floor).
+   * Default {@link LIVE_BAR_PAINT_MIN_INTERVAL_MS}.
+   */
+  minIntervalMs?: number;
   /** Defaults to document visibility; inject for tests. */
   isVisible?: () => boolean;
+  /** Inject for tests (defaults to Date.now). */
+  now?: () => number;
   requestAnimationFrame?: (cb: FrameRequestCallback) => number;
   cancelAnimationFrame?: (id: number) => void;
+  setTimeout?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  clearTimeout?: (id: ReturnType<typeof setTimeout>) => void;
 };
 
 export function createLiveBarPaintCoalesce(
   opts: LiveBarPaintCoalesceOptions,
 ): LiveBarPaintCoalesce {
+  const minIntervalMs =
+    opts.minIntervalMs === undefined
+      ? LIVE_BAR_PAINT_MIN_INTERVAL_MS
+      : Math.max(0, opts.minIntervalMs);
+  const nowFn = opts.now ?? (() => Date.now());
   const raf =
     opts.requestAnimationFrame ??
     (typeof requestAnimationFrame !== "undefined"
@@ -35,6 +51,12 @@ export function createLiveBarPaintCoalesce(
     (typeof cancelAnimationFrame !== "undefined"
       ? cancelAnimationFrame.bind(globalThis)
       : null);
+  const st =
+    opts.setTimeout ??
+    (typeof setTimeout !== "undefined" ? setTimeout.bind(globalThis) : null);
+  const ct =
+    opts.clearTimeout ??
+    (typeof clearTimeout !== "undefined" ? clearTimeout.bind(globalThis) : null);
   const isVisible =
     opts.isVisible ??
     (() =>
@@ -45,6 +67,8 @@ export function createLiveBarPaintCoalesce(
   let pending: unknown | undefined;
   let hasPending = false;
   let rafId: number | null = null;
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  let lastFlushAt = 0;
   let visible = isVisible();
 
   function clearRaf() {
@@ -54,25 +78,63 @@ export function createLiveBarPaintCoalesce(
     rafId = null;
   }
 
-  function flush() {
+  function clearDelay() {
+    if (timeoutId != null && ct) {
+      ct(timeoutId);
+    }
+    timeoutId = null;
+  }
+
+  function clearSchedule() {
     clearRaf();
+    clearDelay();
+  }
+
+  /** Apply pending immediately (no interval gate). */
+  function flushNow() {
+    clearSchedule();
     if (!hasPending) return;
     const bar = pending;
     pending = undefined;
     hasPending = false;
+    lastFlushAt = nowFn();
     opts.apply(bar);
   }
 
+  /**
+   * Flush when interval allows; otherwise delay until minInterval elapses.
+   * Still latest-wins on the held pending bar.
+   */
+  function flushWhenReady() {
+    clearSchedule();
+    if (!hasPending || !visible) return;
+    const elapsed = nowFn() - lastFlushAt;
+    if (minIntervalMs > 0 && lastFlushAt > 0 && elapsed < minIntervalMs) {
+      const wait = minIntervalMs - elapsed;
+      if (!st) {
+        flushNow();
+        return;
+      }
+      timeoutId = st(() => {
+        timeoutId = null;
+        if (!visible) return;
+        flushWhenReady();
+      }, wait);
+      return;
+    }
+    flushNow();
+  }
+
   function schedule() {
-    if (!visible || rafId != null) return;
+    if (!visible || rafId != null || timeoutId != null) return;
     if (!raf) {
-      flush();
+      flushWhenReady();
       return;
     }
     rafId = raf(() => {
       rafId = null;
       if (!visible) return;
-      flush();
+      flushWhenReady();
     });
   }
 
@@ -83,15 +145,15 @@ export function createLiveBarPaintCoalesce(
       if (visible) schedule();
     },
     cancel() {
-      clearRaf();
+      clearSchedule();
       pending = undefined;
       hasPending = false;
     },
-    flush,
+    flush: flushNow,
     setVisible(next) {
       visible = next;
       if (visible && hasPending) schedule();
-      else if (!visible) clearRaf();
+      else if (!visible) clearSchedule();
     },
   };
 }

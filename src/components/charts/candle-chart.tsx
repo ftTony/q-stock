@@ -17,7 +17,10 @@ import { CandleChartOverlays } from "@/components/charts/candle-chart-overlays";
 import { CandleChartViewControls } from "@/components/charts/candle-chart-view-controls";
 import { useChartDrawingChrome } from "@/components/charts/hooks/use-chart-drawing-chrome";
 import type { UserDrawingChart } from "@/components/charts/drawing/chart-user-drawing";
-import { syncCandleIndicators } from "@/components/charts/candle-chart-indicators";
+import {
+  syncCandleIndicators,
+  type SyncCandleIndicatorsPhase,
+} from "@/components/charts/candle-chart-indicators";
 import { createChartFormatDate } from "@/components/charts/candle-chart-date-format";
 import {
   candleChartPlotClass,
@@ -200,9 +203,17 @@ export const CandleChart = forwardRef<CandleChartHandle, CandleChartProps>(
       return () => window.clearInterval(id);
     }, [assetType]);
 
-    const syncIndicators = useCallback((chart: ChartInstance) => {
-      syncCandleIndicators(chart, flagsRef.current, indicatorIdsRef.current);
-    }, []);
+    const syncIndicators = useCallback(
+      (chart: ChartInstance, phase?: SyncCandleIndicatorsPhase) => {
+        syncCandleIndicators(
+          chart,
+          flagsRef.current,
+          indicatorIdsRef.current,
+          phase ? { phase } : undefined,
+        );
+      },
+      [],
+    );
 
     useCandleChartInit({
       containerRef,
