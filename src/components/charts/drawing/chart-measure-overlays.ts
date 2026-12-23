@@ -3,7 +3,6 @@
  */
 
 import { ensureAvwapOverlay } from "@/components/charts/drawing/chart-avwap-overlay";
-import { contrastInk } from "@/components/charts/drawing/chart-annotate-overlay-style";
 import {
   computeInclusiveBarCount,
   formatCompactVolume,
@@ -62,23 +61,38 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
-/** High-contrast pill from an explicit background color. */
-export function measureLabelTextStylesFor(backgroundColor: string) {
+/** Soft light pill fill — mix tone toward white (TV-like measure badge). */
+export function lightMeasurePillBackground(tone: string, whiteMix = 0.82): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(tone.trim());
+  if (!m) return hexToRgba("#089981", 0.2);
+  const n = parseInt(m[1]!, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  const mix = (c: number) => Math.round(c + (255 - c) * whiteMix);
+  return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
+}
+
+/**
+ * Measure badge: light pastel background + tone ink (not solid up/down block).
+ * `tone` is theme up/down or style-bar color.
+ */
+export function measureLabelTextStylesFor(tone: string) {
   return {
-    color: contrastInk(backgroundColor),
+    color: tone,
     size: 12,
     weight: "600" as const,
     family: "sans-serif",
-    backgroundColor,
+    backgroundColor: lightMeasurePillBackground(tone),
     paddingLeft: 8,
     paddingRight: 8,
     paddingTop: 4,
     paddingBottom: 4,
-    borderRadius: 2,
+    borderRadius: 4,
   };
 }
 
-/** High-contrast pill: theme up/down as fill, ink that reads on it. */
+/** Theme up/down as ink on a light pastel pill. */
 export function measureLabelTextStyles(up: boolean) {
   const colors = readUpDown();
   return measureLabelTextStylesFor(up ? colors.up : colors.down);
@@ -210,20 +224,22 @@ function resolveBarCount(
   return computeInclusiveBarCount(candles, a?.timestamp, b?.timestamp);
 }
 
-/** Direction arrow (TV measure): shaft + head along price axis at mid-x. */
-function buildMeasureDirectionArrow(
-  c0: Coord,
-  c1: Coord,
+/** Arrow shaft + filled head from `from` → `to`. */
+function buildShaftArrow(
+  from: Coord,
+  to: Coord,
   color: string,
+  head = 8,
 ): FigureItem[] {
-  const midX = (c0.x + c1.x) / 2;
-  const from = { x: midX, y: c0.y };
-  const to = { x: midX, y: c1.y };
+  const dx = to.x - from.x;
   const dy = to.y - from.y;
-  if (Math.abs(dy) < 4) return [];
-  const dir = dy > 0 ? 1 : -1;
-  const head = 8;
-  // Keep events enabled so the ruler body is selectable (ignoreEvent blocks onSelected).
+  const len = Math.hypot(dx, dy);
+  if (len < 4) return [];
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const half = 5;
   return [
     {
       type: "line",
@@ -235,8 +251,14 @@ function buildMeasureDirectionArrow(
       attrs: {
         coordinates: [
           to,
-          { x: midX - 5, y: to.y - dir * head },
-          { x: midX + 5, y: to.y - dir * head },
+          {
+            x: to.x - ux * head + px * half,
+            y: to.y - uy * head + py * half,
+          },
+          {
+            x: to.x - ux * head - px * half,
+            y: to.y - uy * head - py * half,
+          },
         ],
       },
       styles: { style: "fill", color },
@@ -244,18 +266,72 @@ function buildMeasureDirectionArrow(
   ];
 }
 
-/** Rect + center label figures. */
+/** Direction arrow (measure ruler): shaft + head along price axis at mid-x. */
+function buildMeasureDirectionArrow(
+  c0: Coord,
+  c1: Coord,
+  color: string,
+): FigureItem[] {
+  const midX = (c0.x + c1.x) / 2;
+  return buildShaftArrow(
+    { x: midX, y: c0.y },
+    { x: midX, y: c1.y },
+    color,
+  );
+}
+
+/**
+ * Date+price range crosshair (TV icon / draw style):
+ * soft blue box + H arrow (time) + V arrow (price) through center.
+ */
+function buildDatePriceRangeCrosshair(
+  c0: Coord,
+  c1: Coord,
+  color: string,
+): FigureItem[] {
+  const left = Math.min(c0.x, c1.x);
+  const right = Math.max(c0.x, c1.x);
+  const top = Math.min(c0.y, c1.y);
+  const bottom = Math.max(c0.y, c1.y);
+  const cx = (left + right) / 2;
+  const cy = (top + bottom) / 2;
+  // Arrow points toward drag direction on each axis (matches TV).
+  const hFrom = c1.x >= c0.x ? { x: left, y: cy } : { x: right, y: cy };
+  const hTo = c1.x >= c0.x ? { x: right, y: cy } : { x: left, y: cy };
+  const vFrom = c1.y >= c0.y ? { x: cx, y: top } : { x: cx, y: bottom };
+  const vTo = c1.y >= c0.y ? { x: cx, y: bottom } : { x: cx, y: top };
+  return [
+    ...buildShaftArrow(hFrom, hTo, color),
+    ...buildShaftArrow(vFrom, vTo, color),
+  ];
+}
+
+const DATE_PRICE_RANGE_COLOR = "#2962FF";
+
+/** Soft-fill rect + crosshair arrows + center measure label. */
 export function buildDatePriceRangeFigures(opts: {
   coordinates: Coord[];
   points: MeasurePoint[];
   candles?: MeasureCandle[];
+  styles?: MeasureOverlayStyles | null;
 }): FigureItem[] {
-  const { coordinates, points, candles } = opts;
+  const { coordinates, points, candles, styles } = opts;
   if (coordinates.length < 1) return [];
   if (coordinates.length < 2) {
     return buildMeasureAnchorFigures(coordinates[0]!);
   }
-  const figs = [...buildRectFigures(coordinates)] as FigureItem[];
+  const c0 = coordinates[0]!;
+  const c1 = coordinates[1]!;
+  const tone =
+    (typeof styles?.line?.color === "string" && styles.line.color.trim()) ||
+    (typeof styles?.rect?.borderColor === "string" &&
+      styles.rect.borderColor.trim()) ||
+    DATE_PRICE_RANGE_COLOR;
+
+  const figs: FigureItem[] = [
+    ...buildRectFigures(coordinates, { color: tone, fillAlpha: 0.14 }),
+    ...buildDatePriceRangeCrosshair(c0, c1, tone),
+  ];
   const a = points[0];
   const b = points[1];
   const label = computeMeasureLabel(
@@ -266,8 +342,6 @@ export function buildDatePriceRangeFigures(opts: {
     resolveBarCount(candles, a, b),
   );
   if (label) {
-    const c0 = coordinates[0]!;
-    const c1 = coordinates[1]!;
     const cx = (c0.x + c1.x) / 2;
     const cy = (c0.y + c1.y) / 2;
     figs.push({
@@ -280,6 +354,7 @@ export function buildDatePriceRangeFigures(opts: {
         align: "center",
         baseline: "middle",
       },
+      // Light pill still follows price up/down (not box tone).
       styles: measureLabelTextStyles(label.up),
     });
   }
@@ -389,6 +464,7 @@ export function ensureMeasureOverlays(registerOverlay: RegisterOverlay) {
         coordinates: ctx.coordinates,
         points: ctx.overlay.points ?? [],
         candles: ctx.chart?.getDataList?.() ?? [],
+        styles: ctx.overlay.styles ?? null,
       }),
   });
   registerReplace("measureRuler", registerOverlay, {

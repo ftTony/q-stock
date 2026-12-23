@@ -151,6 +151,13 @@ export function DrawingToolIcon({
           <path d="M6 4v16M11 4v16M15 4v16M18 4v16" />
         </Svg>
       );
+    case "fibChannel":
+      // Parallel channel with mid levels
+      return (
+        <Svg className={className}>
+          <path d="M4 18 12 6M8 20 16 8M12 20 20 8" />
+        </Svg>
+      );
     case "priceLine":
     case "priceTag":
       return (
@@ -324,12 +331,22 @@ export function DrawingToolIcon({
         </Svg>
       );
     case "measureGroup":
-    case "datePriceRange":
+    case "fairValueGap":
       return (
         <Svg className={className}>
-          <rect x="5" y="7" width="14" height="10" />
+          <rect x="5" y="7" width="14" height="10" rx="0" />
           <path d="M5 12h14" />
-          <path d="M12 7v10" />
+        </Svg>
+      );
+    case "datePriceRange":
+      // Soft box + H/V arrows (matches TV date-price-range silhouette).
+      return (
+        <Svg className={className}>
+          <rect x="4" y="6" width="16" height="12" opacity="0.35" />
+          <path d="M5 12h11" />
+          <path d="M14 10l3 2-3 2" />
+          <path d="M12 7v8" />
+          <path d="M10 13l2 3 2-3" />
         </Svg>
       );
     case "measureRuler":

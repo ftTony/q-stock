@@ -96,6 +96,7 @@ export const FIB_TOOLS: readonly DrawingCatalogTool[] = [
   live("fibExtension", "drawFibExtension", "fibExtension"),
   live("fibFan", "drawFibFan", "fibFan"),
   live("fibTimezone", "drawFibTimezone", "fibTimezone"),
+  live("fibChannel", "drawFibChannel", "fibChannel"),
 ];
 
 export const BRUSH_TOOLS: readonly DrawingCatalogTool[] = [
@@ -143,6 +144,7 @@ export const ANNOTATE_TOOLS: readonly DrawingCatalogTool[] = [
 /** Measure: range box, ruler, positions, anchored VWAP. */
 export const MEASURE_TOOLS: readonly DrawingCatalogTool[] = [
   live("datePriceRange", "drawDatePriceRange", "datePriceRange"),
+  live("fairValueGap", "drawFairValueGap", "fairValueGap"),
   live("measureRuler", "drawMeasureRuler", "measureRuler"),
   live("longPosition", "drawLongPosition", "longPosition"),
   live("shortPosition", "drawShortPosition", "shortPosition"),
