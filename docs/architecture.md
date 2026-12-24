@@ -1,6 +1,6 @@
 # Q-Stock 架构说明
 
-本文描述**当前架构**。仓库按 **`frontend/`（Next.js）+ `backend/`（FastAPI + uv）** 分目录。主路径业务 API 在 FastAPI + Redis；其余域仍为 Next.js BFF。完整演进见 [python-backend-microservices.md](./python-backend-microservices.md)。
+本文描述**当前架构**。仓库按 **`frontend/`（Next.js）+ `backend/`（FastAPI + uv）** 分目录。主路径业务 API 在 FastAPI + Redis；Next 仅白名单 API。完整演进见 [python-backend-microservices.md](./python-backend-microservices.md)；**要不要拆服务**见 [service-split-decision.md](./service-split-decision.md)。
 
 ## 1. 总体架构
 
@@ -125,6 +125,7 @@ docs/
 
 ## 9. 相关文档
 
+- [要不要拆服务](./service-split-decision.md)
 - [启动与环境](./getting-started.md)
 - [行情多源与模拟交易](./market-trading-tech.md)
 - [需求](./requirements.md)
