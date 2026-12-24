@@ -1178,6 +1178,8 @@
     "indicatorCustomPaneCandle": "主圖",
     "indicatorCustomSource": "源碼",
     "indicatorCustomSave": "校驗並儲存",
+    "indicatorCustomUndo": "撤銷",
+    "indicatorCustomRedo": "重做",
     "indicatorCustomDelete": "刪除",
     "indicatorCustomLimit": "已達自訂數量上限",
     "indicatorCustomInvalid": "源碼無法執行",
@@ -3892,6 +3894,7 @@
     "actionChartSettings": "圖表設定",
     "actionClearDrawings": "清除畫線",
     "actionToggleDrawingTools": "顯隱畫線工具",
+    "actionToggleIndicatorLibrary": "開啟/關閉指標庫",
     "actionFullscreen": "圖表全螢幕",
     "actionScreenshot": "截圖",
     "actionAlert": "價格提醒"

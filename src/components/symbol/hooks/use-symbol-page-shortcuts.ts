@@ -3,13 +3,15 @@
 import { useRouter } from "@/i18n/routing";
 import { useSymbolShortcuts } from "@/hooks/use-symbol-shortcuts";
 import {
+  prefetchCustomIndicatorEditorDock,
   prefetchDrawingToolsAndChrome,
+  prefetchIndicatorLibraryPanel,
   prefetchSymbolDockScreenerPanel,
   prefetchSymbolShortcutsHelp,
 } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
 import { emitSymbolShortcut } from "@/lib/shortcuts/bus";
 import { readChartUiSettings } from "@/components/charts/candle-chart-settings";
-import { prefetchCustomIndicatorEditorDock } from "@/components/symbol/chart/symbol-chart-ui-prefetch";
+import { toggleIndicatorLibrary as requestToggleIndicatorLibrary } from "@/components/symbol/tutorial/symbol-tutorial-bus";
 import {
   createLocalUserChartIndicator,
   listUserChartIndicators,
@@ -193,6 +195,10 @@ export function useSymbolPageShortcuts(args: Args) {
         void prefetchDrawingToolsAndChrome();
       }
       emitSymbolShortcut("toggleDrawingTools");
+    },
+    toggleIndicatorLibrary: () => {
+      void prefetchIndicatorLibraryPanel();
+      requestToggleIndicatorLibrary();
     },
 
     toggleFullscreen: () => emitSymbolShortcut("toggleFullscreen"),

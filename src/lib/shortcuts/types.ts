@@ -33,6 +33,7 @@ export type ShortcutActionId =
   | "chartSettings"
   | "clearDrawings"
   | "toggleDrawingTools"
+  | "toggleIndicatorLibrary"
   | "toggleFullscreen"
   | "screenshot"
   | "alert";

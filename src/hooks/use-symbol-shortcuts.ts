@@ -48,6 +48,7 @@ export type SymbolShortcutHandlers = {
   chartSettings?: () => void;
   clearDrawings?: () => void;
   toggleDrawingTools?: () => void;
+  toggleIndicatorLibrary?: () => void;
   toggleFullscreen?: () => void;
   screenshot?: () => void;
   alert?: () => void;
@@ -170,6 +171,9 @@ function dispatch(
     case "toggleDrawingTools":
       h.toggleDrawingTools?.();
       return Boolean(h.toggleDrawingTools);
+    case "toggleIndicatorLibrary":
+      h.toggleIndicatorLibrary?.();
+      return Boolean(h.toggleIndicatorLibrary);
     case "toggleFullscreen":
       h.toggleFullscreen?.();
       return Boolean(h.toggleFullscreen);
@@ -205,11 +209,11 @@ export function useSymbolShortcuts(
       const chord = eventToChord(e);
       if (!chord) return;
 
-      // Modals: only allow help chord to be blocked; Esc handled by dialogs.
+      // Modals: help + indicator library (toggle close); Esc handled by dialogs.
       if (isModalKeyboardContext(e.target)) {
         const map = readEffectiveKeymap();
         const action = actionForChord(map, chord);
-        if (action !== "help") return;
+        if (action !== "help" && action !== "toggleIndicatorLibrary") return;
       }
 
       const map = readEffectiveKeymap();

@@ -3,9 +3,19 @@
 export const OPEN_INDICATOR_LIBRARY_EVENT =
   "qstock:tutorial:open-indicator-library";
 
+export const TOGGLE_INDICATOR_LIBRARY_EVENT =
+  "qstock:shortcut:toggle-indicator-library";
+
+/** Always open (tutorial「动手试试」). */
 export function requestIndicatorLibrary(): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(OPEN_INDICATOR_LIBRARY_EVENT));
+}
+
+/** Open/close from the workbench shortcut (Shift+I). */
+export function toggleIndicatorLibrary(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(TOGGLE_INDICATOR_LIBRARY_EVENT));
 }
 
 export const OPEN_OPTION_TOOL_EVENT = "qstock:tutorial:open-option-tool";

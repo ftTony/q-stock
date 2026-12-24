@@ -1178,6 +1178,8 @@
     "indicatorCustomPaneCandle": "On chart",
     "indicatorCustomSource": "Source",
     "indicatorCustomSave": "Validate & save",
+    "indicatorCustomUndo": "Undo",
+    "indicatorCustomRedo": "Redo",
     "indicatorCustomDelete": "Delete",
     "indicatorCustomLimit": "Custom indicator limit reached",
     "indicatorCustomInvalid": "Source failed to run",
@@ -4158,6 +4160,7 @@
     "actionChartSettings": "Chart settings",
     "actionClearDrawings": "Clear drawings",
     "actionToggleDrawingTools": "Toggle drawing tools",
+    "actionToggleIndicatorLibrary": "Open/close indicator library",
     "actionFullscreen": "Chart fullscreen",
     "actionScreenshot": "Screenshot",
     "actionAlert": "Price alert"

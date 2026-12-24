@@ -51,6 +51,11 @@ export const SHORTCUT_ACTIONS: ShortcutActionMeta[] = [
     group: "chart",
     labelKey: "actionToggleDrawingTools",
   },
+  {
+    id: "toggleIndicatorLibrary",
+    group: "chart",
+    labelKey: "actionToggleIndicatorLibrary",
+  },
   { id: "toggleFullscreen", group: "chart", labelKey: "actionFullscreen" },
   { id: "screenshot", group: "chart", labelKey: "actionScreenshot" },
   { id: "alert", group: "discipline", labelKey: "actionAlert" },
@@ -96,6 +101,8 @@ export const DEFAULT_SHORTCUT_KEYMAP: ShortcutKeymap = {
   clearDrawings: "mod+backspace",
   /** Bare `d` is daily period; drawing strip uses Shift+D. */
   toggleDrawingTools: "shift+d",
+  /** Bare `i` opens AI; indicator library uses Shift+I. */
+  toggleIndicatorLibrary: "shift+i",
   toggleFullscreen: "f",
   screenshot: "mod+shift+s",
   alert: "a",
