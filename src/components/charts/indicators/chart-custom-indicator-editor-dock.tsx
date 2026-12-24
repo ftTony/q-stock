@@ -15,15 +15,13 @@ import {
 import {
   userIndicatorFlagId,
   type UserChartIndicatorScript,
-  type UserIndicatorLang,
-  type UserIndicatorPane,
 } from "@/components/charts/indicators/chart-user-indicator-types";
 import { flagOn } from "@/components/charts/indicators/chart-indicator-library-helpers";
 import { notifyUserIndicatorsChanged } from "@/components/charts/indicators/chart-user-indicator-register";
 import { ChartCustomIndicatorApiManual } from "@/components/charts/indicators/chart-custom-indicator-api-manual";
+import type { ChartCustomIndicatorCodeEditorHandle } from "@/components/charts/indicators/chart-custom-indicator-code-editor";
 import { ChartCustomIndicatorEditorConsole } from "@/components/charts/indicators/chart-custom-indicator-editor-console";
-import { ChartCustomIndicatorEditorMoreMenu } from "@/components/charts/indicators/chart-custom-indicator-editor-more-menu";
-import { ChartCustomIndicatorScriptSwitcher } from "@/components/charts/indicators/chart-custom-indicator-script-switcher";
+import { ChartCustomIndicatorEditorToolbar } from "@/components/charts/indicators/chart-custom-indicator-editor-toolbar";
 import { useCustomIndicatorDockResize } from "@/components/charts/indicators/use-custom-indicator-dock-resize";
 import { InlineLoading } from "@/components/ui/panel-skeleton";
 import { useCustomIndicatorEditorStore } from "@/stores/custom-indicator-editor-store";
@@ -94,7 +92,10 @@ export function ChartCustomIndicatorEditorDock({
   const [consoleTone, setConsoleTone] = useState<ConsoleTone>("muted");
   const [expanded, setExpanded] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editorRef = useRef<ChartCustomIndicatorCodeEditorHandle | null>(null);
   const dockResize = useCustomIndicatorDockResize();
 
   useEffect(() => {
@@ -119,6 +120,8 @@ export function ChartCustomIndicatorEditorDock({
     setConsoleTone("muted");
     setConsoleOpen(false);
     setExpanded(false);
+    setCanUndo(false);
+    setCanRedo(false);
   }, [scriptId]);
 
   useEffect(() => {
@@ -239,21 +242,6 @@ export function ChartCustomIndicatorEditorDock({
     setConsoleOpen(true);
   }
 
-  async function onToggleChart() {
-    if (!draft || !flagId) return;
-    if (!onChart && !(await ensureValidated())) return;
-    if (!onChart) persistDraft(draft, true);
-    else notifyUserIndicatorsChanged();
-    onFlagToggle(flagId);
-    setConsoleMsg(
-      onChart
-        ? t("indicatorLibraryRemove")
-        : t("indicatorCustomUpdateChartDone"),
-    );
-    setConsoleTone("ok");
-    setConsoleOpen(true);
-  }
-
   async function onDelete() {
     if (!scriptId) return;
     if (flagId && onChart) onFlagToggle(flagId);
@@ -341,112 +329,35 @@ export function ChartCustomIndicatorEditorDock({
           onPointerDown={dockResize.onResizeStart}
         />
       ) : null}
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-[var(--aw-hairline,var(--border))] px-2">
-        <div className="flex min-w-0 items-center gap-1 px-1">
-          <span className="shrink-0 text-[12px] font-medium text-[var(--foreground)]">
-            {t.has("indicatorCustomEditorTitle")
-              ? t("indicatorCustomEditorTitle")
-              : t("indicatorCustomTitle")}
-          </span>
-          {scriptId ? (
-            <ChartCustomIndicatorScriptSwitcher
-              scriptId={scriptId}
-              label={draft.name || draft.shortLabel}
-              switchLabel={
-                t.has("indicatorCustomSwitchScript")
-                  ? t("indicatorCustomSwitchScript")
-                  : t("indicatorCustomTitle")
-              }
-              onSelect={onSwitchScript}
-            />
-          ) : null}
-        </div>
-        <div className="min-w-0 flex-1" aria-hidden />
-        <button
-          type="button"
-          onClick={() => void onUpdateChart()}
-          disabled={draft.lang === "py"}
-          className="qt-btn qt-btn-ghost h-7 shrink-0 gap-1 rounded-none px-2 text-[11px] disabled:opacity-50"
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
-          >
-            <path d="M4 12a8 8 0 0 1 14.2-4.5M20 12a8 8 0 0 1-14.2 4.5" />
-            <path d="M18 3v5h-5M6 21v-5h5" />
-          </svg>
-          {t("indicatorCustomUpdateChart")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-          aria-label={
-            expanded
-              ? t("indicatorCustomCollapse")
-              : t("indicatorCustomExpand")
-          }
-          title={
-            expanded
-              ? t("indicatorCustomCollapse")
-              : t("indicatorCustomExpand")
-          }
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden
-          >
-            {expanded ? (
-              <path d="M9 9H5V5M15 9h4V5M9 15H5v4M15 15h4v4" />
-            ) : (
-              <path d="M9 3H3v6M15 3h6v6M9 21H3v-6M21 15v6h-6" />
-            )}
-          </svg>
-        </button>
-        <ChartCustomIndicatorEditorMoreMenu
+      {scriptId ? (
+        <ChartCustomIndicatorEditorToolbar
+          t={t}
+          scriptId={scriptId}
           name={draft.name}
           shortLabel={draft.shortLabel}
           lang={draft.lang}
           pane={draft.pane}
-          onChart={onChart}
           consoleOpen={consoleOpen}
-          t={t}
+          expanded={expanded}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          editorDisabled={draft.lang === "py"}
+          onSwitchScript={onSwitchScript}
           onName={(v) => patchDraft({ name: v })}
           onShortLabel={(v) => patchDraft({ shortLabel: v })}
-          onLang={(v) => patchDraft({ lang: v })}
           onPane={(v) => patchDraft({ pane: v })}
+          onLang={(v) => patchDraft({ lang: v })}
+          onUndo={() => editorRef.current?.undo()}
+          onRedo={() => editorRef.current?.redo()}
           onValidateSave={() => void onValidateSave()}
-          onToggleChart={() => void onToggleChart()}
+          onUpdateChart={() => void onUpdateChart()}
+          onToggleExpanded={() => setExpanded((v) => !v)}
           onToggleConsole={() => setConsoleOpen((v) => !v)}
           onOpenManual={() => setManualOpen(true)}
           onDelete={() => void onDelete()}
+          onClose={closeEditor}
         />
-        <button
-          type="button"
-          onClick={closeEditor}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-          aria-label={t("indicatorLibraryClose")}
-        >
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            aria-hidden
-          >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -456,9 +367,15 @@ export function ChartCustomIndicatorEditorDock({
             </p>
           ) : (
             <ChartCustomIndicatorCodeEditor
+              key={scriptId}
+              ref={editorRef}
               value={draft.source}
               onChange={(source) => patchDraft({ source })}
               error={error}
+              onHistoryChange={(s) => {
+                setCanUndo(s.canUndo);
+                setCanRedo(s.canRedo);
+              }}
               className="rounded-none border-0 border-b-0"
             />
           )}

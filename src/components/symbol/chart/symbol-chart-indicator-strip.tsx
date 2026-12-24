@@ -15,8 +15,10 @@ import { prefetchIndicatorLibraryPanel } from "@/components/symbol/chart/symbol-
 import {
   FINISH_TUTORIAL_GUIDE_EVENT,
   OPEN_INDICATOR_LIBRARY_EVENT,
+  TOGGLE_INDICATOR_LIBRARY_EVENT,
 } from "@/components/symbol/tutorial/symbol-tutorial-bus";
 import { NavIconTooltip } from "@/components/ui/nav-icon-tooltip";
+import { chordLabelForAction } from "@/lib/shortcuts/chord-label-for-action";
 
 /** Always-visible strip chip; other ons appear when enabled. */
 export const PRIMARY_INDICATOR_KEYS = new Set<string>(["ma"]);
@@ -54,6 +56,7 @@ export function SymbolChartIndicatorStrip({
   const t = useTranslations("symbol");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [libraryChord, setLibraryChord] = useState("");
 
   const primary = keys.filter(([k]) => PRIMARY_INDICATOR_KEYS.has(k));
 
@@ -85,19 +88,30 @@ export function SymbolChartIndicatorStrip({
 
   useEffect(() => {
     setMounted(true);
-    // Tutorial「动手试试」opens the library without coupling the drawer to
-    // the chart section's internal state.
+    setLibraryChord(chordLabelForAction("toggleIndicatorLibrary"));
+    // Tutorial opens; shortcut toggles — avoid coupling to chart section state.
     const openFromTutorial = () => {
       void prefetchIndicatorLibraryPanel();
       setLibraryOpen(true);
     };
+    const toggleFromShortcut = () => {
+      setLibraryOpen((open) => {
+        if (!open) void prefetchIndicatorLibraryPanel();
+        return !open;
+      });
+    };
     const closeFromTutorial = () => setLibraryOpen(false);
     window.addEventListener(OPEN_INDICATOR_LIBRARY_EVENT, openFromTutorial);
+    window.addEventListener(TOGGLE_INDICATOR_LIBRARY_EVENT, toggleFromShortcut);
     window.addEventListener(FINISH_TUTORIAL_GUIDE_EVENT, closeFromTutorial);
     return () => {
       window.removeEventListener(
         OPEN_INDICATOR_LIBRARY_EVENT,
         openFromTutorial,
+      );
+      window.removeEventListener(
+        TOGGLE_INDICATOR_LIBRARY_EVENT,
+        toggleFromShortcut,
       );
       window.removeEventListener(
         FINISH_TUTORIAL_GUIDE_EVENT,
@@ -142,7 +156,7 @@ export function SymbolChartIndicatorStrip({
       ))}
       <button
         type="button"
-        onClick={() => setLibraryOpen(true)}
+        onClick={() => setLibraryOpen((v) => !v)}
         onMouseEnter={() => {
           void prefetchIndicatorLibraryPanel();
         }}
@@ -152,7 +166,11 @@ export function SymbolChartIndicatorStrip({
         data-active={libraryOpen || undefined}
         data-tour="tutorial-indicator-entry"
         className="aw-toolbar-btn shrink-0 text-[var(--muted)]"
-        title={t("indicatorLibraryTitle")}
+        title={
+          libraryChord
+            ? `${t("indicatorLibraryTitle")} (${libraryChord})`
+            : t("indicatorLibraryTitle")
+        }
         aria-haspopup="dialog"
       >
         {t("chartIndicatorsMore")}

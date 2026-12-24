@@ -1178,6 +1178,8 @@
     "indicatorCustomPaneCandle": "主图",
     "indicatorCustomSource": "源码",
     "indicatorCustomSave": "校验并保存",
+    "indicatorCustomUndo": "撤销",
+    "indicatorCustomRedo": "重做",
     "indicatorCustomDelete": "删除",
     "indicatorCustomLimit": "已达自定义数量上限",
     "indicatorCustomInvalid": "源码无法运行",
@@ -4285,6 +4287,7 @@
     "actionChartSettings": "图表设置",
     "actionClearDrawings": "清除画线",
     "actionToggleDrawingTools": "显隐画线工具",
+    "actionToggleIndicatorLibrary": "打开/关闭指标库",
     "actionFullscreen": "图表全屏",
     "actionScreenshot": "截图",
     "actionAlert": "价格提醒"

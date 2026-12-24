@@ -283,11 +283,11 @@ const ZH: Localized = {
           figureCaption: "指标库：收藏 / 趋势 / 动量 / 波动 / 成交量与资金流 / 自定义六类，点条目即叠加",
           action: "indicators",
           hiddenHint:
-            "指标库入口是图表工具条上写着「更多」的按钮（悬停提示「指标库」），只在宽屏显示，窄窗口要用本课「动手试试」或先展开工具条。已启用指标显示为工具条 chip，点 chip 只能开 / 关，没有改参数、拖排序的操作。",
+            "指标库入口是图表工具条上写着「更多」的按钮（悬停提示「指标库」与 Shift+I），也可按 Shift+I；只在宽屏显示，窄窗口要用本课「动手试试」或先展开工具条。已启用指标显示为工具条 chip，点 chip 只能开 / 关，没有改参数、拖排序的操作。",
           steps: [
             {
               title: "打开指标库",
-              body: "图表工具条上那个写着「更多」的按钮就是指标库入口，悬停会提示「指标库」，仅在宽屏显示。没有打开指标库的全局快捷键；点本课「动手试试」也能直接打开。",
+              body: "图表工具条上那个写着「更多」的按钮就是指标库入口，悬停会提示「指标库」和 Shift+I，仅在宽屏显示。也可按 Shift+I 打开 / 关闭；点本课「动手试试」也能直接打开。",
             },
             {
               title: "按分类浏览或用键盘",
@@ -712,11 +712,11 @@ const EN: Localized = {
           figureCaption: "Indicator library: Favorites / Trend / Momentum / Volatility / Volume & Flow / Custom — click to overlay",
           action: "indicators",
           hiddenHint:
-            "The library entry is the toolbar button labelled 「More」 (tooltip 「Indicator library」), shown only on wide screens; on narrow windows use this lesson's 「Try it」 or expand the toolbar first. Enabled indicators appear as toolbar chips — clicking a chip only toggles on/off; there is no parameter editing or drag sorting.",
+            "The library entry is the toolbar button labelled 「More」 (tooltip 「Indicators」 + Shift+I), or press Shift+I; shown only on wide screens — on narrow windows use this lesson's 「Try it」 or expand the toolbar first. Enabled indicators appear as toolbar chips — clicking a chip only toggles on/off; there is no parameter editing or drag sorting.",
           steps: [
             {
               title: "Open the library",
-              body: "The toolbar button labelled 「More」 is the library entry, with an 「Indicator library」 tooltip, shown only on wide screens. There is no global shortcut to open it; this lesson's 「Try it」 also opens it directly."
+              body: "The toolbar button labelled 「More」 is the library entry; its tooltip shows 「Indicators」 and Shift+I, only on wide screens. Press Shift+I to open or close, or use this lesson's 「Try it」."
             },
             {
               title: "Browse or use the keyboard",
