@@ -6,10 +6,12 @@ Base URL：同源，例如 `http://localhost:3000`。
 
 | 前缀 | 实现 | 鉴权 |
 |---|---|---|
-| `/api/v1/*` | FastAPI（`services/api`），经 Next rewrite | `Authorization: Bearer` + HttpOnly refresh cookie |
-| `/api/*`（其余） | Next Route Handlers | Auth.js Session Cookie |
+| `/api/v1/*` | FastAPI（`backend/`），经 Next rewrite | `Authorization: Bearer` + HttpOnly refresh cookie |
+| `/api/*`（白名单） | Next Route Handlers | 见 [next-api-allowlist.md](./next-api-allowlist.md) |
 
-已迁 FastAPI 的域（auth / market advanced+content / watchlist / trading / strategies CRUD+replay / user / alerts / comments / research-cards / review/process / billing entitlements+redeem）以 **OpenAPI** 为准：本地 `http://127.0.0.1:8000/docs`。
+已迁 FastAPI 的域以 **OpenAPI** 为准：本地 `http://127.0.0.1:8000/docs`。
+
+**波次 1–5 已完成**：业务 API 均在 `/api/v1`；Next 仅留 Auth.js 壳（410）+ MCP HTTP。`POST /api/admin/learn/articles` → FastAPI。
 
 FastAPI 错误体：
 
@@ -187,37 +189,51 @@ FastAPI 错误体：
 
 ## 模拟交易（需登录）
 
+FastAPI：`/api/v1/trading/*`（浏览器仍可写 `/api/trading/*`，由 rewrite/`toV1` 转发）。
+
 仅做多。初始虚拟资金 `$100,000`。市价单按最新报价立即成交；限价 / 止损由 Worker 轮询撮合。
 
-### `GET /api/trading/account`
+### `GET /api/v1/trading/account`
 
-返回 `{ account: { cashBalance, currency, ... } }`，无账户时自动开户。
+返回 `{ account, accounts }`；`account` 含 `cashBalance`、`wallets[]`、`borrowedBalance` 等，无账户时自动开户。
 
-### `POST /api/trading/account`
+### `POST /api/v1/trading/account`
 
-Body：`{ "action": "reset" }` — 清空持仓与订单，现金恢复 `$100,000`。
+Body：`{ "action": "reset" }` — 清空持仓与订单，现金与多币种钱包恢复初始。
 
-### `GET /api/trading/positions`
+### `GET /api/v1/trading/positions`
 
 | 参数 | 说明 |
 |---|---|
 | `quotes` | `1` 时附带现价与浮盈 |
 
-### `GET /api/trading/orders`
+### `GET /api/v1/trading/orders`
 
 | 参数 | 说明 |
 |---|---|
 | `status` | `pending` / `filled` / `cancelled` / `rejected` |
 | `symbol` / `assetType` | 可选过滤 |
 
-### `POST /api/trading/orders`
+### `POST /api/v1/trading/orders`
 
 Body：`{ symbol, assetType, side, type, qty, limitPrice?, stopPrice? }`  
 `type`：`market` | `limit` | `stop`；`side`：`buy` | `sell`（卖出不可超过持仓）。
 
-### `DELETE /api/trading/orders?id=`
+### `DELETE /api/v1/trading/orders?id=`
 
 仅可撤销 `pending` 订单。
+
+### `GET /api/v1/trading/equity-calendar?from=&to=`
+
+现金账本日权益快照与 `pnlByDay`（`YYYY-MM-DD`，窗口 ≤1200 天）。
+
+### `POST /api/v1/trading/fx`
+
+教学汇率兑汇（须跨 USD）：`{ accountType, from, to, fromAmount, tradePin? }` → `{ conversion }`。
+
+### `POST /api/v1/trading/repay`
+
+仅保证金账本：`{ amount, tradePin? }` → `{ repay: { repaid, borrowedBalance } }`。
 
 ---
 

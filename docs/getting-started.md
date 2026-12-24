@@ -8,6 +8,7 @@
 |---|---|
 | Node.js | 20+（推荐 22 / 24） |
 | npm | 10+ |
+| Python | 3.12+ + [uv](https://docs.astral.sh/uv/)（`backend/`） |
 | Docker / Docker Compose | 可选；用于 Postgres 或全栈一键启动 |
 | 操作系统 | Windows / macOS / Linux |
 
@@ -24,11 +25,13 @@
 ### 2.1 克隆与安装
 
 ```bash
-cd q-stock
+cd q-stock/frontend
 npm install
+cd ../backend
+uv sync
 ```
 
-`postinstall` 会自动执行 `prisma generate`。
+前端 `postinstall` 会自动执行 `prisma generate`；`prepare` 会在仓库根安装 husky。
 
 ### 2.2 配置环境变量
 
@@ -70,7 +73,9 @@ MARKET_DATA_PROVIDERS=longbridge,futu,finnhub,binance
 仅启动 Postgres：
 
 ```bash
-docker compose up -d db
+docker compose up -d db redis
+# 可选：策略任务 Kafka（full）
+# docker compose --profile full -f docker-compose.yml -f docker-compose.full.yml up -d
 ```
 
 默认连接：
@@ -81,6 +86,7 @@ docker compose up -d db
 ### 2.4 执行迁移
 
 ```bash
+cd frontend
 npm run db:migrate
 ```
 
@@ -93,6 +99,7 @@ npm run db:migrate:dev
 ### 2.5 启动 Web
 
 ```bash
+cd frontend
 npm run dev
 ```
 
@@ -103,7 +110,8 @@ npm run dev
 另开终端：
 
 ```bash
-npm run worker
+cd backend
+uv run python -m app.worker
 ```
 
 Worker 按 `ALERT_POLL_INTERVAL_MS`（默认 45000ms）轮询 `active` 提醒并尝试发信；在美股常规收盘后窗口（默认 16:00–17:00 ET）向有自选股的用户发送每日摘要邮件（行情、涨跌幅、情绪、AI 建议）。
@@ -139,10 +147,10 @@ curl -X POST "$APP_URL/api/admin/learn/articles" \
 | `CREDENTIALS_ENCRYPTION_KEY` | 是* | 32 字节 hex/base64；加密用户 BYOK。缺则无法在设置页保存 Key |
 | `MARKET_DATA_PROVIDERS` | 否 | 行情源优先级 CSV，默认含 longbridge,futu,finnhub,binance |
 | `LONGBRIDGE_OAUTH_CLIENT_ID` | 否* | 用户设置页「去长桥验证」；注册 public client 后填入 |
-| `LONGBRIDGE_OAUTH_REDIRECT_URI` | 否 | 默认 `{APP_URL}/api/oauth/longbridge/callback`，须与注册时一致 |
+| `LONGBRIDGE_OAUTH_REDIRECT_URI` | 否 | 默认 `{APP_URL}/api/oauth/longbridge/callback`（rewrite → FastAPI），须与注册时一致 |
 | `LONGBRIDGE_APP_KEY` / `APP_SECRET` / `ACCESS_TOKEN` | 否 | 平台长桥兜底（旧版 API Key）；用户未 OAuth 时使用 |
 | `FUTU_OAUTH_CLIENT_ID` | 否* | 用户设置页「去富途验证」；注册 public client 后填入 |
-| `FUTU_OAUTH_REDIRECT_URI` | 否 | 默认 `{APP_URL}/api/oauth/futu/callback`，须与注册时一致 |
+| `FUTU_OAUTH_REDIRECT_URI` | 否 | 默认 `{APP_URL}/api/oauth/futu/callback`（rewrite → FastAPI），须与注册时一致 |
 | `FUTU_ACCESS_TOKEN` | 否 | 平台富途 Bearer（服务端兜底） |
 | `FUTU_APP_KEY` + `FUTU_PRIVATE_KEY` | 否 | 平台富途 AppKey 签名（可选） |
 | `FUYAO_API_KEY` | 否 | 平台扶摇；优先于用户 BYOK |
@@ -160,7 +168,8 @@ curl -X POST "$APP_URL/api/admin/learn/articles" \
 | `QUOTE_POLL_MS` | 否 | Quote WS 兜底轮询间隔，默认 4000（1G 主机勿低于 1500） |
 | `CACHE_MEMORY_MAX` | 否 | 进程内 API 缓存条数上限，默认 250 |
 | `LEARN_DATA_DIR` | 否 | 投资知识文章磁盘快照目录，默认 `data/learn` |
-| `LEARN_IMPORT_SECRET` | 导入 API 时 | `POST /api/admin/learn/articles` 的 Bearer；未设则接口 401 |
+| `LEARN_IMPORT_SECRET` | 导入 API 时 | `POST /api/admin/learn/articles`（rewrite → `/api/v1/admin/learn/articles`）的 Bearer；未设则 401 |
+| `KAFKA_BROKERS` | 否 | 逗号分隔 broker；空则策略任务仅扫表。full：`docker compose --profile full -f docker-compose.yml -f docker-compose.full.yml up -d` |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | 否 | Google Analytics 4 衡量 ID（`G-…`）；未设则不加载统计 |
 | `GOOGLE_SITE_VERIFICATION` | 否 | Search Console HTML 标签验证码（`content` 值） |
 | `SITEMAP_OUT_DIR` | 否 | 每日 sitemap XML 输出目录，默认 `public/sitemaps`（Worker 美东 00:00–01:00 生成；Web `/sitemap.xml` 优先读此目录，避免请求时打行情/DB） |
@@ -177,7 +186,9 @@ curl -X POST "$APP_URL/api/admin/learn/articles" \
 - 未配置 `RESEND_API_KEY` 且无 `SMTP_HOST` 时，提醒触发只写日志，不真正发信。
 - Compose 中 `web` / `worker` 的 `DATABASE_URL` 会覆盖为指向服务名 `db` 的内网地址。
 
-## 4. npm 脚本
+## 4. 常用脚本
+
+在 `frontend/`：
 
 | 命令 | 作用 |
 |---|---|
@@ -189,7 +200,14 @@ curl -X POST "$APP_URL/api/admin/learn/articles" \
 | `npm run db:migrate` | 执行迁移（deploy） |
 | `npm run db:migrate:dev` | 开发迁移 |
 | `npm run db:push` | 直接推送 schema（不生成迁移文件） |
-| `npm run worker` | 启动价格提醒 Worker |
+
+在 `backend/`：
+
+| 命令 | 作用 |
+|---|---|
+| `uv run python run_dev.py` | FastAPI 开发（可设 `API_PORT`） |
+| `uv run python -m app.worker` | 价格提醒 / 撮合 / 摘要 Worker |
+| `uv run pytest` | 后端单测 |
 
 ## 5. Docker 一键启动
 

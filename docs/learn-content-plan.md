@@ -208,7 +208,7 @@ Tools 计算器专文（`*-tool-guide`）可与 [切片 B](./product-roadmap.md)
 ```
 
 入库字段：`slug` / `category` / `ctaHref?` / `status` / 各语种 `title`·`summary`·`paragraphs[]`。  
-导入：`npm run learn:seed`（灌现有 TS）或 `npm run learn:import -- batch.json`；API `POST /api/admin/learn/articles`（`Bearer LEARN_IMPORT_SECRET`）。  
+导入：`npm run learn:seed`（灌现有 TS）或 `npm run learn:import -- batch.json`；API `POST /api/admin/learn/articles` → FastAPI `/api/v1/admin/learn/articles`（`Bearer LEARN_IMPORT_SECRET`）。  
 Web 读 `LEARN_DATA_DIR` 快照，不在请求路径扫全文库。站内 CMS 后置。
 
 ---

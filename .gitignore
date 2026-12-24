@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+frontend/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,13 +13,17 @@
 
 # testing
 /coverage
+frontend/coverage
 
 # next.js
 /.next/
 /out/
+frontend/.next/
+frontend/out/
 
 # production
 /build
+frontend/build
 
 # misc
 .DS_Store
@@ -31,6 +36,7 @@ __pycache__/
 *.so
 .Python
 .venv*/
+backend/.venv/
 
 # debug
 npm-debug.log*
@@ -47,15 +53,21 @@ build-timing-log.txt
 
 # generated SEO sitemaps (worker / npm run seo:sitemap)
 /public/sitemaps/
+frontend/public/sitemaps/
 
 # learn article disk snapshot (npm run learn:seed / learn:import)
 /data/learn/
 !/data/learn/.gitkeep
+frontend/data/learn/
+!frontend/data/learn/.gitkeep
 
 # learn article disk snapshot (npm run learn:seed / learn:import)
 /data/learn/by-slug/
 /data/learn/index.json
 !/data/learn/.gitkeep
+frontend/data/learn/by-slug/
+frontend/data/learn/index.json
+!frontend/data/learn/.gitkeep
 
 # vercel
 .vercel

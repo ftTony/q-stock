@@ -20,7 +20,7 @@
 | 设置 | 语言 / 主题 / 涨跌色；长桥/富途 OAuth·币安·OKX BYOK；多厂商 AI Key；邀请码 |
 | 体验 | 10 语言、亮暗主题、红涨绿跌/绿涨红跌；侧栏可收起（图标模式）；H5 底栏 |
 
-技术栈：Next.js 15 · TypeScript · Tailwind · KLineChart · Auth.js · Prisma · PostgreSQL · Docker。
+技术栈：Next.js 15（`frontend/`）· FastAPI + **uv**（`backend/`）· TypeScript · Tailwind · KLineChart · Auth.js · Prisma · PostgreSQL · Docker。
 
 > 扶摇（Fuyao）客户端代码仍在仓库中，**当前路由层已屏蔽**，设置页也不展示；A 股走长桥/富途/Finnhub。
 
@@ -28,6 +28,7 @@
 
 - Node.js **20+**（推荐 22）
 - npm 10+
+- Python **3.12+** 与 [uv](https://docs.astral.sh/uv/)（后端）
 - Docker（可选，用于 Postgres 或全栈）
 
 至少配置 **一个** 可用行情源：平台 env（长桥 / 富途 / Finnhub 等）和/或登录后设置页 BYOK。资讯依赖 Finnhub 或券商内容接口；情绪依赖 Adanos（可选）；AI 依赖用户 BYOK 或 `DEEPSEEK_API_KEY`（可选）。
@@ -38,16 +39,17 @@
 cp .env.example .env
 # 编辑 .env：AUTH_SECRET、DATABASE_URL、CREDENTIALS_ENCRYPTION_KEY，以及至少一个行情源
 
-docker compose up -d db
-npm install
-npm run db:migrate
-npm run dev
+docker compose up -d db redis
+cd frontend && npm install && npm run db:migrate
+cd ../backend && uv sync
 ```
 
-另开终端启动 Worker（价格提醒 + 模拟限价/止损撮合 + 美股收盘自选摘要）：
+开发（两个终端）：
 
 ```bash
-npm run worker
+cd frontend && npm run dev          # http://localhost:3000
+cd backend && uv run python run_dev.py   # API，可用 API_PORT=8001
+cd backend && uv run python -m app.worker
 ```
 
 浏览器打开 [http://localhost:3000](http://localhost:3000)（默认英文，地址无 `/en` 前缀；其它语言为 `/zh-CN/...` 等）。
@@ -113,11 +115,16 @@ docker compose up --build
 ## 常用命令
 
 ```bash
+# frontend/
 npm run dev              # 开发（Turbopack）
 npm run build && npm start
-npm run worker           # 提醒 + 模拟挂单撮合 + 收盘自选摘要
 npm run db:migrate
 npm run lint
+
+# backend/
+uv run python run_dev.py
+uv run python -m app.worker   # 提醒 + 模拟挂单撮合 + 收盘自选摘要
+uv run pytest
 ```
 
 ## 使用说明（产品侧）

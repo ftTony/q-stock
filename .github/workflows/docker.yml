@@ -119,11 +119,15 @@ jobs:
       matrix:
         include:
           - name: web
+            context: ./frontend
+            file: ./frontend/Dockerfile
             target: runner
             image: ${{ needs.version.outputs.image_web }}
             needs_quote_ws: true
           - name: worker
-            target: worker
+            context: ./backend
+            file: ./backend/Dockerfile
+            target: ""
             image: ${{ needs.version.outputs.image_worker }}
             needs_quote_ws: false
 
@@ -158,8 +162,8 @@ jobs:
       - name: Build and push (${{ matrix.name }}) ${{ needs.version.outputs.version }}
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           target: ${{ matrix.target }}
           push: true
           tags: |

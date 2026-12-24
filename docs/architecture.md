@@ -1,6 +1,6 @@
 # Q-Stock 架构说明
 
-本文描述**当前架构**。主路径业务 API 已迁到 FastAPI（`services/api`）+ Redis；其余域仍为 Next.js BFF。完整演进见 [python-backend-microservices.md](./python-backend-microservices.md)。
+本文描述**当前架构**。仓库按 **`frontend/`（Next.js）+ `backend/`（FastAPI + uv）** 分目录。主路径业务 API 在 FastAPI + Redis；其余域仍为 Next.js BFF。完整演进见 [python-backend-microservices.md](./python-backend-microservices.md)。
 
 ## 1. 总体架构
 
@@ -24,7 +24,7 @@
 └────────────────────────┘
 ```
 
-**双栈过渡：** 登录 → 行情(quotes/candles/search + depth/trades/…) → 看板(ranks/news/company…) → 自选 / 模拟交易 / 策略 CRUD+replay → user/alerts/comments/research-cards/review → billing entitlements/redeem 走 `/api/v1`；AI 流式、Stripe checkout/webhook、券商 OAuth、策略实验室、push 等仍走 `src/app/api/*`。
+**双栈过渡：** 业务 API 走 `/api/v1`；Next 仅白名单：Auth.js 壳（410）+ MCP Streamable HTTP。详见 [next-api-allowlist.md](./next-api-allowlist.md)。**波次 1–5 已完成。**
 
 原则：
 
@@ -39,10 +39,11 @@
 
 | 单元 | 入口 | 职责 |
 |---|---|---|
-| web | Next.js | UI + 残余 BFF + Auth.js；`/api/v1` rewrite → api |
-| api | `services/api` (FastAPI) | REST：auth JWT / market(+advanced/content) / watchlist / trading / strategies / user / alerts / comments / research-cards / review / billing(entitlements+redeem) |
+| web | Next.js | UI + 白名单 API（Auth.js 410 壳、MCP）；`/api/v1` rewrite → api |
+| api | `backend/` (FastAPI + uv) | REST：auth JWT / market / watchlist / trading / strategies(+lab) / ai / user / alerts / comments / research-cards / review / billing（含 Stripe）/ oauth / push / admin learn import |
 | redis | Redis 7 | 行情短缓存、限流、refresh 吊销（无则进程内降级） |
-| worker | `python -m app.worker`（`services/api`） | 提醒邮件 + 模拟限价/止损撮合 + digest/push + sitemap；`/ws/quotes`；策略 replay 暂降级（应急 `npm run worker:node`） |
+| kafka | Apache Kafka（Compose `profile: full`） | 策略 replay/lab/mining 入队唤醒；`KAFKA_BROKERS` 空则关闭，Worker 仍扫表 |
+| worker | `uv run python -m app.worker`（`backend/`） | 提醒邮件 + 模拟限价/止损撮合 + digest/push + sitemap；`/ws/quotes`；策略任务（Kafka 消费 + DB 扫表兜底） |
 | db | PostgreSQL 16 | 持久化（Prisma 独占迁移） |
 
 ## 3. 目录结构（节选）
@@ -111,10 +112,10 @@ docs/
 
 ## 7. 模拟交易、提醒与任务队列
 
-- 账户 / 持仓 / 订单：`@/lib/trading/*` + `/api/trading/*`
+- 账户 / 持仓 / 订单 / FX：前端 `@/lib/trading/*` 展示；HTTP 走 `/api/v1/trading/*`
 - 规则实验室：`@/lib/strategy/*`；回放结果落 `StrategyReplay`
-- Worker：同进程处理提醒发信、pending 限价/止损成交、以及 `tickJobs()`（`@/lib/jobs/queue`）
-- 任务队列雏形：DB 行状态机（`pending` → 原子 `claim` → `running` → `done`/`failed`），不依赖 Redis；超时 `running` 会重新入队
+- Worker：提醒发信、pending 限价/止损、digest/push、sitemap；策略任务优先消费 Kafka，否则扫表
+- 策略任务：Postgres 状态机（`pending` → claim → `running` → `done`/`failed`）为真相；Kafka 只传 `job_id`；`KAFKA_BROKERS` 未设时纯扫表
 
 ## 8. 缓存与安全
 

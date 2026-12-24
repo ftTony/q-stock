@@ -1,0 +1,17 @@
+# Overlay when using Kafka: docker compose --profile full -f docker-compose.yml -f docker-compose.full.yml up -d
+services:
+  api:
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: qstock-api
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  worker:
+    environment:
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: qstock-worker
+    depends_on:
+      kafka:
+        condition: service_healthy

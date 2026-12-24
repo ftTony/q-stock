@@ -114,9 +114,11 @@ Q-Stock 需要同时服务：
 
 ### 6.1 何时引入
 
-- 回测 / 告警 / 成交后处理开始拖慢 API 或 Worker 轮询不够用。
+- **已落地（策略第一刀）**：`strategy.replay|lab|mining.requested`；API produce + Worker consume（`aiokafka`）；DB claim 幂等；轻量档不设 `KAFKA_BROKERS` 则扫表。
+- 启动 full：`docker compose --profile full -f docker-compose.yml -f docker-compose.full.yml up -d`
+- 回测 / 告警 / 成交后处理开始拖慢 API 或 Worker 轮询不够用时再扩 topic。
 - 需要多消费者独立扩缩（例如行情一分给 WS、一分给告警）。
-- **不要**在单机 1GB 上为「架构完整」强行上 Kafka；开发机用 Compose `profile: full`，生产轻量档可不用。
+- **不要**在单机 1GB 上默认拉起 Kafka；开发机用 Compose `profile: full`，生产轻量档可不用。
 
 ### 6.2 Topic 初稿
 

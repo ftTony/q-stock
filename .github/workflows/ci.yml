@@ -10,9 +10,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
 
@@ -20,6 +23,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install
         run: npm ci
@@ -36,10 +40,31 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      # 补齐的两道闸门：这两类问题以前只能等运行时炸 MISSING_MESSAGE，
-      # 或者等用户看到英文页面上的 "symbol.pbRatio" 才发现。
       - name: i18n namespace scope
         run: npm run check:i18n
 
       - name: i18n key parity
         run: npm run check:i18n:keys
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.8"
+
+      - name: Python setup
+        run: uv python install 3.12
+
+      - name: Sync deps
+        run: uv sync --frozen
+
+      - name: Pytest
+        run: uv run pytest
