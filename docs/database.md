@@ -1,19 +1,20 @@
 # Q-Stock 数据库说明
 
-ORM：Prisma。数据库：PostgreSQL 16。Schema 源文件：[`prisma/schema.prisma`](../prisma/schema.prisma)。
+ORM 迁移工具：Prisma CLI。运行时读写：FastAPI SQLAlchemy（共表）。Schema：[`frontend/prisma/schema.prisma`](../frontend/prisma/schema.prisma)。应用源码**不**依赖 `@prisma/client`。
 
 ## 1. 迁移命令
+
+在 `frontend/`：
 
 | 场景 | 命令 |
 |---|---|
 | 生产 / CI 应用已有迁移 | `npm run db:migrate`（`prisma migrate deploy`） |
 | 本地改 schema 并生成迁移 | `npm run db:migrate:dev` |
 | 快速对齐 schema（无迁移历史） | `npm run db:push` |
-| 仅生成 Client | `npm run db:generate` |
 
-Docker `web` 容器启动时会执行 `prisma migrate deploy`。
+Compose：一次性服务 `migrate`（Dockerfile target `migrate`）先于 `web`；**web 进程不再**执行 migrate。
 
-迁移目录：`prisma/migrations/`。
+迁移目录：`frontend/prisma/migrations/`。
 
 ## 2. ER 关系（逻辑）
 
@@ -108,7 +109,7 @@ ApiCache（独立缓存表）
 
 索引：`PaperOrder(status)`、`(userId, status)`、`(symbol, assetType, status)`。
 
-### 4.7 ApiCache
+### 4.7 ApiCache（遗留）
 
 | 字段 | 说明 |
 |---|---|
@@ -116,7 +117,7 @@ ApiCache（独立缓存表）
 | value | JSON |
 | expiresAt | 过期时间 |
 
-与内存缓存配合；DB 写入失败时忽略（best-effort）。
+**遗留表**：Web 请求路径已改为有界内存 `cachedFetch`，不再读写本表；API/Worker 短缓存走 Redis。表可保留至另开 drop migration。
 
 ## 5. 不落库的数据
 

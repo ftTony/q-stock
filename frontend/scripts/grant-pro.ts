@@ -1,39 +1,14 @@
 /**
- * Grant Pro to a user by email.
+ * Grant Pro to a user by email (Python CLI).
  * Usage: npx tsx scripts/grant-pro.ts user@example.com 30
  */
-import { prisma } from "../src/lib/db";
-import { grantProPlan } from "../src/lib/billing/grant-pro";
+import { runBackendCli } from "./run-backend-cli";
 
-async function main() {
-  const email = process.argv[2]?.trim();
-  const days = Number(process.argv[3] || "30");
-  if (!email || !Number.isFinite(days) || days < 1) {
-    console.error("Usage: npx tsx scripts/grant-pro.ts <email> [days]");
-    process.exit(1);
-  }
-
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
-    console.error("User not found:", email);
-    process.exit(1);
-  }
-
-  const result = await grantProPlan(user.id, {
-    days,
-    source: "admin_script",
-    note: `grant-pro.ts ${email}`,
-  });
-  console.log("Granted Pro:", {
-    email,
-    days,
-    planExpiresAt: result.planExpiresAt?.toISOString() ?? null,
-  });
+const email = process.argv[2]?.trim();
+const days = process.argv[3]?.trim() || "30";
+if (!email) {
+  console.error("Usage: npx tsx scripts/grant-pro.ts <email> [days]");
+  process.exit(1);
 }
 
-main()
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  })
-  .finally(() => prisma.$disconnect());
+process.exitCode = runBackendCli("app.cli.grant_pro", [email, days]);

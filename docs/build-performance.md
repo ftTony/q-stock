@@ -44,7 +44,7 @@
 
 | 因素 | 影响 |
 |---|---|
-| `prisma generate` 绑在 `build` + Docker 曾再跑一遍 | 重复 2～3s+，Docker 更明显 |
+| （历史）`prisma generate` 曾绑在 `build` | 已去掉；应用不依赖 `@prisma/client` |
 | `longbridge` optional 原生包 + Docker `npm ci --include=optional` | deps 层慢、体积大 |
 | 重依赖：`klinecharts`、`@xyflow/react`、多厂商 AI SDK | Compile 变重 |
 | Middleware First Load ~370kB | 主要影响产物/运行，间接拖 trace |
@@ -62,7 +62,7 @@
 | 可选跳过 typecheck | `SKIP_TYPECHECK=1` 时 `typescript.ignoreBuildErrors`（Docker / `build:prod` 默认开） | 去掉与 CI `tsc` 重复的检查 |
 | SSG 语种裁剪 | `SSG_LOCALES` + [`src/i18n/ssg-locales.ts`](../src/i18n/ssg-locales.ts)；未预渲染语种仍可访问（`dynamicParams`） | 静态页约 **10 → 3 语种**，页数近似 ÷3～÷4 |
 | 包导入优化 | `experimental.optimizePackageImports`：`date-fns` / `zod` / `@tanstack/react-query` / `next-intl` | 编译与拆包略快 |
-| Docker 去重 prisma | builder **不再**单独 `npx prisma generate`（`npm run build` 已含） | 少一轮 generate |
+| 去掉 prisma generate | `build` / `postinstall` 不再 generate；migrate 为 Compose 一次性服务 | 构建更短、职责清晰 |
 | Docker BuildKit 缓存 | `npm` cache + `.next/cache` mount | 二次构建明显加快 |
 | `.dockerignore` 收紧 | 排除 `docs`、`.github`、测试与日志等 | 加快 context 上传 |
 
@@ -101,7 +101,7 @@ npm run build:prod
 # 等价默认：
 #   SSG_LOCALES=en,zh-CN,zh-TW
 #   SKIP_TYPECHECK=1
-#   prisma generate && next build
+#   next build
 ```
 
 覆盖示例：

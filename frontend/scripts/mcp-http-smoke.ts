@@ -1,13 +1,14 @@
 /**
- * Smoke: hosted MCP Streamable HTTP — 401 without token, tools/list with token.
+ * Smoke: hosted MCP Streamable HTTP sidecar — 401 without token, tools/list with token.
  *
  * Usage:
- *   MCP_HTTP_URL=http://localhost:3000/api/mcp \
+ *   npm run mcp:http   # terminal 1
+ *   MCP_HTTP_URL=http://127.0.0.1:3002 \
  *   QSTOCK_MCP_TOKEN=qsk_mcp_... \
  *   npx tsx scripts/mcp-http-smoke.ts
  */
 const url =
-  process.env.MCP_HTTP_URL?.trim() || "http://localhost:3000/api/mcp";
+  process.env.MCP_HTTP_URL?.trim() || "http://127.0.0.1:3002";
 const token = process.env.QSTOCK_MCP_TOKEN?.trim() || "";
 
 async function postJson(body: unknown, bearer?: string) {

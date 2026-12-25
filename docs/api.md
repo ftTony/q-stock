@@ -11,7 +11,7 @@ Base URL：同源，例如 `http://localhost:3000`。
 
 已迁 FastAPI 的域以 **OpenAPI** 为准：本地 `http://127.0.0.1:8000/docs`。
 
-**波次 1–5 已完成**：业务 API 均在 `/api/v1`；Next 仅留 Auth.js 壳（410）+ MCP HTTP。`POST /api/admin/learn/articles` → FastAPI。
+**波次 1–5 已完成**：业务 API 均在 `/api/v1`；Next 仅留 Auth.js 壳（410）。MCP Streamable HTTP 为 sidecar（`:3002` / Compose `mcp`）。`POST /api/admin/learn/articles` → FastAPI。
 
 FastAPI 错误体：
 

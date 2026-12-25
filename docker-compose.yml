@@ -83,6 +83,20 @@ services:
       redis:
         condition: service_healthy
 
+  migrate:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: migrate
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://qstock:qstock@db:5432/qstock?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
     build:
       context: ./frontend
@@ -109,9 +123,29 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       api:
         condition: service_started
-    command: sh -c "npx prisma migrate deploy && node server.js"
+    command: ["node", "server.js"]
+
+  mcp:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: mcp
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    env_file:
+      - .env
+    environment:
+      MCP_HTTP_PORT: "3002"
+      MCP_HTTP_HOST: "0.0.0.0"
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_started
 
   worker:
     build:

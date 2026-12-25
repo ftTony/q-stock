@@ -43,6 +43,15 @@ RUN --mount=type=cache,target=/root/.npm \
 # 单独一层：install 命中缓存时这条仍会执行，能在几秒内确认原生 binding 可用。
 RUN node -e "import('longbridge').then(() => { console.log('Longbridge SDK loaded'); process.exit(0); }, (error) => { console.error(error); process.exit(1); })"
 
+# ---- one-shot Prisma migrate (not the web process) ----
+FROM base AS migrate
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
+COPY prisma ./prisma
+CMD ["npx", "prisma", "migrate", "deploy"]
+
 # ---- builder ----
 FROM base AS builder
 WORKDIR /app
@@ -54,7 +63,6 @@ ENV SKIP_TYPECHECK=1
 ENV SSG_LOCALES=en,zh-CN,zh-TW
 ARG NEXT_PUBLIC_QUOTE_WS_URL
 ENV NEXT_PUBLIC_QUOTE_WS_URL=${NEXT_PUBLIC_QUOTE_WS_URL}
-# `npm run build` already runs prisma generate — do not duplicate.
 RUN --mount=type=cache,target=/app/.next/cache \
     npm run build
 
@@ -71,7 +79,6 @@ RUN addgroup --system --gid 1001 nodejs \
   && chown -R nextjs:nodejs /home/nextjs /app/.next/cache /app/.longbridge
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
@@ -87,4 +94,14 @@ ENV LONGBRIDGE_DATA_DIR=/app/.longbridge
 # sw.js etc. survive), then we launch the server.
 CMD ["node", "server.js"]
 
-# Node worker stage removed — use backend image: `python -m app.worker`.
+# ---- MCP Streamable HTTP sidecar (not Next) ----
+FROM base AS mcp
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json tsconfig.json ./
+COPY src ./src
+EXPOSE 3002
+ENV MCP_HTTP_PORT=3002
+ENV MCP_HTTP_HOST=0.0.0.0
+CMD ["npx", "tsx", "src/mcp/http-server.ts"]

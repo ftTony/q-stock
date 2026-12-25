@@ -11,35 +11,42 @@
                              │ HTTP (same-origin)
               ┌──────────────┼──────────────────┐
               ▼              ▼                  ▼
-     Next rewrite      Next BFF 残余       Auth.js session
-     /api/v1/* ────────► FastAPI           (OAuth / 残余 API)
-              │         services/api
+     Next rewrite      Next 白名单 API     FastAPI JWT
+     /api/v1/* ────────► FastAPI           (/api/v1/auth/*)
+              │         services/api        Auth.js 壳 → 410
               │              │
               ▼              ▼
            Redis         PostgreSQL
-     (cache/rl/auth)    (Prisma + SQLAlchemy 共表)
+     (cache/rl/auth)    (Prisma 迁移 + SQLAlchemy 共表)
               │
 ┌─────────────┴──────────┐
-│ Alert Worker (Node)    │──► 提醒 / 纸面限价撮合 / replay drain
+│ Worker (Python)        │──► 提醒 / 纸面限价撮合 / digest·push
+│ `python -m app.worker` │    sitemap / 策略任务 / quote WS
+└────────────────────────┘
+┌────────────────────────┐
+│ MCP HTTP (Node sidecar)│──► Streamable HTTP；tools → FastAPI
+│ :3002 / npm run mcp:http│   Bearer qsk_mcp_*
 └────────────────────────┘
 ```
 
-**双栈过渡：** 业务 API 走 `/api/v1`；Next 仅白名单：Auth.js 壳（410）+ MCP Streamable HTTP。详见 [next-api-allowlist.md](./next-api-allowlist.md)。**波次 1–5 已完成。**
+**API 边界：** 业务走 `/api/v1`（rewrite → FastAPI）；Next 仅白名单 Auth.js 壳（410）。MCP Streamable HTTP 为独立 sidecar，不进 Next。详见 [next-api-allowlist.md](./next-api-allowlist.md)。
 
 原则：
 
 - 浏览器不直连券商 / Finnhub / Adanos / AI；密钥仅在服务端
-- 行情：`MARKET_DATA_PROVIDERS` + 用户 `equityVendor` / `cryptoVendor`；**env Key 优先于 BYOK**（`resolve-market-creds.ts`）
-- 请求内 `withUserMarket(userId)` 把用户 BYOK 注入 AsyncLocalStorage
-- **扶摇（fuyao）在 router 中硬关闭**，不参与 failover
-- 业务数据落 Postgres；行情短时缓存
+- 行情：`MARKET_DATA_PROVIDERS` + 用户 `equityVendor` / `cryptoVendor`；凭证解析与 failover 在 FastAPI `services/market`（平台 env Key 与 BYOK）
+- 请求内用户 BYOK 经 FastAPI deps / store 注入，不经 Node providers
+- 扶摇（fuyao）按配置启用（`is_provider_enabled` + API Key），参与 CN 等路由
+- 业务数据落 Postgres；行情短时缓存优先 Redis（api）/ 有界内存（web SEO 等）
 - 真实下单 `@/lib/broker` 仍为 stub
 
 ## 2. 进程与部署单元
 
 | 单元 | 入口 | 职责 |
 |---|---|---|
-| web | Next.js | UI + 白名单 API（Auth.js 410 壳、MCP）；`/api/v1` rewrite → api |
+| web | Next.js | UI + Auth.js 410 壳；`/api/v1` rewrite → api（不跑 migrate） |
+| migrate | Compose one-shot / `npm run db:migrate` | Prisma `migrate deploy`（schema 在 `frontend/prisma`） |
+| mcp | `npm run mcp:http` / Compose `mcp` | Streamable HTTP MCP（TS tools → FastAPI）；默认 `:3002` |
 | api | `backend/` (FastAPI + uv) | REST：auth JWT / market / watchlist / trading / strategies(+lab) / ai / user / alerts / comments / research-cards / review / billing（含 Stripe）/ oauth / push / admin learn import |
 | redis | Redis 7 | 行情短缓存、限流、refresh 吊销（无则进程内降级） |
 | kafka | Apache Kafka（Compose `profile: full`） | 策略 replay/lab/mining 入队唤醒；`KAFKA_BROKERS` 空则关闭，Worker 仍扫表 |
@@ -49,29 +56,23 @@
 ## 3. 目录结构（节选）
 
 ```text
-src/
-  app/[locale]/          # 页面：markets / analysis / symbol / watchlist / …
-  app/api/               # BFF
-  components/
-    layout/              # AppShell、AppSidebar、TopbarIndexTicker、…
-    market/              # 仪表盘、排行榜、热力、加密表、…
-    symbol/              # 详情头、图表区、Tabs
-    charts/              # CandleChart + 画线
-    settings/            # BYOK / AI / 邀请等表单
-  lib/
-    market/              # session/UI helpers；live data via FastAPI
-    api/                 # server-fetch → API_INTERNAL_URL
-    trading/             # 模拟账户类型 / 客户端 hooks（撮合在 FastAPI）
-    broker/              # 实盘扩展点（stub）
-    ai/                  # 多厂商 AI（MCP 行情经 FastAPI）
-    news.ts              # retired stub（资讯走 FastAPI）
-    adanos/              # 情绪
-    digest/              # 美股收盘自选摘要邮件
-    crypto/secret-box.ts # BYOK 加解密
-  workers/                  # retired stubs; real worker = backend/app/worker
-  i18n/
-messages/                # 10 份 locale JSON
-prisma/
+frontend/
+  src/app/[locale]/     # 页面：markets / analysis / symbol / watchlist / …
+  src/app/api/          # 白名单：auth 410
+  src/mcp/              # stdio + http-server sidecar（非 Next route）
+  src/components/       # layout / market / symbol / charts / settings / …
+  src/lib/
+    market/             # session/UI helpers；live data via FastAPI
+    api/                # server-fetch → API_INTERNAL_URL
+    trading/            # 模拟账户类型 / 客户端数学（撮合在 FastAPI）
+    broker/             # 实盘扩展点（stub）
+    cache.ts            # 有界内存 cachedFetch（请求路径无 Prisma）
+  workers/              # retired stubs
+  prisma/               # 迁移仍由 Prisma 拥有
+backend/
+  app/api/v1/           # FastAPI 路由
+  app/services/market/  # 行情 router / providers（Python）
+  app/worker/           # 提醒 / 撮合 / digest / push / sitemap / quote-ws
 docs/
 ```
 
@@ -89,38 +90,33 @@ docs/
 
 ## 5. 鉴权流
 
-1. `POST /api/auth/register`（可校验邀请码）→ bcrypt
-2. Credentials 或 OAuth → JWT Session
-3. 受保护写接口用 `auth()` 取 `user.id`
-4. 设置变更后 `session.update` 同步偏好
+1. `POST /api/v1/auth/register`（可校验邀请码）→ bcrypt
+2. 邮箱密码或 OAuth → FastAPI JWT（access / refresh）
+3. 受保护写接口用 Bearer JWT；Next `auth()` shim 读同一会话约定
+4. 偏好经 `/api/v1/user/*` 更新
 
 ## 6. 行情数据流
 
-1. API Handler → `withUserMarket(session?.user?.id, …)`
-2. `listProvidersFor(assetType)`：按 vendor 偏好排序可用源（已配置 = env 或 BYOK）
-3. `withProviderFailover` 依次调用；失败换下一源
-4. 响应可带 `source`；`/api/health` 暴露 provider 状态
+1. Browser / SSR → FastAPI `/api/v1/market/*`（SSR 经 `API_INTERNAL_URL` + `serverApiFetchJson`）
+2. FastAPI `services/market/router`：按资产类型与 vendor 偏好排序可用源
+3. failover 依次调用；失败换下一源；响应可带 `source`
+4. `/api/v1/health`（及 web 健康检查）暴露服务状态
 
-凭证：
-
-| 层 | 模块 |
-|---|---|
-| 解析 | `resolveLongbridgeCreds` 等（env ?? ALS） |
-| 用户库 | `UserMarketCredential` + `encryptJson` / `decryptJson` |
-| 注入 | `creds-context` AsyncLocalStorage |
+凭证：平台 env Key 与用户 `UserMarketCredential`（加密入库）在 FastAPI 侧解析；CN 可走扶摇（配置启用时）。
 
 资产类型：`stock` | `hk` | `cn` | `crypto`。
 
 ## 7. 模拟交易、提醒与任务队列
 
 - 账户 / 持仓 / 订单 / FX：前端 `@/lib/trading/*` 展示；HTTP 走 `/api/v1/trading/*`
-- 规则实验室：`@/lib/strategy/*`；回放结果落 `StrategyReplay`
-- Worker：提醒发信、pending 限价/止损、digest/push、sitemap；策略任务优先消费 Kafka，否则扫表
+- 规则实验室：编辑在浏览器 `@/lib/strategy/*`；执行与任务在 Python worker / FastAPI
+- Worker：提醒发信、pending 限价/止损、digest/push、sitemap（DB+ranks+seeds）；策略任务优先消费 Kafka，否则扫表
 - 策略任务：Postgres 状态机（`pending` → claim → `running` → `done`/`failed`）为真相；Kafka 只传 `job_id`；`KAFKA_BROKERS` 未设时纯扫表
 
 ## 8. 缓存与安全
 
-- `cachedFetch`：内存 + `ApiCache` 表；键带源前缀
+- Web `cachedFetch`：有界进程内内存（`CACHE_MEMORY_MAX`）；**不**写 Prisma `ApiCache`
+- API / Worker：行情短缓存走 Redis（无则进程内降级）
 - BYOK 不明文回传前端；设置页只显示「已配置」
 - `CREDENTIALS_ENCRYPTION_KEY` 必须保密（有 key + DB 密文即可解密）
 

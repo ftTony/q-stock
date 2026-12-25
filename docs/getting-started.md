@@ -31,7 +31,7 @@ cd ../backend
 uv sync
 ```
 
-前端 `postinstall` 会自动执行 `prisma generate`；`prepare` 会在仓库根安装 husky。
+前端不再 `prisma generate`（应用不依赖 `@prisma/client`）。库表迁移用 `npm run db:migrate` 或 Compose `migrate` 服务。`prepare` 会在仓库根安装 husky。
 
 ### 2.2 配置环境变量
 
@@ -121,13 +121,15 @@ Worker 按 `ALERT_POLL_INTERVAL_MS`（默认 45000ms）轮询 `active` 提醒并
 未跑 seed 时 `/learn` 仍读打包进代码的 TS 种子文。入库后 Web 优先读 `data/learn` 快照：
 
 ```bash
-npx prisma migrate deploy
+npm run db:migrate
+# 种子：TS 文章 → 临时 JSON → Python CLI（写库 + 快照）
 npm run learn:seed
 # 或日更批次（须含 zh-CN + en）：
 npm run learn:import -- data/batches/example-learn-batch.json
+# 等价：cd backend && uv run python -m app.cli.learn_import path.json
 ```
 
-HTTP 导入（需配置 `LEARN_IMPORT_SECRET`）：
+HTTP 导入（需配置 `LEARN_IMPORT_SECRET`；API 须在跑）：
 
 ```bash
 curl -X POST "$APP_URL/api/admin/learn/articles" \
@@ -192,20 +194,25 @@ curl -X POST "$APP_URL/api/admin/learn/articles" \
 | 命令 | 作用 |
 |---|---|
 | `npm run dev` | 开发服务器（Turbopack） |
-| `npm run build` | `prisma generate` + 生产构建 |
+| `npm run build` | 生产构建（不含 prisma generate） |
 | `npm run start` | 启动生产构建产物 |
 | `npm run lint` | ESLint |
-| `npm run db:generate` | 生成 Prisma Client |
-| `npm run db:migrate` | 执行迁移（deploy） |
+| `npm run db:migrate` | Prisma 迁移 deploy（web 启动不再跑） |
 | `npm run db:migrate:dev` | 开发迁移 |
 | `npm run db:push` | 直接推送 schema（不生成迁移文件） |
+| `npm run billing:grant-pro` | 发放 Pro（转发 `uv run python -m app.cli.grant_pro`） |
+| `npm run billing:create-code` | 创建兑换码（`app.cli.create_redeem_code`） |
+| `npm run learn:seed` / `learn:import` | Learn 种子/JSON 导入（`app.cli.learn_import`，无 Prisma） |
 
 在 `backend/`：
 
 | 命令 | 作用 |
 |---|---|
 | `uv run python run_dev.py` | FastAPI 开发（可设 `API_PORT`） |
-| `uv run python -m app.worker` | 价格提醒 / 撮合 / 摘要 Worker |
+| `uv run python -m app.worker` | 价格提醒 / 撮合 / 摘要 / sitemap Worker |
+| `uv run python -m app.cli.grant_pro <email> [days]` | 发放 Pro |
+| `uv run python -m app.cli.create_redeem_code [CODE] [days] [max]` | 创建兑换码 |
+| `uv run python -m app.cli.learn_import <json>` | Learn JSON 导入 + 快照 |
 | `uv run pytest` | 后端单测 |
 
 ## 5. Docker 一键启动
@@ -221,7 +228,9 @@ docker compose up --build
 | 服务 | 说明 |
 |---|---|
 | `db` | PostgreSQL 16，端口 5432 |
-| `web` | Next.js standalone，端口 3000；启动时 `prisma migrate deploy` |
+| `migrate` | 一次性 `prisma migrate deploy`（web 依赖其成功） |
+| `web` | Next.js standalone，端口 3000；仅 `node server.js` |
+| `mcp` | Streamable HTTP MCP sidecar，端口 3002 |
 | `worker` | `python -m app.worker`（backend 镜像） |
 
 访问：

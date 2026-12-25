@@ -30,14 +30,15 @@
 
 - [ ] 生产 `DATABASE_URL` 使用强密码
 - [ ] Compose 内网主机名用 `db`，勿把 5432 随意映射公网
-- [ ] 确认迁移可执行：`prisma migrate deploy`
+- [ ] 确认迁移可执行：Compose `migrate` 服务或 `cd frontend && npm run db:migrate`（**不要**指望 web 进程启动时 migrate）
 - [ ] 配置定期 `pg_dump` 备份
 
 ### 2.3 进程
 
 - [ ] `web` 与 `worker` 同时运行（缺 worker 则提醒不触发；worker 同时开行情 WS `:3001/ws/quotes`）
 - [ ] 前端 `NEXT_PUBLIC_QUOTE_WS_URL`（本地 `ws://localhost:3001/ws/quotes`；生产 `wss://域名/ws/quotes`）。这是浏览器可访问的地址，会在 Docker 构建时写入前端；改动后需重新构建镜像。
-- [ ] Cloudflare Tunnel 将 `/ws/quotes` 路由到 worker:3001，将其它请求路由到 web:3000；Tunnel 支持 WebSocket，无需 Nginx
+- [ ] Cloudflare Tunnel：`/ws/quotes` → worker:3001；`/mcp`（或文档约定路径）→ mcp:3002；其余 → web:3000；Tunnel 支持 WebSocket，无需 Nginx
+- [ ] MCP sidecar（`mcp` 服务 / `npm run mcp:http`）在跑；客户端 MCP URL 指向 sidecar，**不要**再打 Next `/api/mcp`
 - [ ] `ALERT_POLL_INTERVAL_MS` 按 Finnhub 限额调整（默认 45000）
 - [ ] SEO：公网 `APP_URL` 正确；`/sitemap.xml`、`/robots.txt` 可访问；向 Google Search Console 提交 sitemap（仅含公开页；账号页 noindex）
 - [ ] 统计：配置 `NEXT_PUBLIC_GA_MEASUREMENT_ID`（GA4）；可选 `GOOGLE_SITE_VERIFICATION` 完成站长验证
@@ -93,13 +94,16 @@ ingress:
     path: ^/ws/quotes$
     service: http://localhost:3001
   - hostname: your-domain.example
+    path: ^/mcp
+    service: http://localhost:3002
+  - hostname: your-domain.example
     service: http://localhost:3000
   - service: http_status:404
 ```
 
-先匹配 `/ws/quotes`，其余请求再交给 web。将 `your-domain.example` 替换为真实域名；启动 Tunnel 后，Cloudflare 对外提供 HTTPS/WSS，Tunnel 在源站内部连接本机 HTTP 服务。确认 Cloudflare Dashboard 的 **Network → WebSockets** 已启用。
+先匹配 `/ws/quotes` 与 `/mcp`，其余请求再交给 web。将 `your-domain.example` 替换为真实域名；启动 Tunnel 后，Cloudflare 对外提供 HTTPS/WSS，Tunnel 在源站内部连接本机 HTTP 服务。确认 Cloudflare Dashboard 的 **Network → WebSockets** 已启用。MCP 客户端使用 `https://your-domain.example/mcp`（sidecar），勿再使用 Next `/api/mcp`。
 
-如果 `cloudflared` 也运行在 Docker 中，不要使用 `localhost`：在同一个 Compose 网络中将上面的源站地址分别改为 `http://worker:3001` 和 `http://web:3000`。
+如果 `cloudflared` 也运行在 Docker 中，不要使用 `localhost`：在同一个 Compose 网络中将上面的源站地址分别改为 `http://worker:3001`、`http://mcp:3002` 和 `http://web:3000`。
 
 确保 `APP_URL` 和 `AUTH_URL` 都是 `https://your-domain.example`。修改 `NEXT_PUBLIC_QUOTE_WS_URL` 后需重新构建 web 镜像：`docker compose up --build -d`。
 
