@@ -456,6 +456,7 @@
     "watchlistDock": "Lista",
     "watchlistDockHint": "Clic para cambiar",
     "watchlistColPrice": "Último",
+    "watchlistColChgAmt": "Var.",
     "watchlistColChg": "Var.%",
     "watchlistCollapse": "Ocultar lista (W)",
     "watchlistExpand": "Mostrar lista (W)",

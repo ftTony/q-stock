@@ -237,6 +237,7 @@ export function SymbolWatchlistPanel({
           { key: "name", label: t("watchlistColName"), align: "left" },
           { key: "price", label: t("watchlistColPrice"), align: "right" },
           { key: "chg", label: t("watchlistColChg"), align: "right" },
+          { key: "chgAmt", label: t("watchlistColChgAmt"), align: "right" },
         ]}
       />
 

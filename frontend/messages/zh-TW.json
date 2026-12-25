@@ -274,6 +274,7 @@
     "watchlistDockHint": "點擊切換標的",
     "watchlistColName": "名稱",
     "watchlistColPrice": "最新價",
+    "watchlistColChgAmt": "漲跌額",
     "watchlistColChg": "漲跌幅",
     "watchlistCollapse": "收起自選 (W)",
     "watchlistExpand": "展開自選 (W)",

@@ -474,6 +474,7 @@
     "watchlistDock": "Watchlist",
     "watchlistDockHint": "Click to switch symbol",
     "watchlistColPrice": "Last",
+    "watchlistColChgAmt": "Chg",
     "watchlistColChg": "Chg%",
     "watchlistCollapse": "Collapse watchlist (W)",
     "watchlistExpand": "Expand watchlist (W)",

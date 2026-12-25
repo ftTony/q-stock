@@ -41,7 +41,7 @@ export function SymbolWatchlistSortCols({ cols, sort, onSortChange }: Props) {
             aria-sort={ariaSort}
             className={`inline-flex min-w-0 items-center gap-0.5 text-[12px] text-[var(--muted)] hover:text-[var(--foreground)] ${
               col.align === "right" ? "justify-end" : "justify-start"
-            }`}
+            }${col.key === "chgAmt" ? " aw-watchlist-chg-amt" : ""}`}
             onClick={() => onSortChange(nextWatchlistSort(sort, col.key))}
           >
             <span className="truncate">{col.label}</span>

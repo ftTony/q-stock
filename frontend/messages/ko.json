@@ -456,6 +456,7 @@
     "watchlistDock": "관심",
     "watchlistDockHint": "클릭하여 종목 전환",
     "watchlistColPrice": "현재가",
+    "watchlistColChgAmt": "등락",
     "watchlistColChg": "등락률",
     "watchlistCollapse": "관심종목 접기 (W)",
     "watchlistExpand": "관심종목 펼치기 (W)",

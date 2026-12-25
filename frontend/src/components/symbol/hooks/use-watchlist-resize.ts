@@ -5,12 +5,12 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   SYMBOL_LAYOUT_KEY,
   type SymbolLayoutPrefs,
 } from "@/components/symbol/hooks/use-symbol-layout-prefs";
+import { readStoredPaneSize, usePaneResize } from "@/hooks/use-pane-resize";
 
 const STORAGE_KEY = "qstock.symbolWatchlistWidth.v1";
 const OPEN_KEY = "qstock.symbolWatchlistOpen.v1";
@@ -18,20 +18,9 @@ export const WATCH_MIN = 180;
 export const WATCH_MAX = 420;
 export const WATCH_DEFAULT = 260;
 
-function clamp(n: number): number {
-  return Math.min(WATCH_MAX, Math.max(WATCH_MIN, Math.round(n)));
-}
-
 /** Persist width — shared with route fallback so soft-nav skeleton matches. */
 export function readWatchlistWidth(): number {
-  if (typeof window === "undefined") return WATCH_DEFAULT;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const n = raw ? Number(raw) : NaN;
-    return Number.isFinite(n) ? clamp(n) : WATCH_DEFAULT;
-  } catch {
-    return WATCH_DEFAULT;
-  }
+  return readStoredPaneSize(STORAGE_KEY, WATCH_DEFAULT, WATCH_MIN, WATCH_MAX);
 }
 
 /**
@@ -59,15 +48,26 @@ export function readWatchlistOpen(): boolean {
 
 /** Left watchlist width + open state (default closed for first visit). */
 export function useWatchlistResize() {
-  // SSR + first client render must match. Reading localStorage in useState
-  // causes hydration mismatch (open/width differ → data-resizing tree regenerates).
-  const [width, setWidth] = useState(WATCH_DEFAULT);
+  const {
+    size: width,
+    dragging,
+    onResizeStart,
+    nudgeSize: nudgeWidth,
+    resetSize: resetWidth,
+  } = usePaneResize({
+    axis: "x",
+    min: WATCH_MIN,
+    max: WATCH_MAX,
+    defaultSize: WATCH_DEFAULT,
+    storageKey: STORAGE_KEY,
+    initialSize: WATCH_DEFAULT,
+    hydrate: "layout",
+    documentClass: "aw-rail-resizing",
+  });
+
   const [open, setOpenState] = useState(false);
-  const [dragging, setDragging] = useState(false);
   /** True briefly after open toggle / hydrate — chart debounces resize. */
   const [settling, setSettling] = useState(false);
-  const widthRef = useRef(width);
-  widthRef.current = width;
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const pulseSettling = useCallback(() => {
@@ -81,7 +81,6 @@ export function useWatchlistResize() {
 
   // Before paint so open watchlist does not flash away after loading.tsx.
   useLayoutEffect(() => {
-    setWidth(readWatchlistWidth());
     const nextOpen = readWatchlistOpen();
     setOpenState(nextOpen);
     // Hydrate-open shrinks the chart column — mark settling so RO coalesces.
@@ -107,75 +106,6 @@ export function useWatchlistResize() {
     },
     [pulseSettling],
   );
-
-  const applyWidth = useCallback((next: number) => {
-    const value = clamp(next);
-    setWidth(value);
-    try {
-      localStorage.setItem(STORAGE_KEY, String(value));
-    } catch {
-      /* ignore */
-    }
-    return value;
-  }, []);
-
-  const onResizeStart = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      e.preventDefault();
-      const startX = e.clientX;
-      const startW = widthRef.current;
-      setDragging(true);
-
-      const target = e.currentTarget;
-      target.setPointerCapture(e.pointerId);
-
-      const prevCursor = document.body.style.cursor;
-      const prevUserSelect = document.body.style.userSelect;
-      document.body.style.cursor = "ew-resize";
-      document.body.style.userSelect = "none";
-      document.documentElement.classList.add("aw-rail-resizing");
-
-      const cleanupCursor = () => {
-        document.body.style.cursor = prevCursor;
-        document.body.style.userSelect = prevUserSelect;
-        document.documentElement.classList.remove("aw-rail-resizing");
-      };
-
-      const onMove = (ev: PointerEvent) => {
-        // Drag handle right of watchlist: move right → wider
-        setWidth(clamp(startW + (ev.clientX - startX)));
-      };
-      const onUp = (ev: PointerEvent) => {
-        applyWidth(startW + (ev.clientX - startX));
-        setDragging(false);
-        cleanupCursor();
-        try {
-          target.releasePointerCapture(ev.pointerId);
-        } catch {
-          /* already released */
-        }
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-      };
-
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-    },
-    [applyWidth],
-  );
-
-  const nudgeWidth = useCallback(
-    (delta: number) => {
-      applyWidth(widthRef.current + delta);
-    },
-    [applyWidth],
-  );
-
-  const resetWidth = useCallback(() => {
-    applyWidth(WATCH_DEFAULT);
-  }, [applyWidth]);
 
   return {
     width,

@@ -16,11 +16,9 @@ type Props = {
   className?: string;
 };
 
-const ROW_COLS =
-  "minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(5.5rem, 1.15fr)";
-
 /**
- * Watchlist-shaped skeleton — name/code · price · change.
+ * Watchlist-shaped skeleton — name/code · price · chgAmt · change%.
+ * Grid tracks come from `.aw-watchlist-row` (container query hides chgAmt when narrow).
  * Do not reuse RailPanelSkeleton here (that layout is for the right rail).
  */
 export function SymbolWatchlistPaneSkeleton({
@@ -35,8 +33,7 @@ export function SymbolWatchlistPaneSkeleton({
       {Array.from({ length: rows }, (_, i) => (
         <div
           key={i}
-          className="aw-watchlist-row box-border grid h-11 items-center gap-x-1 border-b border-[var(--aw-hairline,var(--border))]"
-          style={{ gridTemplateColumns: ROW_COLS }}
+          className="aw-watchlist-row box-border grid h-11 items-center border-b border-[var(--aw-hairline,var(--border))]"
         >
           <div className="min-w-0 space-y-1.5">
             <Skel className="h-3 w-[72%]" />
@@ -46,6 +43,9 @@ export function SymbolWatchlistPaneSkeleton({
             <Skel className="h-3 w-12" />
           </div>
           <div className="flex justify-end">
+            <Skel className="h-3 w-10" />
+          </div>
+          <div className="aw-watchlist-chg-amt flex justify-end">
             <Skel className="h-3 w-10" />
           </div>
         </div>
@@ -102,7 +102,6 @@ export function SymbolWatchlistPaneSkeleton({
       </div>
       <div
         className="aw-watchlist-cols box-border grid shrink-0 items-center border-b border-[var(--aw-hairline,var(--border))]"
-        style={{ gridTemplateColumns: ROW_COLS }}
         aria-hidden
       >
         <Skel className="h-3 w-14" />
@@ -110,6 +109,9 @@ export function SymbolWatchlistPaneSkeleton({
           <Skel className="h-3 w-10" />
         </div>
         <div className="flex justify-end">
+          <Skel className="h-3 w-10" />
+        </div>
+        <div className="aw-watchlist-chg-amt flex justify-end">
           <Skel className="h-3 w-10" />
         </div>
       </div>

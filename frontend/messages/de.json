@@ -456,6 +456,7 @@
     "watchlistDock": "Watchlist",
     "watchlistDockHint": "Klicken zum Wechseln",
     "watchlistColPrice": "Kurs",
+    "watchlistColChgAmt": "Änd.",
     "watchlistColChg": "Änd.%",
     "watchlistCollapse": "Watchlist einklappen (W)",
     "watchlistExpand": "Watchlist ausklappen (W)",

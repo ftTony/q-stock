@@ -456,6 +456,7 @@
     "watchlistDock": "ウォッチ",
     "watchlistDockHint": "クリックで銘柄切替",
     "watchlistColPrice": "現在値",
+    "watchlistColChgAmt": "騰落幅",
     "watchlistColChg": "騰落率",
     "watchlistCollapse": "ウォッチを閉じる (W)",
     "watchlistExpand": "ウォッチを開く (W)",

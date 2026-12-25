@@ -456,6 +456,7 @@
     "watchlistDock": "ติดตาม",
     "watchlistDockHint": "คลิกเพื่อสลับ",
     "watchlistColPrice": "ล่าสุด",
+    "watchlistColChgAmt": "เปลี่ยน",
     "watchlistColChg": "เปลี่ยน%",
     "watchlistCollapse": "ซ่อนรายการ (W)",
     "watchlistExpand": "แสดงรายการ (W)",

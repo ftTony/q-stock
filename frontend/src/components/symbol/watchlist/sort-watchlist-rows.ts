@@ -4,7 +4,7 @@ import {
 } from "@/lib/market/extended-hours";
 import { displayName } from "@/lib/market-names";
 
-export type WatchlistSortKey = "name" | "price" | "chg";
+export type WatchlistSortKey = "name" | "price" | "chgAmt" | "chg";
 export type WatchlistSortDir = "asc" | "desc";
 
 export type WatchlistSortState = {
@@ -12,7 +12,7 @@ export type WatchlistSortState = {
   dir: WatchlistSortDir;
 } | null;
 
-/** First click defaults: name A→Z; price/chg high→low. */
+/** First click defaults: name A→Z; price/chg/chgAmt high→low. */
 export function nextWatchlistSort(
   prev: WatchlistSortState,
   key: WatchlistSortKey,
@@ -41,6 +41,24 @@ function rowChg(row: WatchlistItem): number | null {
   return q.percentChange;
 }
 
+function rowChgAmt(row: WatchlistItem): number | null {
+  const q = row.quote;
+  if (!q) return null;
+  if (row.assetType === "stock") {
+    return regularQuoteDisplay(q).change;
+  }
+  return Number.isFinite(q.change) ? q.change : null;
+}
+
+function rowSortValue(
+  key: Exclude<WatchlistSortKey, "name">,
+  row: WatchlistItem,
+): number | null {
+  if (key === "price") return rowPrice(row);
+  if (key === "chgAmt") return rowChgAmt(row);
+  return rowChg(row);
+}
+
 function rowName(row: WatchlistItem): string {
   return displayName(row.symbol, row.assetType, row.quote?.name).toLowerCase();
 }
@@ -60,9 +78,7 @@ export function sortWatchlistRows(
     row,
     name: key === "name" ? rowName(row) : "",
     value:
-      key === "name"
-        ? 0
-        : (key === "price" ? rowPrice(row) : rowChg(row)) ?? Number.NaN,
+      key === "name" ? 0 : (rowSortValue(key, row) ?? Number.NaN),
   }));
 
   decorated.sort((a, b) => {

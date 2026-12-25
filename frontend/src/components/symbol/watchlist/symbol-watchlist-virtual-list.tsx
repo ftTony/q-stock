@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { ChangePct, PriceText } from "@/components/market/price";
+import { ChangeAbs, ChangePct, PriceText } from "@/components/market/price";
 import {
   isSymbolNavActive,
   useSymbolNavPending,
@@ -71,6 +71,7 @@ const WatchlistRow = memo(function WatchlistRow({
     : null;
   const extended = isUs && quote ? watchlistExtendedQuote(quote) : null;
   const ch = regular?.percentChange ?? null;
+  const chAmt = regular?.change ?? null;
   const name = displayName(
     row.symbol,
     row.assetType,
@@ -96,7 +97,7 @@ const WatchlistRow = memo(function WatchlistRow({
         e.stopPropagation();
         onContextMenu?.(e, row);
       }}
-      className="aw-watchlist-row grid h-full items-center gap-x-1 transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))]"
+      className="aw-watchlist-row grid h-full items-center transition-colors hover:bg-[var(--aw-parchment,var(--surface-2))]"
       style={{
         ...style,
         ...(active
@@ -155,6 +156,22 @@ const WatchlistRow = memo(function WatchlistRow({
               <span className="inline-flex h-3.5 shrink-0 items-center rounded border border-[var(--border)] px-0.5 text-[9px] font-medium leading-none text-[var(--muted)]">
                 {extLabel}
               </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <div className="aw-watchlist-chg-amt min-w-0 text-right tabular-nums">
+        <div className="h-[14px] truncate text-[12px] leading-[14px]">
+          {chAmt != null && Number.isFinite(chAmt) ? (
+            <ChangeAbs value={chAmt} />
+          ) : (
+            <span className="text-[var(--muted)]">—</span>
+          )}
+        </div>
+        {isUs ? (
+          <div className="mt-px h-[12px] truncate text-[10px] font-medium leading-[12px]">
+            {extended && Number.isFinite(extended.quote.change) ? (
+              <ChangeAbs value={extended.quote.change} />
             ) : null}
           </div>
         ) : null}
