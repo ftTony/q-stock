@@ -213,6 +213,37 @@ async def futu_request(
     return payload["data"]
 
 
+async def build_quote_ws_auth_data(
+    *,
+    store: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Auth/refresh payload for Futu cloud Quote WebSocket (not REST sign string)."""
+    creds = _resolve_creds(store)
+    if not creds:
+        raise RuntimeError("Futu credentials not configured")
+    if creds.get("mode") == "bearer":
+        token = str(creds.get("accessToken") or "").strip()
+        if not token:
+            raise RuntimeError("Futu bearer token empty")
+        return {
+            "auth_type": "oauth2",
+            "authorization": f"Bearer {token}",
+        }
+    await _sync_server_time()
+    timestamp_ms = _now_ms()
+    nonce = secrets.token_hex(12)
+    # Docs: {timestamp_ms}\n{nonce}\nWEBSOCKET\nws/auth
+    payload = f"{timestamp_ms}\n{nonce}\nWEBSOCKET\nws/auth"
+    signature = _sign_payload(payload, creds)
+    return {
+        "auth_type": "appkey",
+        "credential_id": str(creds["appKey"]),
+        "authorization": signature,
+        "timestamp_ms": timestamp_ms,
+        "nonce": nonce,
+    }
+
+
 async def futu_request_page(
     method: str,
     path: str,

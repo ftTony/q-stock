@@ -9,6 +9,11 @@ export type CapitalSnapshot = {
   timestamp: number;
   inflow: CapitalBucket;
   outflow: CapitalBucket;
+  /** Broker id or `cache-stale` for closing snapshot. */
+  source?: string;
+  /** Unix seconds when the snapshot was written. */
+  asOf?: number;
+  degraded?: boolean;
 };
 
 export type ShortRow = {

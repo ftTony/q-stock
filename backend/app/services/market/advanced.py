@@ -3,12 +3,162 @@
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from app.services.market import longbridge
 from app.services.market.book_empty import empty_reason
+from app.services.market import rail_snapshot_cache as rail_snap
+from app.services.market.futu_rail import futu_capital, futu_depth, futu_trades
 
 log = logging.getLogger(__name__)
+
+
+def _empty_depth(reason: str) -> dict[str, Any]:
+    return {
+        "bids": [],
+        "asks": [],
+        "unavailable": True,
+        "degraded": True,
+        "reason": reason,
+    }
+
+
+def _empty_trades(reason: str) -> dict[str, Any]:
+    return {
+        "trades": [],
+        "unavailable": True,
+        "degraded": True,
+        "reason": reason,
+    }
+
+
+def _empty_capital(reason: str) -> dict[str, Any]:
+    return {
+        "unavailable": True,
+        "degraded": True,
+        "reason": reason,
+    }
+
+
+def _book_usable(book: dict[str, Any]) -> bool:
+    if book.get("unavailable"):
+        return False
+    return bool(book.get("bids") or book.get("asks"))
+
+
+async def _stale_depth(asset_type: str, symbol: str) -> dict[str, Any] | None:
+    return await rail_snap.read_depth_snapshot(asset_type, symbol)
+
+
+async def _stale_trades(
+    asset_type: str, symbol: str, *, count: int
+) -> dict[str, Any] | None:
+    return await rail_snap.read_trades_snapshot(asset_type, symbol, count=count)
+
+
+async def _stale_capital(asset_type: str, symbol: str) -> dict[str, Any] | None:
+    return await rail_snap.read_capital_snapshot(asset_type, symbol)
+
+
+async def _live_depth(
+    symbol: str,
+    asset_type: str,
+    *,
+    store: dict[str, Any] | None,
+    levels: int,
+) -> dict[str, Any]:
+    errors: list[str] = []
+    try:
+        book = await longbridge.lb_depth(store, symbol, asset_type, levels)
+        if _book_usable(book):
+            out = {**book, "source": book.get("source") or "longbridge"}
+            await rail_snap.write_depth_snapshot(
+                asset_type, symbol, out, source="longbridge"
+            )
+            return out
+        errors.append("longbridge: empty book")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"longbridge: {exc}")
+
+    try:
+        book = await futu_depth(
+            symbol, asset_type, levels=levels, store=store
+        )
+        if _book_usable(book):
+            await rail_snap.write_depth_snapshot(
+                asset_type, symbol, book, source="futu"
+            )
+            return book
+        errors.append("futu: empty book")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"futu: {exc}")
+
+    raise RuntimeError(" | ".join(errors) or "No depth")
+
+
+async def _live_trades(
+    symbol: str,
+    asset_type: str,
+    *,
+    store: dict[str, Any] | None,
+    count: int,
+) -> list[dict[str, Any]]:
+    errors: list[str] = []
+    try:
+        trades = await longbridge.lb_trades(store, symbol, asset_type, count)
+        if trades:
+            await rail_snap.write_trades_snapshot(
+                asset_type, symbol, trades, source="longbridge"
+            )
+            return trades
+        errors.append("longbridge: empty trades")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"longbridge: {exc}")
+
+    try:
+        trades = await futu_trades(
+            symbol, asset_type, count=count, store=store
+        )
+        if trades:
+            await rail_snap.write_trades_snapshot(
+                asset_type, symbol, trades, source="futu"
+            )
+            return trades
+        errors.append("futu: empty trades")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"futu: {exc}")
+
+    raise RuntimeError(" | ".join(errors) or "No trades")
+
+
+async def _live_capital(
+    symbol: str,
+    asset_type: str,
+    *,
+    store: dict[str, Any] | None,
+) -> dict[str, Any]:
+    errors: list[str] = []
+    try:
+        data = await longbridge.lb_capital(store, symbol, asset_type)
+        out = {**data, "source": "longbridge"}
+        await rail_snap.write_capital_snapshot(
+            asset_type, symbol, out, source="longbridge"
+        )
+        return out
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"longbridge: {exc}")
+
+    try:
+        data = await futu_capital(symbol, asset_type, store=store)
+        await rail_snap.write_capital_snapshot(
+            asset_type, symbol, data, source="futu"
+        )
+        return data
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"futu: {exc}")
+
+    raise RuntimeError(" | ".join(errors) or "No capital data")
 
 
 async def get_depth(
@@ -17,18 +167,39 @@ async def get_depth(
     *,
     store: dict[str, Any] | None = None,
     levels: int = 10,
+    snapshot_only: bool = False,
 ) -> dict[str, Any]:
     if asset_type == "crypto":
-        return {
-            "bids": [],
-            "asks": [],
-            "unavailable": True,
-            "degraded": True,
-            "reason": "empty_book",
-        }
+        return _empty_depth("empty_book")
+
+    if snapshot_only:
+        hit = await _stale_depth(asset_type, symbol)
+        if hit:
+            return hit
+        # Cold start: seed from Futu (skip Longbridge DNS hang off-hours).
+        try:
+            book = await futu_depth(
+                symbol, asset_type, levels=levels, store=store
+            )
+            if _book_usable(book):
+                await rail_snap.write_depth_snapshot(
+                    asset_type, symbol, book, source="futu"
+                )
+                stale = await _stale_depth(asset_type, symbol)
+                return stale if stale else {
+                    **book,
+                    "source": "cache-stale",
+                    "degraded": True,
+                    "asOf": int(time.time()),
+                }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[depth] snapshot seed: %s", exc)
+        return _empty_depth("empty_book")
+
     try:
-        book = await longbridge.lb_depth(store, symbol, asset_type, levels)
-        return book
+        return await _live_depth(
+            symbol, asset_type, store=store, levels=levels
+        )
     except Exception as exc:  # noqa: BLE001
         msg = str(exc)
         reason = empty_reason(msg)
@@ -36,13 +207,10 @@ async def get_depth(
             log.warning("[depth] upstream connect")
         else:
             log.warning("[depth] %s", msg)
-        return {
-            "bids": [],
-            "asks": [],
-            "unavailable": True,
-            "degraded": True,
-            "reason": reason,
-        }
+        hit = await _stale_depth(asset_type, symbol)
+        if hit:
+            return hit
+        return _empty_depth(reason)
 
 
 async def get_trades(
@@ -51,17 +219,41 @@ async def get_trades(
     *,
     store: dict[str, Any] | None = None,
     count: int = 50,
+    snapshot_only: bool = False,
 ) -> dict[str, Any]:
     if asset_type == "crypto":
-        return {
-            "trades": [],
-            "unavailable": True,
-            "degraded": True,
-            "reason": "empty_book",
-        }
+        return _empty_trades("empty_book")
+
+    if snapshot_only:
+        hit = await _stale_trades(asset_type, symbol, count=count)
+        if hit:
+            return hit
+        try:
+            trades = await futu_trades(
+                symbol, asset_type, count=count, store=store
+            )
+            if trades:
+                await rail_snap.write_trades_snapshot(
+                    asset_type, symbol, trades, source="futu"
+                )
+                stale = await _stale_trades(asset_type, symbol, count=count)
+                if stale:
+                    return stale
+                return {
+                    "trades": trades,
+                    "source": "cache-stale",
+                    "degraded": True,
+                    "asOf": int(time.time()),
+                }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[trades] snapshot seed: %s", exc)
+        return _empty_trades("empty_book")
+
     try:
-        trades = await longbridge.lb_trades(store, symbol, asset_type, count)
-        return {"trades": trades}
+        trades = await _live_trades(
+            symbol, asset_type, store=store, count=count
+        )
+        return {"trades": trades, "source": "live"}
     except Exception as exc:  # noqa: BLE001
         msg = str(exc)
         reason = empty_reason(msg)
@@ -69,12 +261,10 @@ async def get_trades(
             log.warning("[trades] upstream connect")
         else:
             log.warning("[trades] %s", msg)
-        return {
-            "trades": [],
-            "unavailable": True,
-            "degraded": True,
-            "reason": reason,
-        }
+        hit = await _stale_trades(asset_type, symbol, count=count)
+        if hit:
+            return hit
+        return _empty_trades(reason)
 
 
 async def get_capital(
@@ -82,16 +272,33 @@ async def get_capital(
     asset_type: str,
     *,
     store: dict[str, Any] | None = None,
+    snapshot_only: bool = False,
 ) -> dict[str, Any]:
     if asset_type == "crypto":
-        return {
-            "unavailable": True,
-            "degraded": True,
-            "reason": "empty_book",
-        }
+        return _empty_capital("empty_book")
+
+    if snapshot_only:
+        hit = await _stale_capital(asset_type, symbol)
+        if hit:
+            return hit
+        try:
+            data = await futu_capital(symbol, asset_type, store=store)
+            await rail_snap.write_capital_snapshot(
+                asset_type, symbol, data, source="futu"
+            )
+            stale = await _stale_capital(asset_type, symbol)
+            return stale if stale else {
+                **data,
+                "source": "cache-stale",
+                "degraded": True,
+                "asOf": int(time.time()),
+            }
+        except Exception as exc:  # noqa: BLE001
+            log.warning("[capital] snapshot seed: %s", exc)
+        return _empty_capital("empty_book")
+
     try:
-        data = await longbridge.lb_capital(store, symbol, asset_type)
-        return {**data, "source": "longbridge"}
+        return await _live_capital(symbol, asset_type, store=store)
     except Exception as exc:  # noqa: BLE001
         msg = str(exc)
         reason = empty_reason(msg)
@@ -99,11 +306,10 @@ async def get_capital(
             log.warning("[capital] upstream connect")
         else:
             log.warning("[capital] %s", msg)
-        return {
-            "unavailable": True,
-            "degraded": True,
-            "reason": reason,
-        }
+        hit = await _stale_capital(asset_type, symbol)
+        if hit:
+            return hit
+        return _empty_capital(reason)
 
 
 async def get_short(

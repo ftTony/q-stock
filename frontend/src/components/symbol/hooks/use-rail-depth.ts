@@ -18,76 +18,30 @@ import type {
   ServerMessage,
   StreamChannel,
 } from "@/lib/market/stream/protocol";
-import {
-  documentIsVisible,
-  LIVE_UI_FLUSH_MIN_MS,
-} from "@/lib/market/live-ui-coalesce";
+import { LIVE_UI_FLUSH_MIN_MS } from "@/lib/market/live-ui-coalesce";
 import type { AssetType } from "@/lib/types";
+import {
+  CLOSED_SESSION_GRACE_MS,
+  type DepthEmptyReason,
+  documentIsHidden,
+  HIDDEN_POLL_MS,
+  type LoadState,
+  MAX_TICKS,
+  mergeAppend,
+  type PendingWs,
+  pendingHasWork,
+  PUSH_STALE_MS,
+  REST_FALLBACK_MS,
+  WS_SEED_GRACE_MS,
+} from "@/components/symbol/hooks/use-rail-depth-helpers";
 
-const REST_FALLBACK_MS = 4_000;
-/** Background tab: do not hammer depth/trades REST every few seconds. */
-const HIDDEN_POLL_MS = 60_000;
-const MAX_TICKS = 80;
-/** Wait briefly for preferred broker push before REST fallback. */
-const WS_SEED_GRACE_MS = 2_500;
-/**
- * Off-hours closed tip: stay on skeleton a bit longer so sibling Market panels
- * (funds / chips) can finish first paint — avoids「盘口已空态 + 上方还在骨架」.
- */
-const CLOSED_SESSION_GRACE_MS = 4_500;
-/** Fall back to REST if the depth channel stops producing updates. */
-const PUSH_STALE_MS = 15_000;
-
-function documentIsHidden() {
-  return !documentIsVisible();
-}
-
-/** Why the rail shows an empty book/tape (maps to i18n; never broker stack text). */
-export type DepthEmptyReason = "closed_session" | "empty_book";
-
-function tickKey(t: TradeTick) {
-  return `${t.time}-${t.price}-${t.volume}-${t.direction}`;
-}
-
-function mergeAppend(prev: TradeTick[], batch: TradeTick[]): TradeTick[] {
-  const seen = new Set(prev.map(tickKey));
-  const fresh: TradeTick[] = [];
-  for (const t of batch) {
-    const k = tickKey(t);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    fresh.push(t);
-  }
-  if (!fresh.length) return prev;
-  // Push batches arrive newest-last or newest-first; keep newest first in UI.
-  return [...fresh.reverse(), ...prev].slice(0, MAX_TICKS);
-}
-
-type PendingWs = {
-  book?: DepthBook;
-  /** Full replace (hub snapshot / REST-shaped). */
-  tradesReplace?: TradeTick[];
-  /** Incremental ticks since last flush. */
-  tradesAppend?: TradeTick[];
-  clearStatus?: boolean;
-};
-
-function pendingHasWork(pending: PendingWs) {
-  return (
-    pending.book !== undefined ||
-    pending.tradesReplace !== undefined ||
-    Boolean(pending.tradesAppend?.length) ||
-    Boolean(pending.clearStatus)
-  );
-}
-
-type LoadState = "ok" | "empty" | "locked";
+export type { DepthEmptyReason };
 
 /**
  * Rail depth + time&sales.
  * Primary: quote-ws → preferred broker push (depth + trades channels).
  * Fallback: REST /api/market/depth|trades when push is unavailable or stale.
- * Off-hours: skip REST (closed_session empty); WS still subscribed if push recovers.
+ * Off-hours: one snapshot_only REST (last-good cache); else closed_session empty.
  */
 export function useRailDepth(
   mode: "book" | "ticks" | "split",
@@ -102,6 +56,8 @@ export function useRailDepth(
     null,
   );
   const [loading, setLoading] = useState(true);
+  /** True when REST returned cache-stale (closing snapshot). */
+  const [stale, setStale] = useState(false);
   const gotWsRef = useRef(false);
   const lastWsBookAtRef = useRef(0);
 
@@ -255,6 +211,7 @@ export function useRailDepth(
     setUnavailable(false);
     setLocked(false);
     setEmptyReason(null);
+    setStale(false);
     setLoading(true);
   }, [mode, symbol, assetType, cancelFlush]);
 
@@ -279,10 +236,17 @@ export function useRailDepth(
       }
     }
 
-    async function loadBook(): Promise<LoadState> {
-      const res = await fetch(
-        `/api/market/depth?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
-      );
+    function isStaleSource(data: { source?: string }) {
+      return data.source === "cache-stale";
+    }
+
+    async function loadBook(snapshotOnly: boolean): Promise<LoadState> {
+      const q = new URLSearchParams({
+        symbol,
+        assetType,
+      });
+      if (snapshotOnly) q.set("snapshot_only", "1");
+      const res = await fetch(`/api/market/depth?${q}`);
       const data = await res.json();
       if (data.code === "ADVANCED_QUOTES_REQUIRED" || res.status === 403) {
         setBook(null);
@@ -297,13 +261,17 @@ export function useRailDepth(
         return "empty";
       }
       setBook({ bids: data.bids ?? [], asks: data.asks ?? [] });
+      if (isStaleSource(data)) setStale(true);
       return "ok";
     }
 
-    async function loadTicks(): Promise<LoadState> {
-      const res = await fetch(
-        `/api/market/trades?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
-      );
+    async function loadTicks(snapshotOnly: boolean): Promise<LoadState> {
+      const q = new URLSearchParams({
+        symbol,
+        assetType,
+      });
+      if (snapshotOnly) q.set("snapshot_only", "1");
+      const res = await fetch(`/api/market/trades?${q}`);
       const data = await res.json();
       if (data.code === "ADVANCED_QUOTES_REQUIRED" || res.status === 403) {
         setTrades([]);
@@ -318,15 +286,16 @@ export function useRailDepth(
         return "empty";
       }
       setTrades((data.trades as TradeTick[]).slice(0, MAX_TICKS));
+      if (isStaleSource(data)) setStale(true);
       return "ok";
     }
 
     async function load() {
       const expectLive = expectLiveDepthBook(assetType);
       /**
-       * Off continuous auction: skip REST (avoids long Connect timeouts) but
-       * do not flash closed-session copy if WS already seeded the book/tape.
-       * Caller waits WS_SEED_GRACE before the first load when push is live.
+       * Off continuous auction: one snapshot_only REST (no broker Connect).
+       * Keep WS-seeded book/tape if push already arrived; else show snapshot
+       * or closed_session empty.
        */
       if (!expectLive) {
         if (cancelled) return;
@@ -338,12 +307,40 @@ export function useRailDepth(
           stopPoll = true;
           return;
         }
-        setBook(null);
-        setTrades([]);
-        setLocked(false);
-        setEmptyReason("closed_session");
-        setUnavailable(mode !== "split");
-        setLoading(false);
+        try {
+          const [bookState, tickState] = await Promise.all([
+            wantBook ? loadBook(true) : Promise.resolve("ok" as const),
+            wantTicks ? loadTicks(true) : Promise.resolve("ok" as const),
+          ]);
+          if (cancelled) return;
+          const isLocked = bookState === "locked" || tickState === "locked";
+          setLocked(isLocked);
+          const anySnap =
+            (wantBook && bookState === "ok") ||
+            (wantTicks && tickState === "ok");
+          if (isLocked) {
+            setEmptyReason(null);
+            setUnavailable(mode !== "split");
+            setStale(false);
+          } else if (anySnap) {
+            setEmptyReason(null);
+            setUnavailable(false);
+          } else {
+            setEmptyReason("closed_session");
+            setUnavailable(mode !== "split");
+            setStale(false);
+          }
+        } catch {
+          if (!cancelled) {
+            setBook(null);
+            setTrades([]);
+            setEmptyReason("closed_session");
+            setUnavailable(mode !== "split");
+            setStale(false);
+          }
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
         stopPoll = true;
         return;
       }
@@ -357,8 +354,8 @@ export function useRailDepth(
       } else {
         try {
           const [bookState, tickState] = await Promise.all([
-            wantBook ? loadBook() : Promise.resolve("ok" as const),
-            wantTicks ? loadTicks() : Promise.resolve("ok" as const),
+            wantBook ? loadBook(false) : Promise.resolve("ok" as const),
+            wantTicks ? loadTicks(false) : Promise.resolve("ok" as const),
           ]);
           if (cancelled) return;
           const isLocked = bookState === "locked" || tickState === "locked";
@@ -371,6 +368,7 @@ export function useRailDepth(
 
           if (isLocked) {
             setEmptyReason(null);
+            setStale(false);
           } else if (failed) {
             setEmptyReason("empty_book");
           } else {
@@ -456,5 +454,5 @@ export function useRailDepth(
     push,
   ]);
 
-  return { book, trades, unavailable, locked, emptyReason, loading };
+  return { book, trades, unavailable, locked, emptyReason, loading, stale };
 }

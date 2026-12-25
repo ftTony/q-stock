@@ -110,13 +110,13 @@ docs/
 
 - 账户 / 持仓 / 订单 / FX：前端 `@/lib/trading/*` 展示；HTTP 走 `/api/v1/trading/*`
 - 规则实验室：编辑在浏览器 `@/lib/strategy/*`；执行与任务在 Python worker / FastAPI
-- Worker：提醒发信、pending 限价/止损、digest/push、sitemap（DB+ranks+seeds）；策略任务优先消费 Kafka，否则扫表
+- Worker：提醒发信、pending 限价/止损、digest/push、equity 榜预写 Redis、sitemap（DB+ranks+seeds）；quote-ws 接富途云 Quote WS 真推（失败则 REST 轮询兜底）；策略任务优先消费 Kafka，否则扫表
 - 策略任务：Postgres 状态机（`pending` → claim → `running` → `done`/`failed`）为真相；Kafka 只传 `job_id`；`KAFKA_BROKERS` 未设时纯扫表
 
 ## 8. 缓存与安全
 
 - Web `cachedFetch`：有界进程内内存（`CACHE_MEMORY_MAX`）；**不**写 Prisma `ApiCache`
-- API / Worker：行情短缓存走 Redis（无则进程内降级）
+- API / Worker：行情短缓存走 Redis（无则进程内降级）；equity 热点/涨跌榜由 Worker 预写成品键，请求优先读（可 stale）；K 线同键 singleflight + 粗窗口键
 - BYOK 不明文回传前端；设置页只显示「已配置」
 - `CREDENTIALS_ENCRYPTION_KEY` 必须保密（有 key + DB 密文即可解密）
 

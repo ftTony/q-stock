@@ -31,11 +31,16 @@ async def _store(db: AsyncSession, user: User | None) -> dict | None:
     return await market_store_for_user(db, user)
 
 
+def _snapshot_only(flag: int | bool | None) -> bool:
+    return bool(flag) and str(flag) not in {"0", "false", "False"}
+
+
 @router.get("/depth")
 async def depth(
     symbol: str = Query(...),
     assetType: str | None = None,
     levels: int = Query(default=10, ge=1, le=50),
+    snapshot_only: int = Query(default=0, ge=0, le=1),
     db: AsyncSession = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ) -> Any:
@@ -53,7 +58,13 @@ async def depth(
                 "code": ADVANCED_QUOTES_REQUIRED,
             },
         )
-    return await adv.get_depth(symbol, asset_type, store=store, levels=levels)
+    return await adv.get_depth(
+        symbol,
+        asset_type,
+        store=store,
+        levels=levels,
+        snapshot_only=_snapshot_only(snapshot_only),
+    )
 
 
 @router.get("/trades")
@@ -61,6 +72,7 @@ async def trades(
     symbol: str = Query(...),
     assetType: str | None = None,
     count: int = Query(default=50, ge=1, le=100),
+    snapshot_only: int = Query(default=0, ge=0, le=1),
     db: AsyncSession = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ) -> Any:
@@ -77,19 +89,31 @@ async def trades(
                 "code": ADVANCED_QUOTES_REQUIRED,
             },
         )
-    return await adv.get_trades(symbol, asset_type, store=store, count=count)
+    return await adv.get_trades(
+        symbol,
+        asset_type,
+        store=store,
+        count=count,
+        snapshot_only=_snapshot_only(snapshot_only),
+    )
 
 
 @router.get("/capital")
 async def capital(
     symbol: str = Query(...),
     assetType: str | None = None,
+    snapshot_only: int = Query(default=0, ge=0, le=1),
     db: AsyncSession = Depends(get_db),
     user: User | None = Depends(get_optional_user),
 ) -> dict:
     asset_type = _parse_asset(assetType)
     store = await _store(db, user)
-    return await adv.get_capital(symbol, asset_type, store=store)
+    return await adv.get_capital(
+        symbol,
+        asset_type,
+        store=store,
+        snapshot_only=_snapshot_only(snapshot_only),
+    )
 
 
 @router.get("/short")

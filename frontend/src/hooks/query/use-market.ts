@@ -87,14 +87,14 @@ export function useMarketBoards(
   opts?: {
     enabled?: boolean;
     refetchInterval?: RefetchInterval<BoardsPayload>;
-    /** 服务端首屏快照，注水后首屏即带真实报价；30s 后仍由客户端自行刷新。 */
+    /** 服务端首屏快照，注水后首屏即带真实报价；与 Redis 榜 TTL 同量级后再刷新。 */
     initialData?: BoardsPayload;
   },
 ) {
   return useQuery({
     queryKey: queryKeys.market.boards(assetType),
     enabled: opts?.enabled ?? true,
-    staleTime: 30_000,
+    staleTime: 60_000,
     refetchInterval: opts?.refetchInterval,
     placeholderData: (prev) => prev,
     initialData: opts?.initialData,

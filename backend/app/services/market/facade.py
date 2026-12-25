@@ -8,6 +8,7 @@ from app.core.errors import AppError
 from app.core.redis_client import cache_get, cache_set
 from app.services.market import longbridge, providers
 from app.services.market.aggregate import aggregate_candles
+from app.services.market.candle_cache import candle_cache_key, singleflight
 from app.services.market.candle_integrity import (
     filter_intraday_bars_by_venue,
     sanitize_candle_series,
@@ -104,33 +105,18 @@ async def get_quotes(
     return out
 
 
-async def get_candles(
-    symbol: str,
-    asset_type: str,
+async def _fetch_candles_uncached(
     *,
-    resolution: str = "D",
+    sym: str,
+    asset_type: str,
+    resolution: str,
     frm: int,
     to: int,
-    extended_hours: bool = False,
-    adjust: str = "forward",
-    store: dict[str, Any] | None = None,
+    include_extended_hours: bool,
+    adjust: str,
+    cache_key: str,
+    store: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    sym = normalize_symbol(symbol, asset_type)
-    # Normalize adjust to the three frontend values (parity with TS route.ts).
-    adjust = adjust if adjust in {"none", "forward", "backward"} else "forward"
-    include_extended_hours = (
-        extended_hours and asset_type == "stock" and resolution in {"T", "1", "5"}
-    )
-    # v2: response field is `bars` (frontend contract); bump key to drop `candles` cache.
-    # `adjust` is part of the key so forward/backward/none never share bars.
-    session = "all" if include_extended_hours else "regular"
-    cache_key = (
-        f"mkt:cndl:v2:{asset_type}:{sym}:{resolution}:{session}:{adjust}:{frm}:{to}"
-    )
-    cached = await cache_get(cache_key)
-    if cached:
-        return json.loads(cached)
-
     errors: list[str] = []
     for pid in list_providers_for(asset_type, store):
         try:
@@ -235,6 +221,48 @@ async def get_candles(
         " | ".join(errors) if errors else "No market data providers",
         code="UPSTREAM",
         status_code=502,
+    )
+
+
+async def get_candles(
+    symbol: str,
+    asset_type: str,
+    *,
+    resolution: str = "D",
+    frm: int,
+    to: int,
+    extended_hours: bool = False,
+    adjust: str = "forward",
+    store: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    sym = normalize_symbol(symbol, asset_type)
+    # Normalize adjust to the three frontend values (parity with TS route.ts).
+    adjust = adjust if adjust in {"none", "forward", "backward"} else "forward"
+    include_extended_hours = (
+        extended_hours and asset_type == "stock" and resolution in {"T", "1", "5"}
+    )
+    # v3: coarse frm/to buckets + singleflight; adjust/session stay in key.
+    session = "all" if include_extended_hours else "regular"
+    cache_key = candle_cache_key(
+        asset_type, sym, resolution, session, adjust, frm, to
+    )
+    cached = await cache_get(cache_key)
+    if cached:
+        return json.loads(cached)
+
+    return await singleflight(
+        cache_key,
+        lambda: _fetch_candles_uncached(
+            sym=sym,
+            asset_type=asset_type,
+            resolution=resolution,
+            frm=frm,
+            to=to,
+            include_extended_hours=include_extended_hours,
+            adjust=adjust,
+            cache_key=cache_key,
+            store=store,
+        ),
     )
 
 

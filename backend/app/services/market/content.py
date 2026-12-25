@@ -55,6 +55,18 @@ def _sort_boards(
     return {"hot": hot, "gainers": gainers, "losers": losers}
 
 
+def _ranks_response(payload: dict[str, Any], *, override: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Strip internal `ts` for API clients; allow stale/source overrides."""
+    out = {
+        "boards": payload.get("boards") or _empty_boards(),
+        "source": payload.get("source"),
+        "degraded": bool(payload.get("degraded")),
+    }
+    if override:
+        out.update(override)
+    return out
+
+
 async def resolve_ranks(
     asset_type: str,
     limit: int = 15,
@@ -62,7 +74,7 @@ async def resolve_ranks(
     *,
     store: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Boards: Futu official ranks → popular quotes fallback (parity with TS)."""
+    """Boards: Worker precompute → Futu → popular fallback (soft degrade)."""
     n = min(50, max(5, limit))
     hot_n = min(50, max(n, hot_limit if hot_limit and hot_limit > 0 else n))
 
@@ -83,7 +95,20 @@ async def resolve_ranks(
             log.warning("[ranks] crypto %s", exc)
             return {"boards": _empty_boards(), "source": None, "degraded": True}
 
+    stale_payload: dict[str, Any] | None = None
     if asset_type in {"stock", "hk", "cn"}:
+        from app.services.market.rank_board_cache import (
+            build_ranks_payload,
+            read_ranks_board_cache,
+            write_ranks_board_cache,
+        )
+
+        cached, age = await read_ranks_board_cache(asset_type, hot_n, n)
+        if cached is not None and age == "fresh":
+            return _ranks_response(cached)
+        if cached is not None and age == "stale":
+            stale_payload = cached
+
         from app.services.market.futu_http import futu_configured
         from app.services.market.futu_rank import get_futu_rank_boards
 
@@ -93,13 +118,22 @@ async def resolve_ranks(
                     get_futu_rank_boards(asset_type, n, hot_n, store=store),
                     timeout=4.0,
                 )
-                return {
-                    "boards": boards,
-                    "source": "futu",
-                    "degraded": False,
-                }
+                payload = build_ranks_payload(
+                    boards, source="futu", degraded=False
+                )
+                try:
+                    await write_ranks_board_cache(asset_type, hot_n, n, payload)
+                except Exception as exc:  # noqa: BLE001
+                    log.debug("[ranks] cache write skipped: %s", exc)
+                return _ranks_response(payload)
             except Exception as exc:  # noqa: BLE001
-                log.warning("[ranks] futu failed, fallback popular: %s", exc)
+                log.warning("[ranks] futu failed, fallback: %s", exc)
+
+        if stale_payload is not None:
+            return _ranks_response(
+                stale_payload,
+                override={"source": "cache-stale", "degraded": True},
+            )
 
     if asset_type == "hk":
         items = [{"symbol": s, "assetType": "hk"} for s in POPULAR_HK[: max(n, hot_n)]]
@@ -119,6 +153,11 @@ async def resolve_ranks(
         }
     except Exception as exc:  # noqa: BLE001
         log.warning("[ranks] %s", exc)
+        if stale_payload is not None:
+            return _ranks_response(
+                stale_payload,
+                override={"source": "cache-stale", "degraded": True},
+            )
         return {"boards": _empty_boards(), "source": None, "degraded": True}
 
 

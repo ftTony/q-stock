@@ -227,7 +227,8 @@ html.aw-rail-resizing {
 .aw-watchlist-cols,
 .aw-watchlist-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 0.85fr);
+  /* 涨跌幅 needs room for % + 盘前/盘后/夜盘 chip (was truncating). */
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(5.5rem, 1.15fr);
   box-sizing: border-box;
   padding-left: var(--aw-wl-pad-x);
   padding-right: var(--aw-wl-pad-x);

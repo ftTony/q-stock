@@ -17,7 +17,7 @@ type Props = {
 };
 
 const ROW_COLS =
-  "minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 0.85fr)";
+  "minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(5.5rem, 1.15fr)";
 
 /**
  * Watchlist-shaped skeleton — name/code · price · change.

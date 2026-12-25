@@ -147,7 +147,7 @@ const WatchlistRow = memo(function WatchlistRow({
         {isUs ? (
           <div className="mt-px flex h-[12px] items-center justify-end gap-0.5">
             {extended ? (
-              <span className="min-w-0 truncate text-[10px] leading-[12px]">
+              <span className="shrink-0 text-[10px] leading-[12px] tabular-nums">
                 <ChangePct value={extended.quote.percentChange} />
               </span>
             ) : null}

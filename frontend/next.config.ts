@@ -35,6 +35,12 @@ function mergedLearnRedirects() {
 const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["longbridge"],
+  // Turbopack may not inline root monorepo `.env` NEXT_PUBLIC_* into the client;
+  // pin after loadEnvConfig(..) so the browser actually gets the quote WS URL.
+  env: {
+    NEXT_PUBLIC_QUOTE_WS_URL: process.env.NEXT_PUBLIC_QUOTE_WS_URL ?? "",
+    NEXT_PUBLIC_GA_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "",
+  },
   // Lint already runs in CI (`npm run lint`); skip duplicate ESLint during `next build`.
   eslint: {
     ignoreDuringBuilds: true,

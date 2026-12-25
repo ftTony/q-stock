@@ -7,6 +7,7 @@ import { formatNumber } from "@/lib/format-number";
 import { SymbolFundsBars } from "@/components/symbol/panels/symbol-funds-bars";
 import { SymbolFundsDonut } from "@/components/symbol/panels/symbol-funds-donut";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
+import { expectLiveDepthBook } from "@/lib/market/session";
 import type { CapitalSnapshot } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 
@@ -26,7 +27,7 @@ function fmtScaled(n: number, div: number) {
   });
 }
 
-type EmptyKind = "empty" | "upstream";
+type EmptyKind = "empty" | "upstream" | "no_snapshot";
 
 export function SymbolFundsPanel({
   symbol,
@@ -41,6 +42,7 @@ export function SymbolFundsPanel({
   const [data, setData] = useState<CapitalSnapshot | null>(null);
   const [emptyKind, setEmptyKind] = useState<EmptyKind | null>(null);
   const [loading, setLoading] = useState(true);
+  const [stale, setStale] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,25 +51,38 @@ export function SymbolFundsPanel({
     const timeoutId = setTimeout(() => ctrl.abort(), 6_000);
     setLoading(true);
     setEmptyKind(null);
+    setStale(false);
+    const snapshotOnly = !expectLiveDepthBook(assetType);
     void (async () => {
       try {
-        const res = await fetch(
-          `/api/market/capital?symbol=${encodeURIComponent(symbol)}&assetType=${assetType}`,
-          { signal: ctrl.signal },
-        );
+        const q = new URLSearchParams({
+          symbol,
+          assetType,
+        });
+        if (snapshotOnly) q.set("snapshot_only", "1");
+        const res = await fetch(`/api/market/capital?${q}`, {
+          signal: ctrl.signal,
+        });
         const json = await res.json();
         if (cancelled) return;
         if (json.unavailable || !json.inflow) {
           setData(null);
-          setEmptyKind(json.reason === "upstream" ? "upstream" : "empty");
+          if (snapshotOnly) {
+            setEmptyKind("no_snapshot");
+          } else {
+            setEmptyKind(json.reason === "upstream" ? "upstream" : "empty");
+          }
+          setStale(false);
         } else {
           setEmptyKind(null);
           setData(json as CapitalSnapshot);
+          setStale(json.source === "cache-stale");
         }
       } catch {
         if (!cancelled) {
           setData(null);
-          setEmptyKind("upstream");
+          setEmptyKind(snapshotOnly ? "no_snapshot" : "upstream");
+          setStale(false);
         }
       } finally {
         clearTimeout(timeoutId);
@@ -98,13 +113,19 @@ export function SymbolFundsPanel({
   }
 
   if (emptyKind || !data || !summary || !(summary.total > 0)) {
+    const emptyCopy =
+      emptyKind === "upstream"
+        ? t("fundsUpstream")
+        : emptyKind === "no_snapshot"
+          ? t("fundsNoSnapshot")
+          : t("fundsEmpty");
     return (
       <div className="space-y-2 py-6 text-center">
         <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.224px]">
           {t("fundsTitle")}
         </p>
         <p className="mx-auto max-w-md text-[12px] leading-[1.47] tracking-[-0.12px] text-[var(--muted)]">
-          {emptyKind === "upstream" ? t("fundsUpstream") : t("fundsEmpty")}
+          {emptyCopy}
         </p>
         {emptyKind === "empty" ? (
           <Link
@@ -128,6 +149,11 @@ export function SymbolFundsPanel({
           <p className="text-[12px] font-semibold tracking-tight text-[var(--foreground)]">
             {t("fundsTitle")}
           </p>
+          {stale ? (
+            <span className="text-[10px] font-normal text-[var(--muted)]">
+              {t("closingSnapshot")}
+            </span>
+          ) : null}
           <p className="text-[11px] tabular-nums leading-none">
             <span className="text-[var(--muted)]">
               {netPositive ? t("fundsNetIn") : t("fundsNetOut")}

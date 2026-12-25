@@ -60,6 +60,8 @@ Next.js (SSR / MCP) ──serverApiFetchJson──► FastAPI
 3. **模拟成交**在 FastAPI trading；Next `lib/trading` 仅保留客户端常量/类型/数学
 4. **密钥与签名只在服务端**（Python + 用户 BYOK 存库）
 5. **Sitemap** 由 Python worker 预写（DB + ranks + seeds）；Next `seo:sitemap` 仅 ranks+seeds 兜底
+6. **Equity ranks** 由 Worker `tick_ranks` 预写 Redis 成品；`/ranks` 优先读缓存（可 stale），再 Futu / popular
+7. **Quote WS**：浏览器连 Worker `:3001`；上游优先富途云 Quote WebSocket（报价/指数/盘口/分笔），失败软降级 REST 轮询；K 线仍走 HTTP
 
 ---
 

@@ -18,6 +18,7 @@ from app.worker.digest_tick import tick_watchlist_digest
 from app.worker.paper_tick import tick_paper_orders
 from app.worker.push_tick import tick_watchlist_close_push
 from app.worker.quote_ws import run_quote_ws_server
+from app.worker.ranks_tick import tick_ranks
 from app.worker.sitemap_tick import tick_seo_sitemap
 
 log = logging.getLogger(__name__)
@@ -39,6 +40,7 @@ async def tick_once(*, include_strategy_scan: bool) -> None:
         await _safe("strategy-mining", tick_strategy_mining(1))
     await _safe("digest", tick_watchlist_digest())
     await _safe("close-push", tick_watchlist_close_push())
+    await _safe("ranks", tick_ranks())
     await _safe("sitemap", tick_seo_sitemap())
 
 

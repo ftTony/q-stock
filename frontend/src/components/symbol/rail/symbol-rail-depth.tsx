@@ -83,6 +83,25 @@ function TickTriple({
   );
 }
 
+function SectionTitle({
+  title,
+  badge,
+}: {
+  title: string;
+  badge?: string | null;
+}) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[12px] font-semibold leading-none tracking-[-0.12px] text-[var(--aw-ink,var(--foreground))]">
+      <span>{title}</span>
+      {badge ? (
+        <span className="text-[10px] font-normal text-[var(--aw-ink-muted-48,var(--muted))]">
+          {badge}
+        </span>
+      ) : null}
+    </p>
+  );
+}
+
 function TicksList({
   trades,
   title,
@@ -90,6 +109,7 @@ function TicksList({
   cols,
   limit,
   assetType,
+  badge,
 }: {
   trades: TradeTick[];
   title: string;
@@ -98,6 +118,7 @@ function TicksList({
   /** Cap rows when embedded in a long rail page (no nested scroll). */
   limit?: number;
   assetType: AssetType;
+  badge?: string | null;
 }) {
   const rows = limit != null ? trades.slice(0, limit) : trades;
   const mid = Math.ceil(rows.length / 2);
@@ -109,9 +130,7 @@ function TicksList({
     "whitespace-nowrap text-[10px] leading-none tracking-[-0.08px] text-[var(--aw-ink-muted-48,var(--muted))]";
   return (
     <div className="px-3 py-2.5">
-      <p className="text-[12px] font-semibold leading-none tracking-[-0.12px] text-[var(--aw-ink,var(--foreground))]">
-        {title}
-      </p>
+      <SectionTitle title={title} badge={badge} />
       {rows.length === 0 ? (
         <p className="mt-1.5 text-[11px] leading-snug text-[var(--aw-ink-muted-48,var(--muted))]">
           {empty}
@@ -157,10 +176,12 @@ function BookList({
   book,
   labels,
   empty,
+  badge,
 }: {
   book: DepthBook | null;
   labels: { bid: string; ask: string; price: string; title: string };
   empty: string;
+  badge?: string | null;
 }) {
   if (!book) {
     return <DepthSectionNotice title={labels.title} label={empty} />;
@@ -172,9 +193,7 @@ function BookList({
   );
   return (
     <div className="space-y-2 px-3 py-2.5">
-      <p className="text-[12px] font-semibold leading-none tracking-[-0.12px] text-[var(--aw-ink,var(--foreground))]">
-        {labels.title}
-      </p>
+      <SectionTitle title={labels.title} badge={badge} />
       <div className="grid grid-cols-[1fr_auto_1fr] gap-x-2 text-[10px] leading-none tracking-[-0.08px] text-[var(--aw-ink-muted-48,var(--muted))]">
         <div>{labels.bid}</div>
         <div className="text-center">{labels.price}</div>
@@ -259,13 +278,15 @@ export function SymbolRailDepth({
     price: t("price"),
     volume: tSymbol("volume"),
   };
-  const { book, trades, unavailable, locked, emptyReason, loading } =
+  const { book, trades, unavailable, locked, emptyReason, loading, stale } =
     useRailDepth(mode, symbol, assetType);
 
   // Never flash closed-session / empty copy while the first resolve is in flight.
   if (loading) {
     return <RailPanelSkeleton rows={8} className="min-h-[200px]" />;
   }
+
+  const snapBadge = stale ? t("closingSnapshot") : null;
 
   const advancedLink = locked ? (
     <Link href="/advanced-quotes" className="aw-text-link text-[12px]">
@@ -315,6 +336,7 @@ export function SymbolRailDepth({
               cols={tickCols}
               limit={24}
               assetType={assetType}
+              badge={snapBadge}
             />
             <BookList
               book={book}
@@ -325,6 +347,7 @@ export function SymbolRailDepth({
                 title: t("bookTitle"),
               }}
               empty={emptyLabel(t, "book", emptyReason, locked)}
+              badge={snapBadge}
             />
           </>
         )}
@@ -343,6 +366,7 @@ export function SymbolRailDepth({
           title: t("bookTitle"),
         }}
         empty={emptyLabel(t, "book", emptyReason, locked)}
+        badge={snapBadge}
       />
     );
   }
@@ -354,6 +378,7 @@ export function SymbolRailDepth({
       empty={emptyLabel(t, "ticks", emptyReason, locked)}
       cols={tickCols}
       assetType={assetType}
+      badge={snapBadge}
     />
   );
 }
