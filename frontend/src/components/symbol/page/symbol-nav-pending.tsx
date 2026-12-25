@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { AssetType } from "@/lib/types";
+import { InlineLoading } from "@/components/ui/panel-skeleton";
 
 export type SymbolNavTarget = {
   symbol: string;
@@ -77,20 +78,24 @@ export function SymbolNavPendingProvider({
 
 /**
  * Cover quote + chart + rail only (parent must wrap that region, not the
- * workbench topbar). Dim/block clicks while soft-nav resolves — no second
- * spinner; the chart pane already owns `ChartLoadingOverlay`.
+ * workbench topbar). Dim/block clicks while soft-nav resolves; center chip
+ * so the mask is not a blank freeze.
  */
 export function SymbolNavPendingOverlay({ label }: { label?: string }) {
   const { isSwitching } = useSymbolNavPending();
   if (!isSwitching) return null;
   return (
     <div
-      className="pointer-events-auto absolute inset-0 z-[40] bg-[color-mix(in_srgb,var(--aw-canvas,var(--panel))_72%,transparent)] backdrop-blur-[1px]"
+      className="pointer-events-auto absolute inset-0 z-[40] flex items-center justify-center bg-[color-mix(in_srgb,var(--aw-canvas,var(--panel))_72%,transparent)] backdrop-blur-[1px]"
       role="status"
       aria-busy="true"
       aria-live="polite"
       aria-label={label}
-    />
+    >
+      <div className="rounded-md border border-[var(--aw-hairline,var(--border))] bg-[var(--panel,var(--surface))]/92 px-3 py-2 shadow-sm backdrop-blur-[2px]">
+        <InlineLoading label={label} className="text-[13px]" />
+      </div>
+    </div>
   );
 }
 
