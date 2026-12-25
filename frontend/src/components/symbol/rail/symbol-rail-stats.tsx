@@ -107,27 +107,56 @@ export function SymbolRailStats({
 
   const prev = quote?.previousClose ?? null;
   const mktCap =
+    (quote?.marketCap != null && quote.marketCap > 0
+      ? quote.marketCap
+      : null) ??
     marketCap ??
     (() => {
       const m = metricOf(metrics, "marketCapitalization");
       return m != null ? m * 1e6 : null;
     })();
 
-  const peTtm = metricOf(metrics, "peTTM");
-  const peStatic = metricOf(metrics, "peNormalizedAnnual");
-  const pb = metricOf(metrics, "pbAnnual");
-  const weekHigh = metricOf(metrics, "52WeekHigh");
-  const weekLow = metricOf(metrics, "52WeekLow");
-  const beta = metricOf(metrics, "beta");
+  const peTtm =
+    quote?.peTtm != null && Number.isFinite(quote.peTtm)
+      ? quote.peTtm
+      : metricOf(metrics, "peTTM");
+  const peStatic =
+    quote?.peStatic != null && Number.isFinite(quote.peStatic)
+      ? quote.peStatic
+      : metricOf(metrics, "peNormalizedAnnual");
+  const pb =
+    quote?.pb != null && Number.isFinite(quote.pb)
+      ? quote.pb
+      : metricOf(metrics, "pbAnnual");
+  const weekHigh =
+    quote?.week52High != null && quote.week52High > 0
+      ? quote.week52High
+      : metricOf(metrics, "52WeekHigh");
+  const weekLow =
+    quote?.week52Low != null && quote.week52Low > 0
+      ? quote.week52Low
+      : metricOf(metrics, "52WeekLow");
+  const beta =
+    quote?.beta != null && Number.isFinite(quote.beta)
+      ? quote.beta
+      : metricOf(metrics, "beta");
 
-  const sharesMetric = metricOf(metrics, "shareOutstanding");
   const sharesOut =
-    sharesMetric != null && sharesMetric > 0 ? sharesMetric * 1e6 : null;
+    quote?.sharesOutstanding != null && quote.sharesOutstanding > 0
+      ? quote.sharesOutstanding
+      : (() => {
+          const sharesMetric = metricOf(metrics, "shareOutstanding");
+          return sharesMetric != null && sharesMetric > 0
+            ? sharesMetric * 1e6
+            : null;
+        })();
 
   const amplitude =
-    quote && prev != null && prev > 0
-      ? ((quote.high - quote.low) / prev) * 100
-      : null;
+    quote?.amplitude != null && Number.isFinite(quote.amplitude)
+      ? quote.amplitude
+      : quote && prev != null && prev > 0
+        ? ((quote.high - quote.low) / prev) * 100
+        : null;
 
   const primary: [Cell, Cell][] = [
     [

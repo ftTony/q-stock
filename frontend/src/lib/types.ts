@@ -67,6 +67,17 @@ export interface Quote {
   ask?: number;
   bidSize?: number;
   askSize?: number;
+  /** Snapshot fundamentals (Futu); used by rail stats when Finnhub metrics miss. */
+  marketCap?: number;
+  peTtm?: number;
+  peStatic?: number;
+  pb?: number;
+  week52High?: number;
+  week52Low?: number;
+  beta?: number;
+  sharesOutstanding?: number;
+  /** Session amplitude % when provider supplies it. */
+  amplitude?: number;
   /** Display name from provider (often English for US). Prefer nameZh/nameEn by locale. */
   name?: string;
   /** Simplified Chinese display name when provider supplies it (e.g. Longbridge nameCn). */

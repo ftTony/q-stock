@@ -8,6 +8,10 @@ from typing import Any
 from urllib.parse import quote
 
 from app.services.market.futu_http import futu_configured, futu_request
+from app.services.market.futu_kline_range import (
+    history_kline_date_bounds,
+    parse_kline_row,
+)
 from app.services.market.session import apply_active_extended_price, resolve_active_session
 from app.services.market.symbols import normalize_symbol, to_futu_symbol
 
@@ -142,6 +146,9 @@ async def futu_quote(
         quote["volume"] = vol
     if name:
         quote["name"] = name
+    # Rail stats / L1 — Futu snapshot already carries these; Finnhub metrics
+    # are often empty for CN/HK so map here instead of leaving "—".
+    _apply_snapshot_extras(quote, snap)
     if pre:
         quote["preMarket"] = pre
     if post:
@@ -156,6 +163,73 @@ async def futu_quote(
     return quote
 
 
+def _snap_num(
+    snap: dict[str, Any], *keys: str, allow_signed: bool = False
+) -> float | None:
+    for key in keys:
+        raw = snap.get(key)
+        if raw is None or raw == "":
+            continue
+        try:
+            v = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if v != v:  # NaN
+            continue
+        if allow_signed:
+            if v != 0:
+                return v
+        elif v > 0:
+            return v
+    return None
+
+
+def _apply_snapshot_extras(quote: dict[str, Any], snap: dict[str, Any]) -> None:
+    turnover = _snap_num(snap, "turnover")
+    if turnover is not None:
+        quote["turnover"] = turnover
+    bid = _snap_num(snap, "bid_price")
+    if bid is not None:
+        quote["bid"] = bid
+    ask = _snap_num(snap, "ask_price")
+    if ask is not None:
+        quote["ask"] = ask
+    bid_vol = _snap_num(snap, "bid_vol")
+    if bid_vol is not None:
+        quote["bidSize"] = bid_vol
+    ask_vol = _snap_num(snap, "ask_vol")
+    if ask_vol is not None:
+        quote["askSize"] = ask_vol
+    # Prefer free-float / circular cap when present; else total.
+    mkt = _snap_num(snap, "circular_market_val", "total_market_val")
+    if mkt is not None:
+        quote["marketCap"] = mkt
+    pe = _snap_num(snap, "pe_ttm_ratio", allow_signed=True)
+    if pe is not None:
+        quote["peTtm"] = pe
+    pe_static = _snap_num(snap, "pe_ratio", allow_signed=True)
+    if pe_static is not None:
+        quote["peStatic"] = pe_static
+    pb = _snap_num(snap, "pb_ratio", allow_signed=True)
+    if pb is not None:
+        quote["pb"] = pb
+    hi52 = _snap_num(snap, "highest52weeks_price")
+    if hi52 is not None:
+        quote["week52High"] = hi52
+    lo52 = _snap_num(snap, "lowest52weeks_price")
+    if lo52 is not None:
+        quote["week52Low"] = lo52
+    beta = _snap_num(snap, "beta", allow_signed=True)
+    if beta is not None:
+        quote["beta"] = beta
+    shares = _snap_num(snap, "outstanding_shares", "issued_shares")
+    if shares is not None:
+        quote["sharesOutstanding"] = shares
+    amp = _snap_num(snap, "amplitude", allow_signed=True)
+    if amp is not None:
+        quote["amplitude"] = amp
+
+
 def _ms_to_sec(ms: Any) -> int:
     try:
         n = float(ms)
@@ -164,10 +238,6 @@ def _ms_to_sec(ms: Any) -> int:
     if n > 1e12:
         return int(n // 1000)
     return int(n)
-
-
-def _ymd(unix_sec: int) -> str:
-    return datetime.fromtimestamp(unix_sec, tz=timezone.utc).strftime("%Y-%m-%d")
 
 
 def _aggregate(bars: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
@@ -219,44 +289,59 @@ async def futu_candles(
     autype = 0 if adjust == "none" else 2 if adjust == "backward" else 1
     path = f"/api/v1.0/quote/{quote(code, safe='')}/history-kline"
     by_time: dict[int, dict[str, Any]] = {}
-    end_ymd = _ymd(to)
-    start_ymd = _ymd(frm)
+    start_ymd, end_ymd = history_kline_date_bounds(
+        frm, to, asset_type=asset_type, ktype=ktype
+    )
+    # Range mode: keep start/end fixed; pass next_time to advance (Futu docs).
+    next_time: int | None = None
 
     for _ in range(KLINE_MAX_PAGES):
-        data = await futu_request(
-            "GET",
-            path,
-            query={
-                "start": start_ymd,
-                "end": end_ymd,
-                "ktype": ktype,
-                "autype": autype,
-                "num": KLINE_PAGE_SIZE,
-            },
-            store=store,
-        )
+        query: dict[str, Any] = {
+            "start": start_ymd,
+            "end": end_ymd,
+            "ktype": ktype,
+            "autype": autype,
+            "num": KLINE_PAGE_SIZE,
+        }
+        if next_time:
+            query["next_time"] = next_time
+        data = await futu_request("GET", path, query=query, store=store)
         rows = (data or {}).get("kline_list") or []
         for row in rows:
-            t = _ms_to_sec(row.get("time_key"))
-            if t < frm or t > to:
+            if not isinstance(row, dict):
                 continue
-            by_time[t] = {
-                "time": t,
-                "open": float(row.get("open") or 0),
-                "high": float(row.get("high") or 0),
-                "low": float(row.get("low") or 0),
-                "close": float(row.get("close") or 0),
-                "volume": float(row.get("volume") or 0),
-            }
+            bar = parse_kline_row(row, frm=frm, to=to)
+            if bar:
+                by_time[bar["time"]] = bar
 
         cursor = int((data or {}).get("next_time") or 0)
-        more = cursor > 0 and len(rows) >= KLINE_PAGE_SIZE
-        if not more:
+        if cursor <= 0 or not rows:
             break
-        next_end = _ymd(_ms_to_sec(cursor))
-        if next_end >= end_ymd or next_end < start_ymd:
+        if next_time is not None and cursor <= next_time:
             break
-        end_ymd = next_end
+        next_time = cursor
+
+    # Tip: always merge cur-kline for minute bars (in-progress + pagination tip).
+    if ktype in {1, 6}:
+        try:
+            cur = await futu_request(
+                "GET",
+                f"/api/v1.0/quote/{quote(code, safe='')}/cur-kline",
+                query={
+                    "num": min(370, max(50, KLINE_PAGE_SIZE)),
+                    "ktype": ktype,
+                    "autype": autype,
+                },
+                store=store,
+            )
+            for row in (cur or {}).get("kline_list") or []:
+                if not isinstance(row, dict):
+                    continue
+                bar = parse_kline_row(row, frm=frm, to=to)
+                if bar:
+                    by_time[bar["time"]] = bar
+        except Exception as exc:  # noqa: BLE001
+            log.debug("[futu] cur-kline: %s", exc)
 
     bars = sorted(by_time.values(), key=lambda b: b["time"])
     if resolution in {"Q", "Y"}:

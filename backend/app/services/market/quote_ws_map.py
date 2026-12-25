@@ -126,6 +126,24 @@ def map_quote_frame(symbol_code: str, data: dict[str, Any]) -> dict[str, Any] | 
     vol = float(data.get("volume") or 0)
     if vol > 0:
         quote["volume"] = vol
+    try:
+        turnover = float(data.get("turnover") or 0)
+    except (TypeError, ValueError):
+        turnover = 0.0
+    if turnover > 0:
+        quote["turnover"] = turnover
+    try:
+        bid = float(data.get("bid_price") or 0)
+    except (TypeError, ValueError):
+        bid = 0.0
+    if bid > 0:
+        quote["bid"] = bid
+    try:
+        ask = float(data.get("ask_price") or 0)
+    except (TypeError, ValueError):
+        ask = 0.0
+    if ask > 0:
+        quote["ask"] = ask
     if asset_type == "stock":
         pre = _session_block(data.get("pre_market"), prev)
         post = _session_block(data.get("after_market"), prev)
