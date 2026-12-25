@@ -1,7 +1,7 @@
 /** Shared types and layout constants for the index-constituents table. */
 
 import type { ReactNode } from "react";
-import type { IndexConstituent } from "@/lib/market/providers/longbridge-constituents";
+import type { IndexConstituent } from "@/lib/types/market-providers";
 
 export type SortKey =
   | "symbol"

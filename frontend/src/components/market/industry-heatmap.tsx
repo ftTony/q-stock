@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { IndustryHeatmapSkeleton } from "@/components/market/industry-heatmap-skeleton";
 import { IndustryHeatmapTooltip } from "@/components/market/industry-heatmap-tooltip";
 import { Skel } from "@/components/ui/panel-skeleton";
-import type { IndustryHeatCell } from "@/lib/market/providers/longbridge-industry";
+import type { IndustryHeatCell } from "@/lib/types/market-providers";
 import { squarify, type TreemapRect } from "@/lib/market/treemap";
 import { fetchJson } from "@/lib/query/fetch-json";
 import type { AssetType } from "@/lib/types";

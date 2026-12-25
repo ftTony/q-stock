@@ -10,7 +10,9 @@ import httpx
 
 from app.core.settings import get_settings
 from app.services.market.facade import get_quotes
+from app.services.market.ipo import resolve_ipo
 from app.services.market.router import is_provider_enabled
+from app.services.market.sentiment import resolve_sentiment
 from app.services.market.symbols import (
     POPULAR_CN,
     POPULAR_CRYPTO,
@@ -159,16 +161,6 @@ async def resolve_indices(
     except Exception as exc:  # noqa: BLE001
         log.warning("[indices] %s", exc)
         return {"indices": [], "degraded": True, "error": str(exc)}
-
-
-async def resolve_ipo(asset_type: str, status: str | None = None, limit: int = 4) -> dict[str, Any]:
-    _ = status
-    n = min(20, max(4, limit))
-    if asset_type != "hk":
-        return {"items": [], "source": None}
-    if not is_provider_enabled("longbridge") and not is_provider_enabled("futu"):
-        return {"items": [], "source": None, "degraded": True}
-    return {"items": [], "status": status or "all", "source": None, "degraded": True, "limit": n}
 
 
 async def resolve_earnings(symbol: str, asset_type: str, *, scope: str | None = None) -> dict[str, Any]:
@@ -453,90 +445,3 @@ async def resolve_press(
     return {"press": [], "source": None, "degraded": True, "limit": n}
 
 
-async def resolve_sentiment(symbol: str | None, asset_type: str) -> dict[str, Any]:
-    """Adanos soft degrade when key missing / upstream fails (parity with TS client)."""
-    import os
-
-    key = os.environ.get("ADANOS_API_KEY", "").strip()
-
-    def _empty(source: str, message: str) -> dict[str, Any]:
-        return {"available": False, "source": source, "message": message}
-
-    if not key:
-        msg = "ADANOS_API_KEY not configured"
-        if symbol:
-            return {"sentiment": {"news": _empty("adanos", msg)}, "degraded": True}
-        return {"market": _empty("adanos", msg), "degraded": True}
-
-    if asset_type == "hk":
-        if symbol:
-            return {
-                "sentiment": {
-                    "news": _empty("hk", "HK sentiment not available via Adanos"),
-                }
-            }
-        return {
-            "market": _empty("hk", "HK market sentiment not available via Adanos"),
-        }
-
-    base = "https://api.adanos.org"
-    headers = {"X-API-Key": key}
-    try:
-        async with httpx.AsyncClient(trust_env=False, timeout=8.0) as client:
-            if not symbol:
-                path = (
-                    "/reddit/crypto/v1/market-sentiment"
-                    if asset_type == "crypto"
-                    else "/news/stocks/v1/market-sentiment"
-                )
-                res = await client.get(f"{base}{path}", headers=headers)
-                res.raise_for_status()
-                payload = res.json()
-                data = payload if isinstance(payload, dict) else {}
-                data = {
-                    **data,
-                    "available": True,
-                    "source": (
-                        "reddit-crypto" if asset_type == "crypto" else "news-stocks"
-                    ),
-                }
-                return {"market": data}
-
-            sym = symbol.upper()
-            if asset_type == "crypto":
-                res = await client.get(
-                    f"{base}/reddit/crypto/v1/token/{sym}", headers=headers
-                )
-                res.raise_for_status()
-                data = {**res.json(), "available": True, "source": "reddit-crypto"}
-                return {"sentiment": {"reddit": data}}
-
-            news_res, reddit_res = await asyncio.gather(
-                client.get(f"{base}/news/stocks/v1/stock/{sym}", headers=headers),
-                client.get(f"{base}/reddit/stocks/v1/stock/{sym}", headers=headers),
-                return_exceptions=True,
-            )
-            sentiment: dict[str, Any] = {}
-            if isinstance(news_res, httpx.Response) and news_res.is_success:
-                sentiment["news"] = {
-                    **news_res.json(),
-                    "available": True,
-                    "source": "news-stocks",
-                }
-            else:
-                sentiment["news"] = _empty("news-stocks", "unavailable")
-            if isinstance(reddit_res, httpx.Response) and reddit_res.is_success:
-                sentiment["reddit"] = {
-                    **reddit_res.json(),
-                    "available": True,
-                    "source": "reddit-stocks",
-                }
-            else:
-                sentiment["reddit"] = _empty("reddit-stocks", "unavailable")
-            return {"sentiment": sentiment}
-    except Exception as exc:  # noqa: BLE001
-        log.warning("[sentiment] %s", exc)
-        msg = "Sentiment temporarily unavailable"
-        if symbol:
-            return {"sentiment": {"news": _empty("adanos", msg)}, "degraded": True}
-        return {"market": _empty("adanos", msg), "degraded": True}

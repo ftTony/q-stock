@@ -1,5 +1,4 @@
-import { getDailyCandles } from "@/lib/market";
-import { withUserMarket } from "@/lib/market/with-user-market";
+import { fetchServerDailyCandles } from "@/lib/api/market-server";
 import type { ReplayBar } from "@/lib/strategy/replay-engine";
 import type { AssetType } from "@/lib/types";
 
@@ -16,8 +15,13 @@ export async function loadReplayBars(opts: {
   const maxBars = opts.maxBars ?? REPLAY_MAX_BARS;
   const fromSec = Math.floor(opts.rangeFrom.getTime() / 1000);
   const toSec = Math.floor(opts.rangeTo.getTime() / 1000);
-  const candles = await withUserMarket(opts.userId, () =>
-    getDailyCandles(opts.symbol, opts.assetType, fromSec, toSec),
+  // FastAPI uses optional auth; public candles work without Node BYOK context.
+  void opts.userId;
+  const candles = await fetchServerDailyCandles(
+    opts.symbol,
+    opts.assetType,
+    fromSec,
+    toSec,
   );
   const sliced = candles.slice(-maxBars);
   if (sliced.length < 30) {

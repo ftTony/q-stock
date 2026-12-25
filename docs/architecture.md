@@ -59,15 +59,16 @@ src/
     charts/              # CandleChart + 画线
     settings/            # BYOK / AI / 邀请等表单
   lib/
-    market/              # facade、router、resolve-market-creds、providers/*
-    trading/             # 模拟账户 / 撮合
+    market/              # session/UI helpers；live data via FastAPI
+    api/                 # server-fetch → API_INTERNAL_URL
+    trading/             # 模拟账户类型 / 客户端 hooks（撮合在 FastAPI）
     broker/              # 实盘扩展点（stub）
-    ai/                  # 多厂商 AI
-    news.ts              # 个股新闻聚合
+    ai/                  # 多厂商 AI（MCP 行情经 FastAPI）
+    news.ts              # retired stub（资讯走 FastAPI）
     adanos/              # 情绪
     digest/              # 美股收盘自选摘要邮件
     crypto/secret-box.ts # BYOK 加解密
-  workers/price-alerts.ts   # deprecated Node; prefer services/api app/worker
+  workers/                  # retired stubs; real worker = backend/app/worker
   i18n/
 messages/                # 10 份 locale JSON
 prisma/

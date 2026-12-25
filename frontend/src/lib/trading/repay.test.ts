@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeRepayUsd } from "@/lib/trading/repay";
+import { computeRepayUsd } from "@/lib/trading/paper-repay-math";
 import { TradingError } from "@/lib/trading/errors";
 
 describe("computeRepayUsd", () => {

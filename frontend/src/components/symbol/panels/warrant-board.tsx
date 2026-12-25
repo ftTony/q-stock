@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useMarketWarrants } from "@/hooks/query/use-market-warrants";
 import { ListPanelSkeleton } from "@/components/ui/panel-skeleton";
 import { formatNumber } from "@/lib/format-number";
-import type { WarrantKind } from "@/lib/market/providers/longbridge-warrants";
+import type { WarrantKind } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 
 const ALL_KINDS: WarrantKind[] = ["call", "put", "bull", "bear", "inline"];

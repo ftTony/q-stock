@@ -1,7 +1,8 @@
 import type { PaperCurrency } from "@/lib/trading/currencies";
 import { quoteCurrencyFor } from "@/lib/trading/currencies";
+import { TEACHING_FX_SEED } from "@/lib/trading/fx-rate-seed";
+import { resolveTeachingRateFromRows } from "@/lib/trading/fx-rate-math";
 import type { AssetType } from "@/lib/types";
-import { resolveTeachingRate } from "@/lib/trading/fx-rates";
 
 /**
  * rates: foreign currency → USD per 1 foreign unit? No —
@@ -25,10 +26,11 @@ export function sumWalletsInReportingUsd(
   return total;
 }
 
-export async function loadUsdCrossRates(): Promise<Map<string, number>> {
+/** Teaching mid rates from seed (no DB). */
+export function loadUsdCrossRates(onDay: Date = new Date()): Map<string, number> {
   const map = new Map<string, number>();
   for (const ccy of ["HKD", "CNY", "USDT"] as const) {
-    const q = await resolveTeachingRate("USD", ccy);
+    const q = resolveTeachingRateFromRows("USD", ccy, TEACHING_FX_SEED, onDay);
     map.set(ccy, q.rate);
   }
   return map;

@@ -1,5 +1,5 @@
 import { computeIndicators } from "@/lib/indicators";
-import { getDailyCandles } from "@/lib/market";
+import { fetchServerDailyCandles } from "@/lib/api/market-server";
 import type { AssetType, OhlcvBar } from "@/lib/types";
 
 export type StructureLabel =
@@ -213,7 +213,7 @@ export async function fetchCandleFeatures(opts: {
   const days = opts.days ?? 120;
   const to = Math.floor(Date.now() / 1000);
   const from = to - days * 86400;
-  const bars = await getDailyCandles(
+  const bars = await fetchServerDailyCandles(
     opts.symbol.toUpperCase(),
     opts.assetType,
     from,

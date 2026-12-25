@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
-import type { WarrantKind, WarrantRow } from "@/lib/market/providers/longbridge-warrants";
+import type { WarrantKind, WarrantRow } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 
 type WarrantsPayload = {

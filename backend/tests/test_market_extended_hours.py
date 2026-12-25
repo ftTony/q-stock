@@ -29,7 +29,11 @@ def test_candles_endpoint_forwards_extended_hours(monkeypatch):
         received.update(kwargs)
         return {"bars": []}
 
+    async def market_store_for_user(_db, _user):
+        return None
+
     monkeypatch.setattr(market_api, "get_candles", get_candles)
+    monkeypatch.setattr(market_api, "market_store_for_user", market_store_for_user)
 
     asyncio.run(
         market_api.candles(
@@ -39,7 +43,8 @@ def test_candles_endpoint_forwards_extended_hours(monkeypatch):
             from_=None,
             to=None,
             extended=True,
-            _user=None,
+            db=None,  # type: ignore[arg-type]
+            user=None,
         )
     )
 

@@ -1,4 +1,4 @@
-"""Watchlist close digest (minimal email)."""
+"""Watchlist close digest — quotes + HTML email (parity with Node)."""
 
 from __future__ import annotations
 
@@ -14,9 +14,10 @@ from app.core.settings import get_settings
 from app.models.alerts import WatchlistDigestLog
 from app.models.user import User
 from app.models.watchlist import WatchlistItem
+from app.services.digest_email import send_watchlist_digest_for_user
+from app.services.digest_gather import gather_watchlist_digest
 from app.services.market.session import is_us_market_close_window, us_trade_date
 from app.worker.config import digest_window_minutes
-from app.worker.mail import send_email
 
 log = logging.getLogger(__name__)
 
@@ -77,24 +78,41 @@ async def tick_watchlist_digest() -> None:
                 skipped += 1
                 continue
 
-            lines = [f"{i.symbol} ({i.assetType})" for i in items]
-            body = (
-                f"q-stock watchlist close digest — {trade_date} ET\n\n"
-                + "\n".join(lines)
-                + "\n"
-            )
             try:
-                await send_email(
-                    to=user.email,
-                    subject=f"[q-stock] Watchlist digest {trade_date}",
-                    body=body,
+                payload = await gather_watchlist_digest(
+                    db,
+                    user_id=user.id,
+                    locale=getattr(user, "locale", None),
+                    trade_date=trade_date,
+                    items=[
+                        {"symbol": i.symbol, "assetType": i.assetType}
+                        for i in items
+                    ],
                 )
+                ok = await send_watchlist_digest_for_user(
+                    to=user.email,
+                    payload=payload,
+                )
+                if not ok:
+                    row = await db.get(WatchlistDigestLog, claim_id)
+                    if row:
+                        await db.delete(row)
+                        await db.commit()
+                    skipped += 1
+                    continue
+
                 log_row = await db.get(WatchlistDigestLog, claim_id)
                 if log_row:
-                    log_row.itemCount = len(items)
+                    log_row.itemCount = len(payload.get("rows") or [])
                     log_row.sentAt = datetime.now(timezone.utc)
                     await db.commit()
                 sent += 1
+                log.info(
+                    "[digest] sent %s items=%s date=%s",
+                    user.email,
+                    len(payload.get("rows") or []),
+                    trade_date,
+                )
             except Exception as exc:  # noqa: BLE001
                 log.error("[digest] send failed %s: %s", user.id, exc)
                 row = await db.get(WatchlistDigestLog, claim_id)

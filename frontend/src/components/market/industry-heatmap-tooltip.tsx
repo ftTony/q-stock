@@ -5,7 +5,7 @@ import {
   formatCompactAmount,
   formatPrice as formatPriceLocale,
 } from "@/lib/format-number";
-import type { IndustryHeatCell } from "@/lib/market/providers/longbridge-industry";
+import type { IndustryHeatCell } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 
 function formatVolume(n: number, locale: string): string {

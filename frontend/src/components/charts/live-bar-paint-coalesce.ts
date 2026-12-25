@@ -1,9 +1,9 @@
 /**
  * Latest-wins coalesce for klinecharts subscribeBar applies.
- * Visible: rAF + optional minInterval (≈30fps). Hidden: keep pending, flush once on show.
+ * Visible: rAF + optional minInterval (≈15fps). Hidden: keep pending, flush once on show.
  */
 
-export const LIVE_BAR_PAINT_MIN_INTERVAL_MS = 33;
+export const LIVE_BAR_PAINT_MIN_INTERVAL_MS = 66;
 
 export type LiveBarPaintCoalesce = {
   /** Queue a bar; schedules at most one paint while visible (respects minInterval). */

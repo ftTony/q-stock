@@ -76,7 +76,11 @@ class Settings(BaseSettings):
     credentials_encryption_key: str = ""
     finnhub_api_key: str = ""
     binance_api_url: str = "https://data-api.binance.vision"
-    market_data_providers: str = "finnhub,binance"
+    okx_api_url: str = "https://www.okx.com"
+    fuyao_api_base: str = "https://fuyao.aicubes.cn"
+    fuyao_api_key: str = ""
+    # Comma list; empty = all known providers. Include okx (public) + fuyao (key-gated).
+    market_data_providers: str = "finnhub,binance,okx,fuyao"
     cache_memory_max: int = 250
     rate_limit_per_minute: int = 120
     cookie_secure: bool = False
@@ -95,6 +99,8 @@ class Settings(BaseSettings):
     watchlist_close_push_enabled: bool = True
     watchlist_digest_start_et: str = "16:00"
     watchlist_digest_end_et: str = "17:00"
+    # Bound AI calls per digest user (small-server safe).
+    watchlist_digest_ai_max: int = 8
     sitemap_out_dir: str = ""
     email_from: str = "alerts@example.com"
     smtp_host: str = ""

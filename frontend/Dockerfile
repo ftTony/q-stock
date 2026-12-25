@@ -87,20 +87,4 @@ ENV LONGBRIDGE_DATA_DIR=/app/.longbridge
 # sw.js etc. survive), then we launch the server.
 CMD ["node", "server.js"]
 
-# ---- alert worker (deprecated Node target) ----
-# Prefer Compose `worker` → backend image + `python -m app.worker`.
-# Keep this stage for emergency `worker:node` builds only.
-FROM base AS worker
-WORKDIR /app
-ENV NODE_ENV=production
-# Worker may call Longbridge; keep a real HOME even when running as root.
-ENV HOME=/root
-ENV LONGBRIDGE_DATA_DIR=/app/.longbridge
-RUN mkdir -p /app/.longbridge
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY package.json ./
-COPY prisma ./prisma
-COPY tsconfig.json ./
-COPY src ./src
-CMD ["npx", "tsx", "src/workers/price-alerts.ts"]
+# Node worker stage removed — use backend image: `python -m app.worker`.

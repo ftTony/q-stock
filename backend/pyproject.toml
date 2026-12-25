@@ -24,6 +24,7 @@ dependencies = [
   "tzdata>=2026.6",
   "stripe>=11.0.0",
   "aiokafka>=0.12.0",
+  "pywebpush>=2.0.0",
 ]
 
 [dependency-groups]

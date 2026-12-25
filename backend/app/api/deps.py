@@ -22,6 +22,17 @@ async def get_optional_user(
         token = authorization.split(" ", 1)[1].strip()
     if not token:
         return None
+
+    # MCP personal access tokens (qsk_mcp_*) — same Bearer as hosted MCP.
+    if token.startswith("qsk_mcp_"):
+        from app.services.mcp_tokens import verify_mcp_bearer_token
+
+        verified = await verify_mcp_bearer_token(db, token)
+        if not verified:
+            return None
+        result = await db.execute(select(User).where(User.id == verified["userId"]))
+        return result.scalar_one_or_none()
+
     payload = safe_decode(token)
     if not payload or payload.get("typ") != "access":
         return None

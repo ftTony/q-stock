@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJson } from "@/lib/query/fetch-json";
-import type { OptionChainStats } from "@/lib/market/providers/futu-options";
+import type { OptionChainStats } from "@/lib/types/market-providers";
 import {
   SYMBOL_JSON_TTL,
   optionsChainCacheKey,

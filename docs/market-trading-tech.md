@@ -9,7 +9,7 @@
 | 行情门面 | [`src/lib/market/`](../src/lib/market/) |
 | 模拟交易 | [`src/lib/trading/`](../src/lib/trading/) |
 | 真实下单扩展点 | [`src/lib/broker/`](../src/lib/broker/) |
-| 提醒 / 挂单 Worker | [`src/workers/price-alerts.ts`](../src/workers/price-alerts.ts) |
+| 提醒 / 挂单 Worker | [`backend/app/worker/`](../backend/app/worker/) |
 
 ---
 
@@ -35,33 +35,31 @@
 
 ```text
 Browser / H5
-    │  HTTP
+    │  HTTP (/api/* rewrite → /api/v1/*)
     ▼
-Next.js BFF  (/api/quotes|candles|search|trading|…)
-    │
-    ├──────────────────────┐
-    ▼                      ▼
-@/lib/market            @/lib/trading  (模拟盘)
-  ProviderRouter            │
-  ├ longbridge              ├ ensureAccount ($100k)
-  ├ futu (云端 REST)        ├ placeOrder / cancel
-  └ finnhub                 └ applyFill (事务)
-    │
-    └─ Worker 共用 getQuote
-         ├ 价格提醒发信
-         └ 限价/止损挂单撮合
+Next.js (SSR / MCP) ──serverApiFetchJson──► FastAPI
+                                              │
+                                              ▼
+                                    backend/app/services/market
+                                      router + providers (Python)
+                                      ├ longbridge / futu / finnhub
+                                      ├ okx / binance / fuyao
+                                      └ ranks / IPO / content
+                                              │
+                                    Worker (Python) 共用同一套行情
+                                      ├ 价格提醒
+                                      └ 挂单撮合
 
-资讯 API ──► @/lib/finnhub/client  (news / earnings / press)
-
-未来真实下单 ─·─► @/lib/broker (stub)
+未来真实下单 ─·─► @/lib/broker (stub) / FastAPI trading
 ```
 
 原则：
 
-1. **调用方只依赖门面**，不直接 import 某个券商 SDK
-2. **行情与资讯解耦**：报价/K 线可多源；资讯仍 Finnhub
-3. **模拟成交价**取当前门面 `getQuote().price`，与真实券商无关
-4. **密钥与签名只在服务端**，通过 `.env` 配置
+1. **Live 行情真相在 FastAPI**；Next 不得再 import `lib/market/providers/*`
+2. **SSR / MCP** 经 `API_INTERNAL_URL`（默认 `http://127.0.0.1:8000`）拉 ranks/quotes/candles
+3. **模拟成交**在 FastAPI trading；Next `lib/trading` 仅保留客户端常量/类型/数学
+4. **密钥与签名只在服务端**（Python + 用户 BYOK 存库）
+5. **Sitemap** 由 Python worker 预写（DB + ranks + seeds）；Next `seo:sitemap` 仅 ranks+seeds 兜底
 
 ---
 
@@ -87,24 +85,13 @@ interface MarketDataProvider {
 - `supports`：例如富途 / 长桥侧重股票；加密优先 Binance 公共行情（无需 Key）
 - `QuoteWithSource` 在标准 `Quote` 上增加可选 `source`，便于排查当前命中哪一路
 
-### 3.2 路由与回退
+### 3.2 路由与回退（Python）
 
-[`src/lib/market/router.ts`](../src/lib/market/router.ts)：
+实现：[`backend/app/services/market/router.py`](../backend/app/services/market/router.py) + facade。
 
-1. 读取 `MARKET_DATA_PROVIDERS`（CSV）；未配置则按资产类型与「已配置」源过滤
-2. 股票（`stock`/`hk`/`cn`）：`listEquityAttempts()` — 有用户 Key/OAuth 时先打用户券商；再 **平台长桥 → 平台富途 → Finnhub**（每跳单独钉 `brokerCredsSource`）
-3. 加密：按 `cryptoVendor`（Binance 或 OKX）排首选，再另一所，再 Finnhub
-4. **「已配置」** = 平台 env（`LONGBRIDGE_*` / `FUTU_*` / …）**或** 请求 ALS 中的用户 BYOK（`resolve-market-creds.ts`）
-5. **`fuyao` 在 `isProviderEnabled` 中恒为 false**（代码保留，不参与链）
-6. 无券商凭据：回退 Finnhub / Binance 公共行情
-7. `withProviderFailover`：按序调用，失败换下一个
+Next 侧仅保留 HTTP 门面 [`frontend/src/lib/market/index.ts`](../frontend/src/lib/market/index.ts) → `fetchServerQuote` / `fetchServerDailyCandles`（`API_INTERNAL_URL`）。
 
-API 经 `withUserMarket(session?.user?.id, …)` 注入 BYOK 后再与 env 合并（env 优先）。门面 [`src/lib/market/index.ts`](../src/lib/market/index.ts) 暴露：
-
-- `getQuote` / `getQuotes`
-- `getDailyCandles` / `getMonthlyCandles`
-- `searchSymbols`
-- `getActiveProviders` / `getProviderPriority`（供 `/api/health`）
+股票 failover、BYOK、加密优先源等逻辑均在 FastAPI；勿再恢复 Node `providers/` REGISTRY。
 
 ### 3.3 符号映射
 
@@ -132,52 +119,21 @@ API 经 `withUserMarket(session?.user?.id, …)` 注入 BYOK 后再与 env 合�
 
 ### 3.4 各 Provider 要点
 
-#### 长桥（`providers/longbridge.ts`）
+#### 券商实现（Python）
 
-- 依赖 npm `longbridge`
-- `Config.fromApikey` + `QuoteContext.quote` / `candlesticks`
-- **凭证**：`resolveLongbridgeCreds()` — 跟随当前 failover 的 `brokerCredsSource`（`user` | `platform`）；未钉源时为用户 BYOK ?? env
-- Next 配置：`serverExternalPackages: ["longbridge"]`（原生绑定）
+长桥 / 富途 / Finnhub / Binance / OKX / 扶摇均在 `backend/app/services/market/`。前端 UI 类型见 [`frontend/src/lib/types/market-providers.ts`](../frontend/src/lib/types/market-providers.ts)。
 
-#### 富途（`providers/futu.ts`）— 云端 OpenAPI，**不用 OpenD**
-
-依据 [Futu OpenAPI 概览](https://open.futunn.com/zh-cn/api/overview/)：
-
-| 项 | 值 |
-|---|---|
-| Host | `https://webapi.futunn.com`（可用 `FUTU_HTTP_URL` 覆盖） |
-| 快照 | `POST /api/v1.0/quote/snapshot` body `{ code_list: ["US.AAPL"] }` |
-| 历史 K | `GET /api/v1.0/quote/{symbol}/history-kline?ktype=2\|4&…` |
-
-鉴权（`resolveFutuCreds()`）：跟随 `brokerCredsSource`。用户侧为设置页 **OAuth 2.1 + PKCE**；平台侧为 `FUTU_ACCESS_TOKEN` 或 AppKey。Failover 见 `listEquityAttempts()`。
-
-#### Finnhub（`providers/finnhub.ts`）
-
-- REST：`/quote`、`/stock/candle`、`/crypto/candle`、`/search`
-- 股票与资讯兜底；加密亦可回退
-- 资讯另见 [`src/lib/finnhub/client.ts`](../src/lib/finnhub/client.ts)
-
-#### Binance / OKX
-
-- 公共行情可无 Key；有 env 或 BYOK 时 Binance 可走官方 API Host
-- 用户在设置页选择优先交易所（`cryptoVendor`）
-
-#### 扶摇（`providers/fuyao.ts`）
-
-- 客户端与 BYOK/API 仍在仓库，**`isProviderEnabled("fuyao")` 恒 false**，不参与行情链；设置页不展示表单
+MCP / SSR 基本面（earnings / news metrics）可仍用 [`frontend/src/lib/finnhub/client.ts`](../frontend/src/lib/finnhub/client.ts)；报价与 K 线必须走 FastAPI。
 
 ### 3.5 缓存
 
-各 Provider 内部对 quote / candle 使用现有 `cachedFetch`（内存 + `ApiCache` 表），键带源前缀，例如 `lb:quote:…`、`futu:quote:…`、`fh:quote:…`，避免串缓存。
+缓存与限流在 FastAPI / Worker 侧（1GB 主机约束）；Next SSR 用 `unstable_cache` + 短超时软降级。
 
-### 3.6 调用改造清单
+### 3.6 Next 调用约定
 
-以下均改为 `import { getQuote, … } from "@/lib/market"`：
-
-- `/api/quotes`、`/api/candles`、`/api/search`、`/api/watchlist`
-- `/api/trading/positions`、`src/lib/trading/orders.ts`
-- Worker `price-alerts.ts`
-- `/api/health` 暴露 `providers` + `providerPriority`
+- SSR / MCP：`serverApiFetchJson` / `fetchServerQuote` / `fetchServerDailyCandles` / `fetchServerRankBoards`
+- 浏览器：`fetchJson` → rewrite → `/api/v1/*`
+- 禁止：`@/lib/market/providers/*`、Node `REGISTRY`
 
 ---
 
@@ -203,15 +159,15 @@ API 经 `withUserMarket(session?.user?.id, …)` 注入 BYOK 后再与 env 合�
 - 成交价 = 触发时行情价（无滑点模型）
 - 买入更新加权均价；卖出减仓，qty→0 删持仓
 
-核心：[`account.ts`](../src/lib/trading/account.ts) / [`execute.ts`](../src/lib/trading/execute.ts) / [`orders.ts`](../src/lib/trading/orders.ts)
+撮合真相在 FastAPI；Node `orders.ts` 为 stub（误用会 throw）。
 
 ### 4.3 API
 
 | 路由 | 作用 |
 |---|---|
-| `GET/POST /api/trading/account` | 查询；`POST { action:"reset" }` 重置 |
-| `GET /api/trading/positions?quotes=1` | 持仓 + 可选浮盈 |
-| `GET/POST/DELETE /api/trading/orders` | 委托列表 / 下单 / 撤单 |
+| `GET/POST /api/v1/trading/account` | 查询；重置 |
+| `GET /api/v1/trading/positions` | 持仓 |
+| `GET/POST/DELETE /api/v1/trading/orders` | 委托列表 / 下单 / 撤单 |
 
 ### 4.4 UI
 
@@ -220,7 +176,7 @@ API 经 `withUserMarket(session?.user?.id, …)` 注入 BYOK 后再与 env 合�
 
 ### 4.5 Worker
 
-同一进程 [`price-alerts.ts`](../src/workers/price-alerts.ts)：
+同一进程 [`backend/app/worker/`](../backend/app/worker/)：
 
 1. 处理价格提醒邮件
 2. 扫描 `pending` 的 limit/stop，命中则 `fillPendingOrder`；资金/持仓不足则 `rejected`
@@ -280,10 +236,10 @@ FINNHUB_API_KEY=
 
 ### 新增行情源
 
-1. 在 `providers/` 实现 `MarketDataProvider`
-2. 注册进 `router.ts` 的 `REGISTRY` 与默认顺序
+1. 在 `backend/app/services/market/` 实现 quote/candles/search（如 `okx.py`）
+2. 接入 `router.list_*_providers` 与 `facade` hop
 3. 补充符号映射与 env / health 探测
-4. 文档更新本页与 `getting-started`
+4. 文档更新本页与 `getting-started`（勿再加 Node `providers/`）
 
 ### 改优先级
 

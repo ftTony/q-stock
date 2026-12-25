@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { SymbolShortChart } from "@/components/symbol/panels/symbol-short-chart";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
-import type { ShortRow } from "@/lib/market/providers/longbridge-research";
+import type { ShortRow } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 
 type EmptyKind = "empty" | "upstream";

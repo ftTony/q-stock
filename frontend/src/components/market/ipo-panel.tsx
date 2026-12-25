@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 import type { IpoStatus } from "@/lib/market/ipo-types";
 import type { AssetType } from "@/lib/types";
 
@@ -79,7 +80,7 @@ export function IpoPanel({
         <SegmentedControl
           value={status}
           onChange={setStatus}
-          className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-0.5"
+          className="rounded-none border border-[var(--border)] bg-[var(--panel)] p-0.5"
           buttonClassName="px-2 py-1 text-[11px] font-semibold"
           options={[
             { value: "listing", label: t("ipoListing") },
@@ -89,9 +90,13 @@ export function IpoPanel({
         />
       </div>
       {loading ? (
-        <p className="text-sm text-[var(--muted)]">{tCommon("loading")}</p>
+        <p className="flex flex-1 items-center justify-center text-sm text-[var(--muted)]">
+          {tCommon("loading")}
+        </p>
       ) : degraded || items.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">{t("ipoEmpty")}</p>
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <EmptyStateBlock art="calendar" label={t("ipoEmpty")} compact />
+        </div>
       ) : (
         <ul
           className={

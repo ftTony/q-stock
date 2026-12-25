@@ -16,8 +16,8 @@ import {
   type AnalysisTableRow,
   type IndustryHeatCell,
 } from "@/components/analysis/types";
-import type { IndustryStock } from "@/lib/market/providers/longbridge-industry";
-import type { SecurityCalcRow } from "@/lib/market/providers/longbridge-calc";
+import type { IndustryStock } from "@/lib/types/market-providers";
+import type { SecurityCalcRow } from "@/lib/types/market-providers";
 import {
   useAddWatchlistItem,
   useRemoveWatchlistItem,

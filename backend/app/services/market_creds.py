@@ -170,7 +170,11 @@ async def load_user_market_creds(db: AsyncSession, user_id: str) -> dict[str, An
 
 def get_anon_market_creds_status() -> dict[str, Any]:
     """Platform env keys only — safe for unauthenticated symbol page probes."""
-    from app.services.market.creds_resolve import env_binance_creds, env_longbridge_creds
+    from app.services.market.creds_resolve import (
+        env_binance_creds,
+        env_fuyao_api_key,
+        env_longbridge_creds,
+    )
     from app.services.market.futu_http import env_futu_appkey_creds
 
     lb = env_longbridge_creds()
@@ -188,8 +192,9 @@ def get_anon_market_creds_status() -> dict[str, Any]:
             "oauthAvailable": _oauth_available("FUTU_OAUTH_CLIENT_ID"),
         },
         "binance": {"configured": bool(binance)},
-        "okx": {"configured": False},
-        "fuyao": {"configured": False},
+        # OKX public market data needs no key
+        "okx": {"configured": True},
+        "fuyao": {"configured": bool(env_fuyao_api_key())},
         "equityVendor": "longbridge",
         "cryptoVendor": "binance",
     }
@@ -227,8 +232,10 @@ async def get_user_market_creds_status(db: AsyncSession, user_id: str) -> dict[s
         "binance": {
             "configured": bool(store.get("binance")) or anon["binance"]["configured"]
         },
-        "okx": {"configured": bool(store.get("okx"))},
-        "fuyao": {"configured": bool(store.get("fuyao"))},
+        "okx": {"configured": True},
+        "fuyao": {
+            "configured": bool(store.get("fuyao")) or anon["fuyao"]["configured"]
+        },
         "equityVendor": store.get("equityVendor") or "longbridge",
         "cryptoVendor": store.get("cryptoVendor") or "binance",
     }

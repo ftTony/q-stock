@@ -11,6 +11,7 @@ from app.services.market.creds_resolve import (
     env_longbridge_creds,
     resolve_crypto_vendor,
     resolve_equity_vendor,
+    resolve_fuyao_api_key,
     resolve_longbridge_creds,
 )
 
@@ -30,8 +31,6 @@ def _env_provider_list() -> list[str] | None:
 
 
 def is_provider_enabled(provider_id: str) -> bool:
-    if provider_id == "fuyao":
-        return False
     allowed = _env_provider_list()
     if not allowed:
         return True
@@ -52,6 +51,10 @@ def futu_configured(store: dict[str, Any] | None = None) -> bool:
     from app.services.market.futu_http import futu_configured as _fc
 
     return _fc(store)
+
+
+def fuyao_configured(store: dict[str, Any] | None = None) -> bool:
+    return bool(resolve_fuyao_api_key(store))
 
 
 def list_equity_providers(store: dict[str, Any] | None) -> list[str]:
@@ -90,20 +93,26 @@ def list_crypto_providers(store: dict[str, Any] | None) -> list[str]:
     for pid in ordered:
         if not is_provider_enabled(pid):
             continue
-        if pid == "okx":
-            continue  # not implemented yet
         if pid == "finnhub" and not finnhub_configured():
             continue
-        if pid == "binance" or pid == "finnhub":
-            if pid not in out:
-                out.append(pid)
+        # okx + binance: public market data always available when enabled
+        if pid in {"binance", "okx", "finnhub"} and pid not in out:
+            out.append(pid)
     return out or ["binance"]
 
 
 def list_providers_for(asset_type: str, store: dict[str, Any] | None) -> list[str]:
     if asset_type == "crypto":
         return list_crypto_providers(store)
-    if asset_type in {"stock", "hk", "cn"}:
+    if asset_type == "cn":
+        out: list[str] = []
+        if is_provider_enabled("fuyao") and fuyao_configured(store):
+            out.append("fuyao")
+        for pid in list_equity_providers(store):
+            if pid not in out:
+                out.append(pid)
+        return out
+    if asset_type in {"stock", "hk"}:
         return list_equity_providers(store)
     return list_equity_providers(store)
 
@@ -112,7 +121,8 @@ def provider_status(store: dict[str, Any] | None = None) -> dict[str, bool]:
     return {
         "finnhub": finnhub_configured(),
         "binance": is_provider_enabled("binance"),
+        "okx": is_provider_enabled("okx"),
         "longbridge": is_provider_enabled("longbridge") and longbridge_configured(store),
         "futu": is_provider_enabled("futu") and futu_configured(store),
-        "fuyao": False,
+        "fuyao": is_provider_enabled("fuyao") and fuyao_configured(store),
     }

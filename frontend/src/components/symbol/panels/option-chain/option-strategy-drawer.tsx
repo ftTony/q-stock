@@ -7,7 +7,7 @@ import { SideDrawer } from "@/components/ui/side-drawer";
 import { QtSelect } from "@/components/ui/qt-select";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { formatNumber } from "@/lib/format-number";
-import type { OptionRow } from "@/lib/market/providers/longbridge-research";
+import type { OptionRow } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 import { daysToExpiry, mergeStrikes } from "./option-chain-utils";
 import type { StrikeRow } from "./option-chain-utils";

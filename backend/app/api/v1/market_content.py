@@ -186,9 +186,16 @@ async def ipo(
     assetType: str | None = None,
     status: str | None = None,
     limit: int = Query(default=4, ge=4, le=20),
-    _user: User | None = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+    user: User | None = Depends(get_optional_user),
 ) -> dict:
-    return await content_svc.resolve_ipo(_parse_asset(assetType), status=status, limit=limit)
+    store = await market_store_for_user(db, user)
+    return await content_svc.resolve_ipo(
+        _parse_asset(assetType),
+        status=status,
+        limit=limit,
+        store=store,
+    )
 
 
 @router.get("/earnings")

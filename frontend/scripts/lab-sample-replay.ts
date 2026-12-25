@@ -9,8 +9,7 @@
  * 改完区间或参数后，把输出的指标与 EQUITY 曲线同步到 lab-sample.ts，
  * 页面上「可复现」的承诺才成立。
  */
-import { getDailyCandles } from "@/lib/market";
-import { withUserMarket } from "@/lib/market/with-user-market";
+import { fetchServerDailyCandles } from "@/lib/api/market-server";
 import { runReplay } from "@/lib/strategy/replay-engine";
 import { DEFAULT_STRATEGY_RULES } from "@/lib/strategy/default-rules";
 
@@ -22,9 +21,7 @@ const TO = process.env.TO ?? "2025-06-30";
 async function main() {
   const fromSec = Math.floor(new Date(`${FROM}T00:00:00Z`).getTime() / 1000);
   const toSec = Math.floor(new Date(`${TO}T00:00:00Z`).getTime() / 1000);
-  const candles = await withUserMarket(null, () =>
-    getDailyCandles(SYMBOL, ASSET, fromSec, toSec),
-  );
+  const candles = await fetchServerDailyCandles(SYMBOL, ASSET, fromSec, toSec);
   console.log("bars:", candles.length, "first:", candles[0]?.time, "last:", candles.at(-1)?.time);
   if (candles.length < 30) throw new Error("not enough bars");
 

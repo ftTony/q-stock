@@ -1,4 +1,3 @@
-import type { PrismaClient } from "@prisma/client";
 import {
   defaultLocale,
   localizedPath,
@@ -206,20 +205,21 @@ export function buildMarketSitemapEntries(
 
 export async function buildSegmentEntries(
   id: SitemapSegmentId,
-  opts?: { prisma?: PrismaClient; now?: Date },
+  opts?: { now?: Date; useApi?: boolean },
 ): Promise<SitemapEntry[]> {
   const now = opts?.now ?? new Date();
   if (id === "static") return buildStaticSitemapEntries(now);
-  const symbols = opts?.prisma
-    ? await resolveSymbolsForMarket(id, opts.prisma)
-    : seedSymbolsForMarket(id);
+  // Prefer FastAPI ranks + seed; full DB merge is Python worker.
+  const symbols = opts?.useApi === false
+    ? seedSymbolsForMarket(id)
+    : await resolveSymbolsForMarket(id);
   return buildMarketSitemapEntries(id, symbols, now);
 }
 
 /** Everything in one list (tests / legacy). */
 export async function buildSitemapEntries(opts?: {
-  prisma?: PrismaClient;
   now?: Date;
+  useApi?: boolean;
 }): Promise<SitemapEntry[]> {
   const parts = await Promise.all(
     SITEMAP_SEGMENTS.map((id) => buildSegmentEntries(id, opts)),
@@ -229,7 +229,8 @@ export async function buildSitemapEntries(opts?: {
 
 /** Chunk ids for Next `/sitemap/{id}.xml` and the root sitemap index. */
 export async function listSitemapChunkIds(opts?: {
-  prisma?: PrismaClient;
+  now?: Date;
+  useApi?: boolean;
 }): Promise<string[]> {
   const max = sitemapMaxUrlsPerFile();
   const out: string[] = [];

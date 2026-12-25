@@ -200,6 +200,39 @@ export function EmptyHistoryArt() {
   );
 }
 
+/** Calendar grid for IPO / event empty states. */
+export function EmptyCalendarArt() {
+  return (
+    <Frame>
+      <rect
+        x="36"
+        y="18"
+        width="88"
+        height="68"
+        rx="0"
+        fill="var(--panel)"
+        stroke="currentColor"
+        strokeOpacity="0.28"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M36 36h88M58 18v12M102 18v12"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="square"
+        opacity="0.4"
+      />
+      <path
+        d="M48 48h10M70 48h10M92 48h10M48 62h10M70 62h10M92 62h10"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="square"
+        opacity="0.5"
+      />
+    </Frame>
+  );
+}
+
 /** Spreadsheet / statement placeholder for 资产负债 & 现金流 empty states. */
 export function EmptyStatementArt() {
   return (
@@ -246,7 +279,8 @@ export type EmptyArtKind =
   | "chart"
   | "depth"
   | "history"
-  | "statement";
+  | "statement"
+  | "calendar";
 
 function Art({ kind }: { kind: EmptyArtKind }) {
   switch (kind) {
@@ -264,6 +298,8 @@ function Art({ kind }: { kind: EmptyArtKind }) {
       return <EmptyHistoryArt />;
     case "statement":
       return <EmptyStatementArt />;
+    case "calendar":
+      return <EmptyCalendarArt />;
   }
 }
 

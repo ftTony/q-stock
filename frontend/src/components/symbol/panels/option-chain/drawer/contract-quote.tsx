@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { formatNumber } from "@/lib/format-number";
-import type { OptionRow } from "@/lib/market/providers/longbridge-research";
+import type { OptionRow } from "@/lib/types/market-providers";
 import type { CalcResult } from "../option-calculator";
 import { daysToExpiry } from "../option-chain-utils";
 import { fmtNum } from "./drawer-ui";

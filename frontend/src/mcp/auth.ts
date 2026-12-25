@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type McpAuthStore = { userId: string };
+type McpAuthStore = { userId: string; bearer?: string };
 
 const mcpAuthAls = new AsyncLocalStorage<McpAuthStore>();
 
@@ -12,8 +12,9 @@ export function runWithMcpUserId<T>(userId: string, fn: () => T): T {
 export async function runWithMcpUserIdAsync<T>(
   userId: string,
   fn: () => Promise<T>,
+  bearer?: string,
 ): Promise<T> {
-  return mcpAuthAls.run({ userId }, fn);
+  return mcpAuthAls.run({ userId, bearer }, fn);
 }
 
 /**
@@ -30,4 +31,11 @@ export function requireMcpUserId(): string {
     );
   }
   return id;
+}
+
+/** Hosted MCP Bearer (for FastAPI). Stdio has no token — authenticated routes unavailable. */
+export function getMcpBearerToken(): string | null {
+  const fromAls = mcpAuthAls.getStore()?.bearer?.trim();
+  if (fromAls) return fromAls;
+  return null;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatNumber } from "@/lib/format-number";
-import type { OptionRow } from "@/lib/market/providers/longbridge-research";
+import type { OptionRow } from "@/lib/types/market-providers";
 
 /** Bid/ask depth + buy-sell ratio strip for the quoted contract. */
 export function LegBook({

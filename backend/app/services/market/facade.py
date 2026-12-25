@@ -65,6 +65,14 @@ async def get_quote(
                 quote["assetType"] = asset_type
             elif pid == "binance":
                 quote = await providers.binance_quote(sym)
+            elif pid == "okx":
+                from app.services.market.okx import okx_quote
+
+                quote = await okx_quote(sym, store=store)
+            elif pid == "fuyao":
+                from app.services.market.fuyao import fuyao_quote
+
+                quote = await fuyao_quote(sym, store=store)
             else:
                 continue
             quote = _normalize_quote(quote)
@@ -159,6 +167,24 @@ async def get_candles(
                     sym, interval=resolution, frm=frm, to=to
                 )
                 source = "binance"
+            elif pid == "okx":
+                from app.services.market.okx import okx_candles
+
+                candles = await okx_candles(
+                    sym, interval=resolution, frm=frm, to=to, store=store
+                )
+                source = "okx"
+            elif pid == "fuyao":
+                from app.services.market.fuyao import fuyao_candles
+
+                candles = await fuyao_candles(
+                    sym,
+                    interval=resolution,
+                    frm=frm,
+                    to=to,
+                    store=store,
+                )
+                source = "fuyao"
             else:
                 continue
             if resolution in {"T", "1", "5"}:
@@ -284,6 +310,14 @@ async def search_symbols(
                     r["assetType"] = asset_type
             elif pid == "binance":
                 results = await providers.binance_search(query)
+            elif pid == "okx":
+                from app.services.market.okx import okx_search
+
+                results = await okx_search(query)
+            elif pid == "fuyao":
+                from app.services.market.fuyao import fuyao_search
+
+                results = await fuyao_search(query, store=store)
             else:
                 continue
             enriched = await _enrich_search_result_names(results, locale, store=store)

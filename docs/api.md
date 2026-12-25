@@ -395,7 +395,7 @@ Body：`{ symbol, assetType, side, type, qty, limitPrice?, stopPrice? }`
 
 ## Worker（非 HTTP）
 
-进程：`npm run worker` → `src/workers/price-alerts.ts`
+进程：`cd backend && uv run python -m app.worker`
 
 行为摘要：
 

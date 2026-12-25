@@ -76,7 +76,7 @@ describe("createLiveBarPaintCoalesce", () => {
     let timeoutCb: (() => void) | null = null;
     const coalesce = createLiveBarPaintCoalesce({
       apply,
-      minIntervalMs: 33,
+      minIntervalMs: 66,
       now: () => now,
       isVisible: () => true,
       requestAnimationFrame: (cb) => {
@@ -108,7 +108,7 @@ describe("createLiveBarPaintCoalesce", () => {
     expect(apply).toHaveBeenCalledTimes(1);
     expect(timeoutCb).not.toBeNull();
 
-    now = 1_040;
+    now = 1_070;
     timeoutCb!();
     expect(apply).toHaveBeenCalledTimes(2);
     expect(apply).toHaveBeenLastCalledWith({ close: 3 });

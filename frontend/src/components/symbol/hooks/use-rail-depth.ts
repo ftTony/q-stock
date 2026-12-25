@@ -18,6 +18,10 @@ import type {
   ServerMessage,
   StreamChannel,
 } from "@/lib/market/stream/protocol";
+import {
+  documentIsVisible,
+  LIVE_UI_FLUSH_MIN_MS,
+} from "@/lib/market/live-ui-coalesce";
 import type { AssetType } from "@/lib/types";
 
 const REST_FALLBACK_MS = 4_000;
@@ -33,14 +37,9 @@ const WS_SEED_GRACE_MS = 2_500;
 const CLOSED_SESSION_GRACE_MS = 4_500;
 /** Fall back to REST if the depth channel stops producing updates. */
 const PUSH_STALE_MS = 15_000;
-/**
- * Coalesce WS pushes into ≤ ~10 paints/sec.
- * Depth is latest-wins; trades batches merge before one React commit.
- */
-const MIN_FLUSH_MS = 100;
 
 function documentIsHidden() {
-  return typeof document !== "undefined" && document.visibilityState === "hidden";
+  return !documentIsVisible();
 }
 
 /** Why the rail shows an empty book/tape (maps to i18n; never broker stack text). */
@@ -72,6 +71,15 @@ type PendingWs = {
   tradesAppend?: TradeTick[];
   clearStatus?: boolean;
 };
+
+function pendingHasWork(pending: PendingWs) {
+  return (
+    pending.book !== undefined ||
+    pending.tradesReplace !== undefined ||
+    Boolean(pending.tradesAppend?.length) ||
+    Boolean(pending.clearStatus)
+  );
+}
 
 type LoadState = "ok" | "empty" | "locked";
 
@@ -151,10 +159,12 @@ export function useRailDepth(
 
   const scheduleFlush = useCallback(() => {
     if (flushScheduledRef.current) return;
+    // Hidden tab: keep pending; visibility listener flushes once on show.
+    if (documentIsHidden()) return;
     flushScheduledRef.current = true;
     const wait = Math.max(
       0,
-      MIN_FLUSH_MS - (performance.now() - lastFlushAtRef.current),
+      LIVE_UI_FLUSH_MIN_MS - (performance.now() - lastFlushAtRef.current),
     );
     flushTimerRef.current = setTimeout(() => {
       flushTimerRef.current = null;
@@ -164,6 +174,21 @@ export function useRailDepth(
       });
     }, wait);
   }, [flushPending]);
+
+  useEffect(() => {
+    const onVis = () => {
+      if (documentIsHidden()) {
+        cancelFlush();
+        return;
+      }
+      if (pendingHasWork(pendingRef.current)) scheduleFlush();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      cancelFlush();
+    };
+  }, [cancelFlush, scheduleFlush]);
 
   const wantBook = mode === "book" || mode === "split";
   const wantTicks = mode === "ticks" || mode === "split";

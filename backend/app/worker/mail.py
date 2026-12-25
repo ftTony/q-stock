@@ -16,7 +16,13 @@ def smtp_configured() -> bool:
     return bool((get_settings().smtp_host or "").strip())
 
 
-def _send_sync(*, to: str, subject: str, body: str) -> None:
+def _send_sync(
+    *,
+    to: str,
+    subject: str,
+    body: str,
+    html: str | None = None,
+) -> None:
     settings = get_settings()
     host = (settings.smtp_host or "").strip()
     if not host:
@@ -27,6 +33,8 @@ def _send_sync(*, to: str, subject: str, body: str) -> None:
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
 
     port = int(settings.smtp_port or 587)
     if settings.smtp_secure:
@@ -46,12 +54,20 @@ def _send_sync(*, to: str, subject: str, body: str) -> None:
             smtp.send_message(msg)
 
 
-async def send_email(*, to: str, subject: str, body: str) -> bool:
+async def send_email(
+    *,
+    to: str,
+    subject: str,
+    body: str,
+    html: str | None = None,
+) -> bool:
     """Send email. Returns False when SMTP unset (logged skip)."""
     if not smtp_configured():
         log.warning("[mail] SMTP unset — skip send to %s subject=%s", to, subject)
         return False
-    await asyncio.to_thread(_send_sync, to=to, subject=subject, body=body)
+    await asyncio.to_thread(
+        _send_sync, to=to, subject=subject, body=body, html=html
+    )
     return True
 
 

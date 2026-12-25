@@ -1,6 +1,6 @@
 "use client";
 
-import type { CapitalSnapshot } from "@/lib/market/providers/longbridge-research";
+import type { CapitalSnapshot } from "@/lib/types/market-providers";
 import { layoutDonutLabels } from "@/components/symbol/panels/symbol-funds-donut-layout";
 
 type Seg = {

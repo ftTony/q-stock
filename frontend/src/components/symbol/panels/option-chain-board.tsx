@@ -12,8 +12,8 @@ import {
   OPEN_OPTION_TOOL_EVENT,
 } from "@/components/symbol/tutorial/symbol-tutorial-bus";
 import { formatNumber } from "@/lib/format-number";
-import type { OptionChainStats } from "@/lib/market/providers/futu-options";
-import type { OptionRow } from "@/lib/market/providers/longbridge-research";
+import type { OptionChainStats } from "@/lib/types/market-providers";
+import type { OptionRow } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 import { OptionChainPanes } from "./option-chain/option-chain-panes";
 import type { StrategySeed } from "./option-chain/option-strategy-drawer";

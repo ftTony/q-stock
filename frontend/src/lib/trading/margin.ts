@@ -1,11 +1,12 @@
-import type { AccountType } from "@prisma/client";
-import { MARGIN_LEVERAGE } from "@/lib/trading/account";
+import { MARGIN_LEVERAGE } from "@/lib/trading/constants";
+
+export type PaperAccountType = "cash" | "margin";
 
 /** Shared buying-power math for cash vs margin paper accounts.
  * Cash book: buying power = cash. Margin book: total exposure may reach
  * 2x equity, so remaining buying power = 2x equity - current gross exposure. */
 export function accountMetrics(params: {
-  accountType: AccountType;
+  accountType: PaperAccountType;
   cash: number;
   gross: number;
   borrowed: number;

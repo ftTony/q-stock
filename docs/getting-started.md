@@ -172,19 +172,18 @@ curl -X POST "$APP_URL/api/admin/learn/articles" \
 | `KAFKA_BROKERS` | 否 | 逗号分隔 broker；空则策略任务仅扫表。full：`docker compose --profile full -f docker-compose.yml -f docker-compose.full.yml up -d` |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | 否 | Google Analytics 4 衡量 ID（`G-…`）；未设则不加载统计 |
 | `GOOGLE_SITE_VERIFICATION` | 否 | Search Console HTML 标签验证码（`content` 值） |
-| `SITEMAP_OUT_DIR` | 否 | 每日 sitemap XML 输出目录，默认 `public/sitemaps`（Worker 美东 00:00–01:00 生成；Web `/sitemap.xml` 优先读此目录，避免请求时打行情/DB） |
-| `SITEMAP_RANK_LIMIT` | 否 | 每市场从行情榜/交易所接口拉取标的上限，默认 120 |
-| `SITEMAP_MAX_URLS_PER_FILE` | 否 | 单个 sitemap XML 最多 `<url>` 条数，默认 500；超出则拆成 `sitemap-stock-1.xml`… |
+| `SITEMAP_OUT_DIR` | 否 | 每日 sitemap XML 输出目录，默认 `public/sitemaps`（Python Worker `tick_seo_sitemap` 美东午夜窗口写入；Web `/sitemap.xml` 优先读此目录） |
+| `SITEMAP_RANK_LIMIT` | 否 | 每市场 ranks/种子标的上限，默认 120 |
+| `SITEMAP_MAX_URLS_PER_FILE` | 否 | Next 兜底生成时单个 sitemap XML 最多 `<url>` 条数，默认 500；超出则拆成 `sitemap-stock-1.xml`… |
 | `WATCHLIST_DIGEST_ENABLED` | 否 | 美股收盘自选摘要，默认开启；设 `false` 关闭 |
 | `WATCHLIST_DIGEST_START_ET` / `END_ET` | 否 | 发信窗口（ET），默认 `16:00`–`17:00` |
 | `WATCHLIST_DIGEST_AI_MAX` | 否 | 每用户 AI 分析标的上限，默认 `8` |
 
 说明：
 
-- **凭证解析**：[`resolve-market-creds.ts`](../src/lib/market/resolve-market-creds.ts) + [`router.ts`](../src/lib/market/router.ts) 的 `listEquityAttempts`（用户券商与平台券商分跳尝试）。
-- **长桥 / 富途**：平台 Key 始终可作为后续 hop；用户 Key/OAuth 仅作为更靠前的 hop。
+- **行情凭证与 failover**：FastAPI `services/market/router.py` + BYOK（用户券商 Key 优先，平台 Key 兜底）。
 - 未配置 `RESEND_API_KEY` 且无 `SMTP_HOST` 时，提醒触发只写日志，不真正发信。
-- Compose 中 `web` / `worker` 的 `DATABASE_URL` 会覆盖为指向服务名 `db` 的内网地址。
+- Compose 中 `web` / `worker` / `api` 的 `DATABASE_URL` 会覆盖为指向服务名 `db` 的内网地址。
 
 ## 4. 常用脚本
 
@@ -223,7 +222,7 @@ docker compose up --build
 |---|---|
 | `db` | PostgreSQL 16，端口 5432 |
 | `web` | Next.js standalone，端口 3000；启动时 `prisma migrate deploy` |
-| `worker` | `tsx src/workers/price-alerts.ts` |
+| `worker` | `python -m app.worker`（backend 镜像） |
 
 访问：
 

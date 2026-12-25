@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/format-number";
 import { SymbolFundsBars } from "@/components/symbol/panels/symbol-funds-bars";
 import { SymbolFundsDonut } from "@/components/symbol/panels/symbol-funds-donut";
 import { RailPanelSkeleton } from "@/components/ui/panel-skeleton";
-import type { CapitalSnapshot } from "@/lib/market/providers/longbridge-research";
+import type { CapitalSnapshot } from "@/lib/types/market-providers";
 import type { AssetType } from "@/lib/types";
 
 function pickScale(total: number, zh: boolean) {

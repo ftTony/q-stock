@@ -8,7 +8,10 @@ import {
   type AppLocale,
 } from "@/i18n/config";
 import { cachedFetch } from "@/lib/cache";
-import { getDailyCandles, getQuote } from "@/lib/market";
+import {
+  fetchServerDailyCandles,
+  fetchServerQuote,
+} from "@/lib/api/market-server";
 import { displayName, localizedNameFromQuote } from "@/lib/market-names";
 import { ogImages } from "@/lib/seo/og-image";
 import { siteOrigin } from "@/lib/seo/site-url";
@@ -103,7 +106,7 @@ export const fetchSymbolQuote = cache(
     try {
       const quote = await withTimeout(
         cachedFetch(`seo:quote:v1:${assetType}:${sym}`, 60_000, () =>
-          getQuote(sym, assetType),
+          fetchServerQuote(sym, assetType),
         ),
         SEO_QUOTE_TIMEOUT_MS,
       );
@@ -134,7 +137,12 @@ export const fetchSymbolDailyCandles = cache(
           async () => {
             const to = Math.floor(Date.now() / 1000);
             const from = to - Math.floor(0.5 * 365 * 24 * 3600);
-            const rows = await getDailyCandles(sym, assetType, from, to);
+            const rows = await fetchServerDailyCandles(
+              sym,
+              assetType,
+              from,
+              to,
+            );
             return rows.length ? rows : [];
           },
         ),

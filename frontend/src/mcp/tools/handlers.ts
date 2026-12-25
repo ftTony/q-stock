@@ -1,14 +1,8 @@
 import { fetchCandleFeatures } from "@/lib/ai/context/candle-features";
-import { prisma } from "@/lib/db";
-import { buildProcessSummary } from "@/lib/review/process-summary";
-import { serializeStrategy } from "@/lib/strategy/serialize";
-import {
-  ensureAccounts,
-  serializeAccountFull,
-} from "@/lib/trading/account";
+import { serverApiFetchJson } from "@/lib/api/server-fetch";
+import type { ProcessPayload } from "@/lib/review/process-summary";
+import { getMcpBearerToken, requireMcpUserId } from "@/mcp/auth";
 import type { AssetType } from "@/lib/types";
-import type { AccountType } from "@prisma/client";
-import { requireMcpUserId } from "@/mcp/auth";
 
 const STRATEGY_TAKE = 40;
 const POSITION_TAKE = 40;
@@ -18,6 +12,17 @@ const REPLAY_TAKE = 5;
 function asAssetType(v: string): AssetType {
   if (v === "stock" || v === "hk" || v === "crypto" || v === "cn") return v;
   throw new Error(`Invalid assetType: ${v}`);
+}
+
+function requireBearer(): string {
+  requireMcpUserId();
+  const bearer = getMcpBearerToken();
+  if (!bearer) {
+    throw new Error(
+      "MCP Bearer required for this tool (hosted HTTP). Stdio without token cannot call authenticated FastAPI routes.",
+    );
+  }
+  return bearer;
 }
 
 function pickReplayCost(result: unknown) {
@@ -54,40 +59,39 @@ export async function getChartFeatures(input: {
   return { symbol, assetType, features };
 }
 
+type StrategySummaryRow = {
+  id: string;
+  name?: string;
+  isTemplate?: boolean;
+  [key: string]: unknown;
+};
+
 export async function getStrategySummary(input: {
   strategyId?: string;
   locale?: string;
-}) {
-  const userId = requireMcpUserId();
-  const locale = input.locale || "en";
+}): Promise<{
+  templates?: StrategySummaryRow[];
+  strategies: StrategySummaryRow[];
+}> {
+  requireBearer();
+  void input.locale;
 
   if (input.strategyId) {
-    const s = await prisma.strategy.findFirst({
-      where: {
-        id: input.strategyId,
-        OR: [{ userId }, { isTemplate: true }],
-      },
-    });
-    if (!s) throw new Error("Strategy not found");
-    return { strategies: [serializeStrategy(s, locale)] };
+    const data = await serverApiFetchJson<{ strategy: StrategySummaryRow }>(
+      `/api/v1/strategies/${encodeURIComponent(input.strategyId)}`,
+      { auth: true },
+    );
+    return { strategies: [data.strategy] };
   }
 
-  const [templates, mine] = await Promise.all([
-    prisma.strategy.findMany({
-      where: { isTemplate: true },
-      orderBy: { slug: "asc" },
-      take: 20,
-    }),
-    prisma.strategy.findMany({
-      where: { userId, isTemplate: false },
-      orderBy: { updatedAt: "desc" },
-      take: STRATEGY_TAKE,
-    }),
-  ]);
+  const data = await serverApiFetchJson<{
+    templates?: StrategySummaryRow[];
+    strategies?: StrategySummaryRow[];
+  }>(`/api/v1/strategies`, { auth: true });
 
   return {
-    templates: templates.map((s) => serializeStrategy(s, locale)),
-    strategies: mine.map((s) => serializeStrategy(s, locale)),
+    templates: (data.templates ?? []).slice(0, 20),
+    strategies: (data.strategies ?? []).slice(0, STRATEGY_TAKE),
   };
 }
 
@@ -95,35 +99,37 @@ export async function getReplaySummary(input: {
   strategyId: string;
   symbol?: string;
 }) {
-  const userId = requireMcpUserId();
+  requireBearer();
   const strategyId = String(input.strategyId || "").trim();
   if (!strategyId) throw new Error("strategyId is required");
 
-  const strategy = await prisma.strategy.findFirst({
-    where: {
-      id: strategyId,
-      OR: [{ userId }, { isTemplate: true }],
-    },
-    select: { id: true, name: true, isTemplate: true },
-  });
-  if (!strategy) throw new Error("Strategy not found");
+  const [strategyRes, replayRes] = await Promise.all([
+    serverApiFetchJson<{ strategy: Record<string, unknown> }>(
+      `/api/v1/strategies/${encodeURIComponent(strategyId)}`,
+      { auth: true },
+    ),
+    serverApiFetchJson<{
+      replays: Array<Record<string, unknown>>;
+    }>(`/api/v1/strategies/${encodeURIComponent(strategyId)}/replay`, {
+      auth: true,
+    }),
+  ]);
 
   const symbol = input.symbol?.trim().toUpperCase();
-  const replays = await prisma.strategyReplay.findMany({
-    where: {
-      strategyId,
-      userId,
-      ...(symbol ? { symbol } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    take: REPLAY_TAKE,
-  });
+  let replays = replayRes.replays ?? [];
+  if (symbol) {
+    replays = replays.filter(
+      (r) => String(r.symbol || "").toUpperCase() === symbol,
+    );
+  }
+  replays = replays.slice(0, REPLAY_TAKE);
 
+  const s = strategyRes.strategy;
   return {
     strategy: {
-      id: strategy.id,
-      name: strategy.name,
-      isTemplate: strategy.isTemplate,
+      id: s.id,
+      name: s.name,
+      isTemplate: s.isTemplate,
     },
     replays: replays.map((r) => ({
       id: r.id,
@@ -142,58 +148,64 @@ export async function getReplaySummary(input: {
 export async function getPaperSnapshot(input: {
   accountType?: "cash" | "margin";
 }) {
-  const userId = requireMcpUserId();
-  const accountType: AccountType =
-    input.accountType === "margin" ? "margin" : "cash";
+  requireBearer();
+  const accountType = input.accountType === "margin" ? "margin" : "cash";
+  const qs = new URLSearchParams({ accountType });
 
-  const { cash, margin } = await ensureAccounts(userId);
-  const account = accountType === "margin" ? margin : cash;
-  const dto = await serializeAccountFull(account);
+  const [accountData, positionsData, ordersData] = await Promise.all([
+    serverApiFetchJson<{
+      account: {
+        id: string;
+        cashBalance: number;
+        currency: string;
+        reportingCurrency?: string;
+      };
+    }>(`/api/v1/trading/account?${qs}`, { auth: true }),
+    serverApiFetchJson<{
+      positions: Array<{
+        symbol: string;
+        assetType: string;
+        qty: number;
+        avgCost: number;
+      }>;
+    }>(`/api/v1/trading/positions?${qs}`, { auth: true }),
+    serverApiFetchJson<{
+      orders: Array<{
+        id: string;
+        symbol: string;
+        side: string;
+        status: string;
+        qty: number;
+        filledPrice: number | null;
+        createdAt: string;
+        strategyId: string | null;
+      }>;
+    }>(`/api/v1/trading/orders?${qs}`, { auth: true }),
+  ]);
 
   const start = new Date();
   start.setHours(0, 0, 0, 0);
+  const todayOrders = (ordersData.orders ?? [])
+    .filter((o) => new Date(o.createdAt).getTime() >= start.getTime())
+    .slice(0, ORDER_TAKE);
 
-  const [positions, todayOrders] = await Promise.all([
-    prisma.paperPosition.findMany({
-      where: { userId, accountType },
-      take: POSITION_TAKE,
-      orderBy: { updatedAt: "desc" },
-    }),
-    prisma.paperOrder.findMany({
-      where: {
-        userId,
-        accountType,
-        createdAt: { gte: start },
-      },
-      orderBy: { createdAt: "desc" },
-      take: ORDER_TAKE,
-      select: {
-        id: true,
-        symbol: true,
-        side: true,
-        status: true,
-        qty: true,
-        filledPrice: true,
-        createdAt: true,
-        strategyId: true,
-      },
-    }),
-  ]);
-
+  const acct = accountData.account;
   return {
     accountType,
     account: {
-      id: dto.id,
-      cashBalance: dto.cashBalance,
-      currency: dto.currency,
-      reportingCurrency: dto.reportingCurrency,
+      id: acct.id,
+      cashBalance: acct.cashBalance,
+      currency: acct.currency,
+      reportingCurrency: acct.reportingCurrency,
     },
-    positions: positions.map((p) => ({
-      symbol: p.symbol,
-      assetType: p.assetType,
-      qty: Number(p.qty),
-      avgCost: Number(p.avgCost),
-    })),
+    positions: (positionsData.positions ?? [])
+      .slice(0, POSITION_TAKE)
+      .map((p) => ({
+        symbol: p.symbol,
+        assetType: p.assetType,
+        qty: Number(p.qty),
+        avgCost: Number(p.avgCost),
+      })),
     todayOrders: todayOrders.map((o) => ({
       id: o.id,
       symbol: o.symbol,
@@ -210,9 +222,12 @@ export async function getPaperSnapshot(input: {
 export async function getProcessSummary(input: {
   period?: "day" | "week";
 }) {
-  const userId = requireMcpUserId();
+  requireBearer();
   const period = input.period === "week" ? "week" : "day";
-  return buildProcessSummary({ userId, period });
+  return serverApiFetchJson<ProcessPayload>(
+    `/api/v1/review/process?period=${encodeURIComponent(period)}`,
+    { auth: true },
+  );
 }
 
 export const MCP_TOOL_NAMES = [

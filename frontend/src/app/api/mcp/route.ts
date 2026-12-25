@@ -48,16 +48,20 @@ async function handleMcp(req: Request): Promise<Response> {
   const verified = await verifyMcpBearerToken(bearer);
   if (!verified) return unauthorized();
 
-  return runWithMcpUserIdAsync(verified.userId, async () => {
-    const transport = new WebStandardStreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
-    });
-    const server = createQStockMcpServer();
-    await server.connect(transport);
-    const res = await transport.handleRequest(req);
-    return withCors(res);
-  });
+  return runWithMcpUserIdAsync(
+    verified.userId,
+    async () => {
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
+      const server = createQStockMcpServer();
+      await server.connect(transport);
+      const res = await transport.handleRequest(req);
+      return withCors(res);
+    },
+    bearer,
+  );
 }
 
 export async function OPTIONS() {

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
-import type { IndexConstituentsPage } from "@/lib/market/providers/longbridge-constituents";
+import type { IndexConstituentsPage } from "@/lib/types/market-providers";
 import { fetchJson } from "@/lib/query/fetch-json";
 import { queryKeys } from "@/lib/query/keys";
 import type { AssetType } from "@/lib/types";

@@ -1,4 +1,4 @@
-import type { OptionRow } from "@/lib/market/providers/longbridge-research";
+import type { OptionRow } from "@/lib/types/market-providers";
 import { formatNumber } from "@/lib/format-number";
 import {
   chgLabel,

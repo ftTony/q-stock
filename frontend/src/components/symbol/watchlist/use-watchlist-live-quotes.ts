@@ -8,11 +8,29 @@ import {
   type WatchlistItem,
 } from "@/hooks/query/use-watchlist";
 import { useQuoteChannels } from "@/hooks/use-quote-socket";
+import {
+  documentIsVisible,
+  LIVE_UI_FLUSH_MIN_MS,
+} from "@/lib/market/live-ui-coalesce";
 import type { ServerMessage, StreamChannel } from "@/lib/market/stream/protocol";
 import { queryKeys } from "@/lib/query/keys";
 
 /** Align with `/api/watchlist` quote fan-out cap. */
 export const WATCHLIST_QUOTE_PUSH_CAP = 80;
+
+function cancelWatchlistFlush(
+  timerRef: { current: ReturnType<typeof setTimeout> | null },
+  rafRef: { current: number | null },
+) {
+  if (timerRef.current != null) {
+    clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }
+  if (rafRef.current != null) {
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+  }
+}
 
 /**
  * Watchlist rows + quote-ws merge.
@@ -39,7 +57,7 @@ export function useWatchlistWithLiveQuotes(live: boolean) {
     }));
   }, [items, live]);
 
-  // Batch WS ticks into a single cache write per frame (throttled to ~100ms).
+  // Batch WS ticks into a single cache write (throttled to LIVE_UI_FLUSH_MIN_MS).
   // Without this, a snapshot of N symbols triggers N setQueryData calls and N
   // full watchlist renders; the buffer collapses them into one.
   const pendingRef = useRef<Map<string, Parameters<typeof mergeWatchlistQuotes>[1][number]>>(
@@ -66,22 +84,33 @@ export function useWatchlistWithLiveQuotes(live: boolean) {
 
   const scheduleFlush = useCallback(() => {
     if (flushTimerRef.current != null || rafRef.current != null) return;
-    const wait = Math.max(0, 100 - (performance.now() - lastFlushRef.current));
+    if (!documentIsVisible()) return;
+    const wait = Math.max(
+      0,
+      LIVE_UI_FLUSH_MIN_MS - (performance.now() - lastFlushRef.current),
+    );
     flushTimerRef.current = setTimeout(() => {
       flushTimerRef.current = null;
       rafRef.current = requestAnimationFrame(flushPending);
     }, wait);
   }, [flushPending]);
 
-  // Cancel pending work if the hook unmounts (e.g. watchlist panel closed).
-  useEffect(
-    () => () => {
-      if (flushTimerRef.current != null) clearTimeout(flushTimerRef.current);
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+  // Cancel pending timers on unmount; drop schedule while tab is hidden.
+  useEffect(() => {
+    const onVis = () => {
+      if (!documentIsVisible()) {
+        cancelWatchlistFlush(flushTimerRef, rafRef);
+        return;
+      }
+      if (pendingRef.current.size > 0) scheduleFlush();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      cancelWatchlistFlush(flushTimerRef, rafRef);
       pendingRef.current.clear();
-    },
-    [],
-  );
+    };
+  }, [scheduleFlush]);
 
   const onMessage = useCallback(
     (msg: ServerMessage) => {

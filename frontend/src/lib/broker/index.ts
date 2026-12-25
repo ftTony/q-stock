@@ -1,10 +1,6 @@
-import { hasLongbridgeCreds } from "@/lib/market/providers/longbridge-client";
-import { isFutuConfigured } from "@/lib/market/providers/futu-http";
-
 /**
  * Broker trading gateway (Phase 2).
- * Market data uses `@/lib/market`; live order placement will plug in here
- * via Longbridge TradeContext / Futu OpenAPI trade endpoints.
+ * Market data is FastAPI; live order placement will plug in here later.
  */
 
 export type BrokerId = "longbridge" | "futu";
@@ -37,22 +33,19 @@ export function getBrokerGateway(): BrokerGateway | null {
   return null;
 }
 
-/** Reflects env or current-request BYOK; trade wiring is still Phase 2. */
+/** Reflects env presence only; trade wiring is still Phase 2. */
 export function listBrokerGateways(): {
   id: BrokerId;
   configured: boolean;
   ready: boolean;
 }[] {
+  const lb = Boolean(
+    process.env.LONGBRIDGE_APP_KEY?.trim() ||
+      process.env.LONGBRIDGE_ACCESS_TOKEN?.trim(),
+  );
+  const futu = Boolean(process.env.FUTU_ACCESS_TOKEN?.trim());
   return [
-    {
-      id: "longbridge",
-      configured: hasLongbridgeCreds(),
-      ready: false,
-    },
-    {
-      id: "futu",
-      configured: isFutuConfigured(),
-      ready: false,
-    },
+    { id: "longbridge", configured: lb, ready: false },
+    { id: "futu", configured: futu, ready: false },
   ];
 }

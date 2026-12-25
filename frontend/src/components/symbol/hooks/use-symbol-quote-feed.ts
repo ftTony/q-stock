@@ -14,9 +14,27 @@ import { useSymbolQuoteFeedStore } from "@/stores/symbol-quote-feed-store";
 import type { ServerMessage } from "@/lib/market/stream/protocol";
 import type { AssetType, Quote } from "@/lib/types";
 import { mergeQuoteIntegrity } from "@/lib/market/quote-integrity";
+import {
+  documentIsVisible,
+  LIVE_UI_FLUSH_MIN_MS,
+} from "@/lib/market/live-ui-coalesce";
 
 /** Weekend/after-hours poll: prices are frozen, so refresh sparingly. */
 const CLOSED_MARKET_POLL_MS = 5 * 60_000;
+
+function cancelQuoteSchedule(
+  rafRef: { current: number | null },
+  timerRef: { current: ReturnType<typeof setTimeout> | null },
+) {
+  if (rafRef.current != null) {
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+  }
+  if (timerRef.current != null) {
+    clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }
+}
 
 /**
  * Owns the single-symbol live quote pipeline: WS → RAF-coalesced cache writes
@@ -44,22 +62,14 @@ export function useSymbolQuoteFeed(
 
   useEffect(
     () => () => {
-      if (quoteRafRef.current != null) cancelAnimationFrame(quoteRafRef.current);
-      if (quoteTimerRef.current != null) clearTimeout(quoteTimerRef.current);
+      cancelQuoteSchedule(quoteRafRef, quoteTimerRef);
     },
     [],
   );
 
   useEffect(() => {
     pendingQuoteRef.current = null;
-    if (quoteRafRef.current != null) {
-      cancelAnimationFrame(quoteRafRef.current);
-      quoteRafRef.current = null;
-    }
-    if (quoteTimerRef.current != null) {
-      clearTimeout(quoteTimerRef.current);
-      quoteTimerRef.current = null;
-    }
+    cancelQuoteSchedule(quoteRafRef, quoteTimerRef);
     resetFeed();
   }, [symbol, assetType, resetFeed]);
 
@@ -122,15 +132,29 @@ export function useSymbolQuoteFeed(
 
   const scheduleQuoteFlush = useCallback(() => {
     if (quoteRafRef.current != null || quoteTimerRef.current != null) return;
+    // Hidden tab: keep latest pending; visibilitychange will flush once.
+    if (!documentIsVisible()) return;
     const wait = Math.max(
       0,
-      100 - (performance.now() - lastQuoteFlushRef.current),
+      LIVE_UI_FLUSH_MIN_MS - (performance.now() - lastQuoteFlushRef.current),
     );
     quoteTimerRef.current = setTimeout(() => {
       quoteTimerRef.current = null;
       quoteRafRef.current = requestAnimationFrame(flushQuote);
     }, wait);
   }, [flushQuote]);
+
+  useEffect(() => {
+    const onVis = () => {
+      if (!documentIsVisible()) {
+        cancelQuoteSchedule(quoteRafRef, quoteTimerRef);
+        return;
+      }
+      if (pendingQuoteRef.current) scheduleQuoteFlush();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [scheduleQuoteFlush]);
 
   const onWsMessage = useCallback(
     (msg: ServerMessage) => {

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format-number";
-import type { ShortRow } from "@/lib/market/providers/longbridge-research";
+import type { ShortRow } from "@/lib/types/market-providers";
 
 const W = 360;
 const H = 240;

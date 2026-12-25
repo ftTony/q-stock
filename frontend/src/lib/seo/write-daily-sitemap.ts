@@ -1,6 +1,5 @@
 import fs from "fs/promises";
 import path from "path";
-import type { PrismaClient } from "@prisma/client";
 import {
   buildSegmentEntries,
   buildSitemapIndexXml,
@@ -53,7 +52,6 @@ const SITEMAP_LAYOUT_VERSION = "2";
  * Idempotent per America/New_York calendar day via `.seo-sitemap-day`.
  */
 export async function writeDailySitemapFile(opts?: {
-  prisma?: PrismaClient;
   now?: Date;
   force?: boolean;
 }): Promise<{ wrote: boolean; day: string; files: string[] }> {
@@ -83,10 +81,7 @@ export async function writeDailySitemapFile(opts?: {
   let totalUrls = 0;
 
   for (const id of SITEMAP_SEGMENTS) {
-    const entries = await buildSegmentEntries(id, {
-      prisma: opts?.prisma,
-      now,
-    });
+    const entries = await buildSegmentEntries(id, { now });
     totalUrls += entries.length;
     const chunks = chunkSitemapEntries(entries);
     const keep = new Set<string>();
