@@ -13,7 +13,8 @@ dependencies = [
   "python-dotenv==1.1.0",
   "longport>=3.0.0",
   "python-jose[cryptography]==3.4.0",
-  "cryptography>=42.0.0",
+  # <49: last releases with macOS universal2 wheels (Intel Mac has no arm64-only wheels)
+  "cryptography>=42.0.0,<49",
   "bcrypt==4.3.0",
   "redis==5.2.1",
   "httpx==0.28.1",
