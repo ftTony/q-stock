@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { PaperOrder } from "@/components/portfolio/types";
 import { PortfolioPendingRow } from "@/components/portfolio/portfolio-pending-row";
+import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 
 type ModifyPatch = {
   id: string;
@@ -37,7 +38,7 @@ export function PortfolioPendingOrders({
         </h3>
       ) : null}
       {orders.length === 0 ? (
-        <p className="text-[13px] text-[var(--muted)]">{t("emptyOrders")}</p>
+        <EmptyStateBlock art="history" label={t("emptyOrders")} compact />
       ) : (
         <div className="overflow-x-auto qt-scroll">
           <table className="min-w-[420px] w-full text-left">

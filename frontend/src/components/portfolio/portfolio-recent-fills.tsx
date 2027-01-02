@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { fmtMoney } from "@/components/portfolio/format";
 import type { PaperOrder } from "@/components/portfolio/types";
+import { EmptyStateBlock } from "@/components/symbol/shared/symbol-empty-art";
 
 const td =
   "py-2.5 pr-6 text-left text-[13px] tabular-nums whitespace-nowrap text-[var(--foreground)]";
@@ -55,7 +56,7 @@ export function PortfolioRecentFills({ fills, hideTitle = false }: Props) {
         </h3>
       ) : null}
       {fills.length === 0 ? (
-        <p className="text-[13px] text-[var(--muted)]">{t("emptyFills")}</p>
+        <EmptyStateBlock art="history" label={t("emptyFills")} compact />
       ) : (
         <>
           <div className="overflow-x-auto qt-scroll">

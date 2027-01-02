@@ -132,13 +132,13 @@ export function FxConvertPanel({
         </p>
       ) : null}
 
-      <ul className="grid grid-cols-2 divide-x divide-y divide-[var(--border)] border border-[var(--border)] text-[12px] tabular-nums">
+      <ul className="grid grid-cols-2 gap-px overflow-hidden border border-[var(--aw-hairline,var(--border))] bg-[var(--aw-hairline,var(--border))] text-[12px] tabular-nums">
         {wallets.map((w) => (
           <li
             key={w.currency}
-            className={`flex items-baseline justify-between gap-2 px-2.5 py-2 ${
+            className={`flex items-baseline justify-between gap-2 bg-[var(--panel)] px-2.5 py-2 ${
               w.currency === from
-                ? "bg-[color-mix(in_srgb,var(--brand)_6%,transparent)]"
+                ? "bg-[color-mix(in_srgb,var(--brand)_6%,var(--panel))]"
                 : ""
             }`}
           >
