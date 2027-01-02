@@ -3722,7 +3722,8 @@
     "miningFactorsEdit": "Edit",
     "miningFactorsNone": "No factors selected — click to choose",
     "miningGroupSelectAll": "All",
-    "miningGroupClear": "Clear",    "miningGroup_momentum": "Momentum",
+    "miningGroupClear": "Clear",
+    "miningGroup_momentum": "Momentum",
     "miningGroup_ma": "Moving average",
     "miningGroup_candle": "Candle structure",
     "miningGroup_volatility": "Volatility",
@@ -3896,7 +3897,17 @@
     "saveError": "Could not save.",
     "limitReached": "Research card limit reached ({limit}). Upgrade for more.",
     "proHint": "Pro limits",
-    "upgrade": "Upgrade"
+    "upgrade": "Upgrade",
+    "reviewAt": "Review date",
+    "reviewAtClear": "Clear",
+    "delete": "Delete",
+    "deleted": "Deleted.",
+    "deleteError": "Could not delete.",
+    "deleteConfirm": "Delete this research card?",
+    "dueTitle": "Due for review",
+    "dueCount": "Due for review · {count}",
+    "dueToday": "Today",
+    "dueOverdue": "Overdue"
   },
   "multiChart": {
     "title": "Multi-chart",

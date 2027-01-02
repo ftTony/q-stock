@@ -3722,7 +3722,8 @@
     "miningFactorsEdit": "编辑",
     "miningFactorsNone": "尚未勾选因子，点击选择",
     "miningGroupSelectAll": "全选",
-    "miningGroupClear": "清空",    "miningGroup_momentum": "动量",
+    "miningGroupClear": "清空",
+    "miningGroup_momentum": "动量",
     "miningGroup_ma": "均线",
     "miningGroup_candle": "K 线结构",
     "miningGroup_volatility": "波动",
@@ -3896,7 +3897,17 @@
     "saveError": "保存失败。",
     "limitReached": "研究卡已达上限（{limit}）。升级可增加额度。",
     "proHint": "Pro 额度",
-    "upgrade": "去升级"
+    "upgrade": "去升级",
+    "reviewAt": "复查日期",
+    "reviewAtClear": "清除",
+    "delete": "删除",
+    "deleted": "已删除。",
+    "deleteError": "删除失败。",
+    "deleteConfirm": "确定删除这张研究卡？",
+    "dueTitle": "待复查",
+    "dueCount": "待复查 · {count}",
+    "dueToday": "今天",
+    "dueOverdue": "逾期"
   },
   "multiChart": {
     "title": "多图对比",

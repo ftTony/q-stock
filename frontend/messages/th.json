@@ -3779,7 +3779,17 @@
     "saveError": "Could not save.",
     "limitReached": "Research card limit reached ({limit}). Upgrade for more.",
     "proHint": "Pro limits",
-    "upgrade": "Upgrade"
+    "upgrade": "Upgrade",
+    "reviewAt": "Review date",
+    "reviewAtClear": "Clear",
+    "delete": "Delete",
+    "deleted": "Deleted.",
+    "deleteError": "Could not delete.",
+    "deleteConfirm": "Delete this research card?",
+    "dueTitle": "Due for review",
+    "dueCount": "Due for review · {count}",
+    "dueToday": "Today",
+    "dueOverdue": "Overdue"
   },
   "multiChart": {
     "title": "Multi-chart",

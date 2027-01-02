@@ -7,6 +7,7 @@ import { Link } from "@/i18n/routing";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { apiFetchJson } from "@/lib/api/client";
 import { fetchJson } from "@/lib/query/fetch-json";
+import { reviewAtLocalYmd } from "@/lib/research/due-cards";
 import type { AssetType } from "@/lib/types";
 
 type Card = {
@@ -24,9 +25,12 @@ type Card = {
 export function ResearchCardPanel({
   symbol,
   assetType,
+  expandToken,
 }: {
   symbol: string;
   assetType: AssetType;
+  /** When this number changes, expand the editor (deep link / parent). */
+  expandToken?: number;
 }) {
   const t = useTranslations("researchCard");
   const qc = useQueryClient();
@@ -34,6 +38,7 @@ export function ResearchCardPanel({
   const [question, setQuestion] = useState("");
   const [watchConditions, setWatchConditions] = useState("");
   const [risks, setRisks] = useState("");
+  const [reviewAt, setReviewAt] = useState<string>("");
   const [message, setMessage] = useState<string | null>(null);
   const [messageKind, setMessageKind] = useState<"ok" | "err">("ok");
   const [busy, setBusy] = useState(false);
@@ -56,13 +61,25 @@ export function ResearchCardPanel({
       setQuestion("");
       setWatchConditions("");
       setRisks("");
+      setReviewAt("");
       return;
     }
     setWhyWatch(card.whyWatch);
     setQuestion(card.question);
     setWatchConditions(card.watchConditions);
     setRisks(card.risks);
+    setReviewAt(reviewAtLocalYmd(card.reviewAt) ?? "");
   }, [query.data?.card]);
+
+  useEffect(() => {
+    if (expandToken == null) return;
+    setExpanded(true);
+  }, [expandToken]);
+
+  async function invalidateCards() {
+    await qc.invalidateQueries({ queryKey: ["research-card"] });
+    await qc.invalidateQueries({ queryKey: ["research-cards"] });
+  }
 
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
@@ -78,11 +95,12 @@ export function ResearchCardPanel({
           question,
           watchConditions,
           risks,
+          reviewAt: reviewAt.trim() ? reviewAt.trim() : null,
         }),
       });
       setMessageKind("ok");
       setMessage(t("saved"));
-      await qc.invalidateQueries({ queryKey: ["research-card"] });
+      await invalidateCards();
     } catch (err) {
       setMessageKind("err");
       const e = err as Error & { code?: string; details?: { limit?: number } };
@@ -96,7 +114,33 @@ export function ResearchCardPanel({
     }
   }
 
-  const hasCard = Boolean(whyWatch || question || watchConditions || risks);
+  async function onDelete() {
+    if (!window.confirm(t("deleteConfirm"))) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await apiFetchJson("/api/research-cards", {
+        method: "DELETE",
+        body: JSON.stringify({ symbol, assetType }),
+      });
+      setWhyWatch("");
+      setQuestion("");
+      setWatchConditions("");
+      setRisks("");
+      setReviewAt("");
+      setExpanded(false);
+      setMessageKind("ok");
+      setMessage(t("deleted"));
+      await invalidateCards();
+    } catch {
+      setMessageKind("err");
+      setMessage(t("deleteError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const hasCard = Boolean(whyWatch || question || watchConditions || risks || reviewAt);
 
   return (
     <section className="space-y-2 border-t border-[var(--aw-hairline,var(--border))] pt-3 pb-1">
@@ -124,63 +168,90 @@ export function ResearchCardPanel({
       </div>
       {expanded ? (
         <>
-      <p className="aw-caption leading-relaxed">
-        {t("body")}
-      </p>
-      <form onSubmit={onSave} className="flex flex-col gap-2">
-        <Field
-          label={t("whyWatch")}
-          value={whyWatch}
-          onChange={setWhyWatch}
-          placeholder={t("whyWatchPh")}
-        />
-        <Field
-          label={t("question")}
-          value={question}
-          onChange={setQuestion}
-          placeholder={t("questionPh")}
-        />
-        <Field
-          label={t("watchConditions")}
-          value={watchConditions}
-          onChange={setWatchConditions}
-          placeholder={t("watchConditionsPh")}
-        />
-        <Field
-          label={t("risks")}
-          value={risks}
-          onChange={setRisks}
-          placeholder={t("risksPh")}
-        />
-        {message ? (
-          <p
-            role="status"
-            className="aw-h5-field-note text-[11px] leading-snug"
-            style={{
-              color: messageKind === "ok" ? "var(--up)" : "var(--down)",
-            }}
-          >
-            {messageKind === "err" && message.includes("limit") ? (
-              <>
-                {message}{" "}
-                <Link href="/pricing" className="underline">
-                  {t("upgrade")}
-                </Link>
-              </>
-            ) : (
-              message
-            )}
-          </p>
-        ) : null}
-        <SubmitButton
-          type="submit"
-          className="qt-btn-primary mt-1 h-9 w-full text-[13px] font-medium"
-          disabled={busy}
-          loading={busy}
-        >
-          {t("save")}
-        </SubmitButton>
-      </form>
+          <p className="aw-caption leading-relaxed">{t("body")}</p>
+          <form onSubmit={onSave} className="flex flex-col gap-2">
+            <Field
+              label={t("whyWatch")}
+              value={whyWatch}
+              onChange={setWhyWatch}
+              placeholder={t("whyWatchPh")}
+            />
+            <Field
+              label={t("question")}
+              value={question}
+              onChange={setQuestion}
+              placeholder={t("questionPh")}
+            />
+            <Field
+              label={t("watchConditions")}
+              value={watchConditions}
+              onChange={setWatchConditions}
+              placeholder={t("watchConditionsPh")}
+            />
+            <Field
+              label={t("risks")}
+              value={risks}
+              onChange={setRisks}
+              placeholder={t("risksPh")}
+            />
+            <label className="aw-h5-field flex flex-col gap-0.5 text-[11px] text-[var(--muted)]">
+              {t("reviewAt")}
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={reviewAt}
+                  onChange={(e) => setReviewAt(e.target.value)}
+                  className="aw-h5-field-input min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--panel)] px-2 py-1.5 text-[12px] text-[var(--foreground)]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setReviewAt("")}
+                  disabled={!reviewAt || busy}
+                  className="shrink-0 text-[11px] text-[var(--brand-text)] underline disabled:opacity-40"
+                >
+                  {t("reviewAtClear")}
+                </button>
+              </div>
+            </label>
+            {message ? (
+              <p
+                role="status"
+                className="aw-h5-field-note text-[11px] leading-snug"
+                style={{
+                  color: messageKind === "ok" ? "var(--up)" : "var(--down)",
+                }}
+              >
+                {messageKind === "err" && message.includes("limit") ? (
+                  <>
+                    {message}{" "}
+                    <Link href="/pricing" className="underline">
+                      {t("upgrade")}
+                    </Link>
+                  </>
+                ) : (
+                  message
+                )}
+              </p>
+            ) : null}
+            <div className="mt-1 flex gap-2">
+              <SubmitButton
+                type="submit"
+                className="qt-btn-primary h-9 flex-1 text-[13px] font-medium"
+                disabled={busy}
+                loading={busy}
+              >
+                {t("save")}
+              </SubmitButton>
+              <button
+                type="button"
+                onClick={() => void onDelete()}
+                disabled={busy || !query.data?.card}
+                className="h-9 shrink-0 rounded-md border border-[var(--border)] px-3 text-[12px] text-[var(--muted)] disabled:opacity-40"
+              >
+                {t("delete")}
+              </button>
+            </div>
+          </form>
         </>
       ) : null}
     </section>

@@ -3793,7 +3793,17 @@
     "saveError": "保存失败。",
     "limitReached": "研究卡已达上限（{limit}）。升级可增加额度。",
     "proHint": "Pro 额度",
-    "upgrade": "去升级"
+    "upgrade": "去升级",
+    "reviewAt": "複查日期",
+    "reviewAtClear": "清除",
+    "delete": "刪除",
+    "deleted": "已刪除。",
+    "deleteError": "刪除失敗。",
+    "deleteConfirm": "確定刪除這張研究卡？",
+    "dueTitle": "待複查",
+    "dueCount": "待複查 · {count}",
+    "dueToday": "今天",
+    "dueOverdue": "逾期"
   },
   "multiChart": {
     "title": "多圖對比",
