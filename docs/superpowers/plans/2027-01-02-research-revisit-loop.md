@@ -56,25 +56,25 @@
   - `filterAndSortDueCards(cards: ResearchCardDueRow[], now?: Date): ResearchCardDueRow[]`
 - Consumes: none
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Cover: null/`undefined` not due; future date not due; today local due; yesterday due; sort overdue before today; summary prefers `whyWatch` then `question` then `symbol`.
 
-- [ ] **Step 2: Run tests — expect fail**
+- [x] **Step 2: Run tests — expect fail**
 
 Run: `cd frontend && npx vitest run src/lib/research/due-cards.test.ts`  
 Expected: FAIL (module missing)
 
-- [ ] **Step 3: Implement helpers**
+- [x] **Step 3: Implement helpers**
 
 Compare calendar dates in local TZ (`YYYY-MM-DD` of `reviewAt` vs `now`). Sort by `reviewAt` ascending. `cardSummary` as in Spec builder calls.
 
-- [ ] **Step 4: Run tests — expect pass**
+- [x] **Step 4: Run tests — expect pass**
 
 Run: `cd frontend && npx vitest run src/lib/research/due-cards.test.ts`  
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/lib/research/due-cards.ts frontend/src/lib/research/due-cards.test.ts docs/superpowers/specs/2027-01-02-research-revisit-loop-design.md docs/superpowers/plans/2027-01-02-research-revisit-loop.md
@@ -100,24 +100,24 @@ EOF
 - Save body includes `reviewAt: string | null` (`YYYY-MM-DD` or `null`)
 - Delete: `DELETE` with `{ symbol, assetType }`, then clear local fields + invalidate `["research-card"]` and `["research-cards"]`
 
-- [ ] **Step 1: Add i18n keys**
+- [x] **Step 1: Add i18n keys**
 
 Keys: `reviewAt`, `reviewAtClear`, `delete`, `deleted`, `deleteError`, `deleteConfirm` (optional short confirm via `window.confirm` with translated string).
 
-- [ ] **Step 2: Wire date state + save/delete**
+- [x] **Step 2: Wire date state + save/delete**
 
 Load `reviewAt` from query into `YYYY-MM-DD` input; clear button sets local null; save sends it; delete button calls API.
 
-- [ ] **Step 3: Expand-from-token**
+- [x] **Step 3: Expand-from-token**
 
 `useEffect` on `expandToken`: if defined/changed, `setExpanded(true)`.
 
-- [ ] **Step 4: Typecheck / lint touched files**
+- [x] **Step 4: Typecheck / lint touched files**
 
 Run: `cd frontend && npm run typecheck` (or project’s equivalent scoped check)  
 Expected: exit 0 for these changes
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/research/research-card-panel.tsx frontend/messages/*.json frontend/src/components/symbol/plan/symbol-plan-panel.tsx
@@ -141,19 +141,19 @@ EOF
 - Consumes: `useSearchParams().get("plan") === "research"`; existing `openPlan`
 - Produces: on mount/param, call `openPlan` once and bump/pass `expandResearchToken` into `ResearchCardPanel`
 
-- [ ] **Step 1: Read param and open Plan**
+- [x] **Step 1: Read param and open Plan**
 
 When `plan=research`, call `openPlan` (desktop rail / mobile plan) once per navigation (guard with ref so Strict Mode double-invoke is safe).
 
-- [ ] **Step 2: Pass expand token into ResearchCardPanel**
+- [x] **Step 2: Pass expand token into ResearchCardPanel**
 
 Ensure Plan panel receives and forwards the token so the research section expands.
 
-- [ ] **Step 3: Manual check notes in commit body**
+- [x] **Step 3: Manual check notes in commit body**
 
 Verify desktop + narrow viewport: URL with `?plan=research` opens Plan and expands research fields.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/components/symbol/symbol-page-client.tsx frontend/src/components/symbol/plan/symbol-plan-panel.tsx frontend/src/components/symbol/hooks/use-symbol-workbench-panels.ts
@@ -179,24 +179,24 @@ EOF
 - Produces: strip UI; returns `null` when due list empty or logged-out
 - Query key: `["research-cards"]`; invalidate from panel save/delete
 
-- [ ] **Step 1: Add list hook**
+- [x] **Step 1: Add list hook**
 
 `useResearchCards({ enabled: signedIn })` via existing `fetchJson` / session patterns from watchlist hooks.
 
-- [ ] **Step 2: Implement strip**
+- [x] **Step 2: Implement strip**
 
 Collapsed header `待复查 · N`; expand shows rows with summary + overdue/today label; links use i18n `Link`.
 
-- [ ] **Step 3: Mount on watchlist page**
+- [x] **Step 3: Mount on watchlist page**
 
 Place above the rows list for signed-in users only.
 
-- [ ] **Step 4: Typecheck**
+- [x] **Step 4: Typecheck**
 
 Run: `cd frontend && npm run typecheck`  
 Expected: exit 0
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/hooks/query/use-research-cards.ts frontend/src/components/research/research-due-strip.tsx frontend/src/app/[locale]/watchlist/page.tsx frontend/messages/*.json
@@ -213,16 +213,16 @@ EOF
 
 **Files:** none new
 
-- [ ] **Step 1: Run unit tests**
+- [x] **Step 1: Run unit tests**
 
 Run: `cd frontend && npx vitest run src/lib/research/due-cards.test.ts`  
 Expected: PASS
 
-- [ ] **Step 2: Manual smoke**
+- [ ] **Step 2: Manual smoke** (user browser)
 
 1. Save a research card with review date = today → watchlist shows due strip.  
 2. Click row → Plan opens, research expanded, date filled.  
 3. Clear date + save → strip hides.  
 4. Delete card → strip hides; Plan form empty.
 
-- [ ] **Step 3: Final commit only if smoke fixed bugs** (otherwise skip empty commit)
+- [x] **Step 3: Final commit only if smoke fixed bugs** (otherwise skip empty commit)
