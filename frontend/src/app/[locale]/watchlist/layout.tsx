@@ -17,5 +17,9 @@ export async function generateMetadata({
 }
 
 export default async function PrivateLayout({ children }: Props) {
-  return <ScopedMessages namespaces={["watchlist"]}>{children}</ScopedMessages>;
+  return (
+    <ScopedMessages namespaces={["watchlist", "researchCard"]}>
+      {children}
+    </ScopedMessages>
+  );
 }

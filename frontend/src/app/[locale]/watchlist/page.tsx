@@ -8,6 +8,7 @@ import { Link } from "@/i18n/routing";
 import { AccountPageLoading } from "@/components/auth/account-page-fill";
 import { AuthLoginGate } from "@/components/auth/auth-login-gate";
 import { WatchlistRows } from "@/components/watchlist/watchlist-rows";
+import { ResearchDueStrip } from "@/components/research/research-due-strip";
 import { QtSelect } from "@/components/ui/qt-select";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import {
@@ -289,7 +290,9 @@ function WatchlistContent() {
         ) : null}
       </div>
 
-      {/* List �� H5 fills with panel so no empty parchment void */}
+      <ResearchDueStrip enabled={signedIn} />
+
+      {/* List — H5 fills with panel so no empty parchment void */}
       <section className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--panel)] qt-scroll lg:mt-3 lg:border lg:border-[var(--aw-hairline,var(--border))]">
         {loading ? (
           <div className="px-4 py-10 text-center text-[13px] text-[var(--muted)]">
