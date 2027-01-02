@@ -9,27 +9,34 @@ async function postLab<T extends object>(
   url: string,
   body: unknown,
 ): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => ({}))) as T & ReplayApiError;
-  if (!res.ok) {
-    const err = new Error(
-      typeof data.error === "string"
-        ? data.error
-        : `Request failed (${res.status})`,
-    ) as Error & { payload: ReplayApiError };
-    err.payload = {
-      code: data.code,
-      error: data.error,
-      used: data.used,
-      limit: data.limit,
+  try {
+    return await fetchJson<T>(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    const e = err as Error & {
+      code?: string;
+      details?: { used?: number; limit?: number };
     };
-    throw err;
+    const payload: ReplayApiError = {
+      code: e.code,
+      error: e.message,
+      used: e.details?.used,
+      limit: e.details?.limit,
+      details: e.details,
+    };
+    const wrapped = new Error(e.message || "Request failed") as Error & {
+      payload: ReplayApiError;
+      code?: string;
+      details?: { used?: number; limit?: number };
+    };
+    wrapped.payload = payload;
+    wrapped.code = e.code;
+    wrapped.details = e.details;
+    throw wrapped;
   }
-  return data;
 }
 
 export type LabTunable = {
@@ -46,7 +53,7 @@ export type LabReport = {
   kind: string;
   status: string;
   shareToken?: string | null;
-  error?: string | null;
+  error?: string | null | { code?: string; message?: string; details?: unknown };
   result?: {
     legs?: unknown[];
     rows?: unknown[];

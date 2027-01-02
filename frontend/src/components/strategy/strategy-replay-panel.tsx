@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { PaginatedList } from "@/components/ui/paginated-list";
+import { coerceErrorText } from "@/lib/strategy/replay-errors";
 
 const TRADE_PAGE_SIZE = 10;
 
@@ -126,7 +127,7 @@ export function StrategyReplayPanel({
   result,
 }: {
   status: string;
-  error: string | null;
+  error: string | null | unknown;
   result: ReplayResultView | null;
 }) {
   const t = useTranslations("strategies");
@@ -157,7 +158,7 @@ export function StrategyReplayPanel({
   if (status === "failed") {
     return (
       <p className="px-2 py-2 text-center text-[13px] text-[var(--down)]">
-        {error || t("replayFailed")}
+        {coerceErrorText(error, t("replayFailed"))}
       </p>
     );
   }

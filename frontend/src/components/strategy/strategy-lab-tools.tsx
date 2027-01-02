@@ -26,7 +26,10 @@ import {
   useStrategyParamGrid,
   type LabTunable,
 } from "@/hooks/query/use-strategy-lab";
-import { replayErrorMessage } from "@/lib/strategy/replay-errors";
+import {
+  coerceErrorText,
+  replayErrorMessage,
+} from "@/lib/strategy/replay-errors";
 
 type StrategyOpt = { id: string; name: string };
 type Quota = { used: number; limit: number };
@@ -144,7 +147,7 @@ export function StrategyLabTools({
       setBasket(report.result.rows as BasketRow[]);
     }
     if (report.status === "failed") {
-      setMsg(report.error || t("labFailed"));
+      setMsg(coerceErrorText(report.error, t("labFailed")));
     }
   }, [labReportQuery.data, t]);
 
