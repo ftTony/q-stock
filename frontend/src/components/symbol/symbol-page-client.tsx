@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { readChartUiSettings, writeChartUiSettings } from "@/components/charts/candle-chart-settings";
 import { notifyChartSettingsChanged } from "@/components/charts/chart-settings-events";
@@ -65,6 +74,29 @@ type Props = {
   seoCopy: SymbolSeoCopy;
   seoPeers: string[];
 };
+
+/** Opens Plan + expands research card when `?plan=research` (Suspense for searchParams). */
+function SymbolResearchDeepLink({
+  symbol,
+  assetType,
+  openPlan,
+}: {
+  symbol: string;
+  assetType: AssetType;
+  openPlan: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (searchParams.get("plan") !== "research") return;
+    const key = `${assetType}:${symbol}`;
+    if (handled.current === key) return;
+    handled.current = key;
+    openPlan();
+    useSymbolWorkbenchStore.getState().bumpResearchExpand();
+  }, [searchParams, assetType, symbol, openPlan]);
+  return null;
+}
 
 export function SymbolPageClient({
   symbol,
@@ -499,6 +531,13 @@ export function SymbolPageClient({
           tone={s.toastTone}
           onDismiss={s.clearToast}
         />
+        <Suspense fallback={null}>
+          <SymbolResearchDeepLink
+            symbol={symbol}
+            assetType={assetType}
+            openPlan={openPlan}
+          />
+        </Suspense>
         {shortcutsHelpOpen ? (
           <LazyMergeMessages namespaces={SYMBOL_PAGE_SHORTCUTS_NAMESPACES}>
             <SymbolShortcutsHelp

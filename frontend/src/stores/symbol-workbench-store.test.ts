@@ -53,6 +53,7 @@ describe("symbol workbench store", () => {
       boundRuleName: null,
       boundStrategyId: null,
       planFocusKey: 0,
+      researchExpandKey: 0,
       reviewFocusKey: 0,
       highlightOrderId: null,
     });

@@ -27,6 +27,7 @@ import {
 } from "@/components/symbol/plan/symbol-plan-binding";
 import { replayErrorMessage } from "@/lib/strategy/replay-errors";
 import { ResearchCardPanel } from "@/components/research/research-card-panel";
+import { useSymbolWorkbenchStore } from "@/stores/symbol-workbench-store";
 
 type StrategyRow = {
   id: string;
@@ -94,6 +95,7 @@ export function SymbolPlanPanel({
   const locale = useLocale();
   const mounted = useMounted();
   const { data: session, status } = useSession();
+  const researchExpandKey = useSymbolWorkbenchStore((s) => s.researchExpandKey);
   const [msg, setMsg] = useState<string | null>(null);
   const [matchedReplayId, setMatchedReplayId] = useState<string | null>(null);
   const range = useMemo(() => defaultRange(), []);
@@ -435,7 +437,11 @@ export function SymbolPlanPanel({
         </div>
       ) : null}
 
-      <ResearchCardPanel symbol={symbol} assetType={assetType} />
+      <ResearchCardPanel
+        symbol={symbol}
+        assetType={assetType}
+        expandToken={researchExpandKey > 0 ? researchExpandKey : undefined}
+      />
     </div>
   );
 }

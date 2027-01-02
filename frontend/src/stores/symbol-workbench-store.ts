@@ -142,6 +142,8 @@ type SymbolWorkbenchState = {
   boundRuleName: string | null;
   boundStrategyId: string | null;
   planFocusKey: number;
+  /** Bumped to expand research card in Plan (e.g. ?plan=research). */
+  researchExpandKey: number;
   reviewFocusKey: number;
   highlightOrderId: string | null;
   /**
@@ -178,6 +180,7 @@ type SymbolWorkbenchState = {
     isDesktop: boolean,
     setRailOpen: (open: boolean) => void,
   ) => void;
+  bumpResearchExpand: () => void;
   openTrade: () => void;
   openOrderTicket: () => void;
   /** Open ticket as limit order seeded with `price` (e.g. chart K-line close). */
@@ -224,6 +227,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
   boundRuleName: null,
   boundStrategyId: null,
   planFocusKey: 0,
+  researchExpandKey: 0,
   reviewFocusKey: 0,
   highlightOrderId: null,
   pendingAfterNav: null,
@@ -252,6 +256,7 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
       boundRuleName: null,
       boundStrategyId: null,
       planFocusKey: 0,
+      researchExpandKey: 0,
       reviewFocusKey: 0,
       highlightOrderId: null,
       ticketLimitPrefill: null,
@@ -391,6 +396,8 @@ export const useSymbolWorkbenchStore = create<SymbolWorkbenchState>((set, get) =
     }));
     if (isDesktop) setRailOpen(true);
   },
+  bumpResearchExpand: () =>
+    set((state) => ({ researchExpandKey: state.researchExpandKey + 1 })),
   /**
    * Open trade surfaces by layout:
    * - Stack: bottom「交易台」tab + ticket drawer
